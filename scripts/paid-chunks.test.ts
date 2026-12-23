@@ -61,6 +61,15 @@ describe('paid chunk loop', () => {
     }
   })
 
+  it('lets two payers continue one channel when they share a store', async () => {
+    const { handler, accepted } = setup()
+    const store = Store.memory()
+    await createPayer(handler, channel, commitment, store).buyChunk()
+    const second = createPayer(handler, channel, commitment, store)
+    expect((await second.buyChunk()).status).toBe(200)
+    expect(await accepted()).toBe(PRICE * 2n)
+  })
+
   it('accepts an exact voucher and rejects its replay', async () => {
     const { payer, accepted } = setup()
     const voucher = await payer.signVoucher(PRICE)

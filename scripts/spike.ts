@@ -23,18 +23,42 @@ const DEPOSIT = 10_000_000n
 const PRICE = 10_000n
 const VOUCHERS = 3
 const LATENCY_SAMPLES = 10
+const MAX_ATTEMPTS = 3
 /** Long enough that the funder cannot reclaim the deposit during the run. */
 const SAFE_WAIT_LEDGERS = 17_280
 const SHORT_WAIT_LEDGERS = 5
 
+/** Throws with the server's stated reason unless the chunk was released. */
+async function assertPaid(response: Response, label: string): Promise<void> {
+  if (response.status !== 200) {
+    throw new Error(`${label} got ${response.status}: ${await response.text()}`)
+  }
+}
+
+/** Sends a request, retrying a 402 and recording why each one was refused. */
+async function withRetries(
+  send: () => Promise<Response>,
+  label: string,
+  refusals: string[],
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const response = await send()
+    if (response.status !== 402 || attempt === MAX_ATTEMPTS) return assertPaid(response, label)
+    refusals.push(`${label}: ${await response.text()}`)
+  }
+}
+
 /** Pays for `count` chunks and returns how long each one took in milliseconds. */
-async function timeChunks(buyChunk: () => Promise<Response>, count: number): Promise<number[]> {
+async function timeChunks(
+  buyChunk: () => Promise<Response>,
+  count: number,
+  refusals: string[],
+): Promise<number[]> {
   const timings: number[] = []
   for (let index = 0; index < count; index++) {
     const start = performance.now()
-    const response = await buyChunk()
+    await withRetries(buyChunk, `Voucher ${index + 1} of ${count}`, refusals)
     timings.push(Math.round(performance.now() - start))
-    assert.equal(response.status, 200, `Voucher ${index + 1}: ${await response.text()}`)
   }
   return timings
 }
@@ -53,6 +77,8 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
   console.log(`Opened ${channel} in ${openHash}`)
 
   const store = Store.memory()
+  const payerStore = Store.memory()
+  const refusals: string[] = []
   const settings = {
     channel,
     commitmentKey: commitmentKey.publicKey(),
@@ -66,13 +92,18 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     createChunkHandler({ ...settings, checkOnChainState: true }),
     channel,
     commitmentKey,
+    payerStore,
   )
-  const vouchers = await timeChunks(checked.buyChunk, VOUCHERS)
+  const vouchers = await timeChunks(checked.buyChunk, VOUCHERS, refusals)
   console.log(`Paid ${VOUCHERS} vouchers`)
 
   const paid = PRICE * BigInt(VOUCHERS)
-  const replay = await checked.signVoucher(paid + PRICE)
-  assert.equal((await checked.sendVoucher(replay)).status, 200)
+  let replay = ''
+  const sendExact = async () => {
+    replay = await checked.signVoucher(paid + PRICE)
+    return checked.sendVoucher(replay)
+  }
+  await withRetries(sendExact, 'Exact voucher', refusals)
   assert.notEqual((await checked.sendVoucher(replay)).status, 200, 'Replay was accepted')
   const underpaid = await checked.signVoucher(paid + PRICE * 2n - 1n)
   assert.notEqual((await checked.sendVoucher(underpaid)).status, 200, 'Underpayment was accepted')
@@ -82,11 +113,12 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     createChunkHandler({ ...settings, checkOnChainState: false }),
     channel,
     commitmentKey,
+    payerStore,
   )
-  const withStateRead = await timeChunks(checked.buyChunk, LATENCY_SAMPLES)
+  const withStateRead = await timeChunks(checked.buyChunk, LATENCY_SAMPLES, refusals)
   // The first unchecked voucher reads the commitment key once, so leave it out.
-  await timeChunks(unchecked.buyChunk, 1)
-  const withoutStateRead = await timeChunks(unchecked.buyChunk, LATENCY_SAMPLES)
+  await timeChunks(unchecked.buyChunk, 1, refusals)
+  const withoutStateRead = await timeChunks(unchecked.buyChunk, LATENCY_SAMPLES, refusals)
 
   const highest = (await getLatestCommitment({ store, channel }))?.amount
   const funderBefore = await testnet.nativeBalance(funder.publicKey())
@@ -112,6 +144,7 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     depositStroops: DEPOSIT,
     paidStroops: highest,
     refundStroops: refund,
+    refusals,
     latencyMs: {
       firstVouchers: vouchers,
       withStateRead: { median: median(withStateRead), samples: withStateRead },

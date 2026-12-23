@@ -3,7 +3,7 @@ import { stellar as payerMethods } from '@stellar/mpp/channel/client'
 import { getLatestCommitment, stellar as serverMethods } from '@stellar/mpp/channel/server'
 import { Credential } from 'mppx'
 import { Mppx as PayerMppx } from 'mppx/client'
-import { Mppx as ServerMppx, type Store } from 'mppx/server'
+import { Mppx as ServerMppx, Store as MppStore, type Store } from 'mppx/server'
 
 const NETWORK = 'stellar:testnet'
 
@@ -90,15 +90,23 @@ export interface Payer {
   sendVoucher: (credential: string) => Promise<Response>
 }
 
-/** Creates a payer that signs only for the given channel on testnet. */
-export function createPayer(handler: ChunkHandler, channel: string, commitmentKey: Keypair): Payer {
+/**
+ * Creates a payer that signs only for the given channel on testnet.
+ * Payers that share a channel must share `store`, which holds the signed total.
+ */
+export function createPayer(
+  handler: ChunkHandler,
+  channel: string,
+  commitmentKey: Keypair,
+  store: Store.Store = MppStore.memory(),
+): Payer {
   const url = 'http://sachet.spike/chunk'
   const mppx = PayerMppx.create({
     polyfill: false,
     maxPaymentRetries: 1,
     fetch: (input, init) => handler(new Request(input, init)),
     methods: [
-      payerMethods.channel({ commitmentKey, allowedChannels: [channel], network: NETWORK }),
+      payerMethods.channel({ commitmentKey, allowedChannels: [channel], network: NETWORK, store }),
     ],
   })
   return {
