@@ -8,7 +8,7 @@ Read `AGENTS.md` first. It is the source of truth. This file adds Claude Code sp
 - Check `project_structure.md` before creating files.
 
 ## Commands
-Working now: `install`, `check`, `test`, `build:contract` and `spike`. The rest are planned.
+Working now: `install`, `check`, `test`, `build:contract`, `spike` and `verify`. The rest are planned.
 ```
 pnpm install
 pnpm check            lint, typecheck and tests

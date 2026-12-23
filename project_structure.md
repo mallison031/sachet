@@ -1,6 +1,6 @@
 # Project structure
 
-This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `apps/` and `packages/` do not.
+This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `packages/core` and the `verify` command in `packages/cli` exist. `apps/` and `packages/cli/src/chat.ts` do not.
 
 ```
 sachet/
@@ -42,7 +42,8 @@ sachet/
 │   ├── core/
 │   │   └── src/
 │   │       ├── types.ts
-│   │       ├── pricing.ts       Integer math and rounding
+│   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
+│   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
 │   │       ├── verify.ts        Verify statements
 │   │       └── index.ts
@@ -50,6 +51,7 @@ sachet/
 │       └── src/
 │           ├── index.ts         Entry
 │           ├── chat.ts          Agent chat client
+│           ├── horizon.ts       Reads closing transactions from testnet Horizon
 │           └── verify.ts        verify command
 ├── contracts/
 │   └── one-way-channel/         Vendored, unmodified. See VENDORED.md

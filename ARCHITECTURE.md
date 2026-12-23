@@ -123,15 +123,10 @@ type Voucher = {
   receivedAt: string;
 };
 
-type Statement = {
-  schemaVersion: 1;
-  session: Session;
-  chunks: Chunk[];
-  vouchers: Voucher[];
-  totals: { units: number; paidBase: bigint; refundedBase: bigint };
-  close: { txHash: string; ledger?: number };
-  generatedAt: string;
-};
+// Statement, Chunk and Voucher are defined by the schema in packages/core/src/types.ts.
+// A statement holds: schemaVersion, session, chunks, vouchers,
+// totals { units, paidBase, refundedBase }, close { txHash } and generatedAt.
+// Its session part leaves out status, and asset is always a contract address.
 ```
 
 In statement JSON, every `bigint` is written as a decimal string, because JSON cannot hold `bigint` values.
@@ -146,12 +141,12 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 2. Recompute each chunk price from its units and the price list. Compare.
 3. Recompute cumulative totals. Compare with each voucher.
 4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
-5. Read the closing transaction through RPC. The public testnet RPC keeps about 7 days of history (120,960 ledgers, checked 23 Dec 2026), so older sessions need another source. Testnet Horizon still served history back to ledger 128 on the same day. Check that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
-6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch.
+5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
+6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
 
 P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
 
-What the statement cannot prove: that the right model produced the text, or that the delivered text was good. Say so in the README.
+What the statement cannot prove: that the unit counts are honest, that the price list was the one shown to the buyer, that the right model produced the text, or that the delivered text was good. Say so in the README.
 
 ## 9. Gateway API
 
@@ -203,4 +198,6 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | SQLite persistence | In-memory store (the guide's example) | A restart must not lose the highest voucher. |
 | Local model default | Hosted model | Judges can run it free. |
 | Express | Hono | Matches the official guide. |
+| Horizon for statement checks | Soroban RPC | Horizon keeps older history. |
+| `generatedAt` is an input to the statement builder | Reading the clock inside it | The same input always gives the same statement. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |
