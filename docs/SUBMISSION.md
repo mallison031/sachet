@@ -14,7 +14,7 @@ When you finish, your browser checks the bill itself. It checks every price and 
 
 **What works:** web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. Hashes are in `docs/EVIDENCE.md`.
 
-**What does not yet:** it is testnet only and uses test XLM. The default model is a stand-in that repeats fixed text, and a real model has not been tested. The bill cannot prove which model answered. Nobody outside the project has used it yet.
+**What does not yet:** it is testnet only and uses test XLM. The default model is a stand-in that repeats fixed text, so judges can run it without a download. Real answers were tested with one small model, Qwen 2.5 0.5B on Ollama. The bill cannot prove which model answered. Nobody outside the project has used it yet.
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://localhost:5173.
 

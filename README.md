@@ -1,5 +1,7 @@
 # Sachet
 
+![Sachet's chat screen. Each payment for the answer hangs in a strip on the right.](docs/web-app.jpg)
+
 Pay-as-you-go AI chat on Stellar. Put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. No card and no account.
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
@@ -31,11 +33,11 @@ If `pnpm install` has to compile the SQLite driver, you also need Python and a C
 
 ### Use a real model
 
-By default, a **stand-in model** answers. It repeats the same fixed text, so you can test payments without installing a model. For real answers, run any OpenAI-compatible server and change `.env`. For [Ollama](https://ollama.com):
+By default, a **stand-in model** answers. It repeats the same fixed text, so you can test payments without installing a model. For real answers, run any OpenAI-compatible server, change `.env` and restart. We tested [Ollama](https://ollama.com) with a small model of about 400 MB. After `ollama pull qwen2.5:0.5b`:
 
 ```
 UPSTREAM_BASE_URL=http://localhost:11434/v1
-UPSTREAM_MODEL=<a model you have pulled>
+UPSTREAM_MODEL=qwen2.5:0.5b
 ```
 
 A model on another machine also needs `HOSTED_UNIT_CAP`, a hard lifetime limit.
@@ -71,11 +73,11 @@ A session needs two transactions from you and the gateway together, however many
 
 ## What has been proven
 
-One web app session on testnet:
+One web app session on testnet, with answers from a real model (Qwen 2.5 0.5B):
 
-- Channel contract: [`CDS2JOATJ6UTKAB4ZV7LQVKME5EQ4FE555MBVIRON76J4OE7OII765MF`](https://stellar.expert/explorer/testnet/contract/CDS2JOATJ6UTKAB4ZV7LQVKME5EQ4FE555MBVIRON76J4OE7OII765MF)
-- Opened in [`78e6db25…`](https://stellar.expert/explorer/testnet/tx/78e6db253ad4b82859d7151cf992aa19029f0dd1375be6d3ee57482e60cf881e)
-- Closed in [`a20c105a…`](https://stellar.expert/explorer/testnet/tx/a20c105a8483aaf567ae2e2b2018c8a28e0879dc928897b54fa9ddc0d1e4a191)
+- Channel contract: [`CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ`](https://stellar.expert/explorer/testnet/contract/CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ)
+- Opened in [`c937ae32…`](https://stellar.expert/explorer/testnet/tx/c937ae327bf0abf92fdecbde480955eaa5475cf42e3984b677dea4374cc0af1d)
+- Closed in [`30f6dbd0…`](https://stellar.expert/explorer/testnet/tx/30f6dbd0a5643269a7810c28c36379e34cee2d6bdf2ed9331fc9a30d10942a8e)
 
 The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
@@ -91,10 +93,10 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 - The bill proves prices, payments and signatures. It **cannot** prove which model answered or that pieces were counted honestly.
-- A piece is one streamed update from the model. This is often one token, but not always.
+- A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.
 - Getting money onto Stellar in Nigeria is still hard, and Sachet does not solve that. Naira amounts use a fixed, dated rate and are only a guide.
-- All recorded sessions used the stand-in model. A real model has not been tested yet.
+- Only one small real model has been tested. Its answers can be wrong.
 - No one outside the project has used it yet.
 
 ## Checks

@@ -2,7 +2,20 @@
 
 Real output from real testnet runs only.
 
-## Sessions through the gateway, 23 Dec 2026
+## Sessions with a real model, 23 Dec 2026
+
+Answers came from `qwen2.5:0.5b` on Ollama 0.40.23, on the same laptop. Each session deposited 10,000,000 stroops, and both statements passed the verifier.
+
+| Session | Channel | Paid | Close |
+|---|---|---|---|
+| Terminal, two questions | `CDCWIBKKFE455I2WXPMVAVHGIJCHSS6PFJJ4ZVVDRCQYWGW3IPM3225O` | 5,000 | `954f59d7e4b13dc626afc024da30d669d7ca1a2059bc946f0cd79d1d2c9b3076` |
+| Web app, two questions | `CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ` | 29,800 | `30f6dbd0a5643269a7810c28c36379e34cee2d6bdf2ed9331fc9a30d10942a8e` |
+
+In the web app, "Stop paying" was pressed after 6 payments. One payment already under way finished, and no more followed.
+
+In a separate answer sent straight to the model, we counted 161 pieces and the model reported 162 output tokens. This is one sample.
+
+## Sessions with the stand-in model, 23 Dec 2026
 
 The payments are real testnet transactions. The answers came from the stand-in model, which repeats a fixed text. Each session deposited 10,000,000 stroops.
 
