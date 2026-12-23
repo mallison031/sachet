@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@sachet/core':
+        specifier: workspace:*
+        version: link:packages/core
       '@stellar/mpp':
         specifier: github:stellar/stellar-mpp-sdk#59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1
         version: https://codeload.github.com/stellar/stellar-mpp-sdk/tar.gz/59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1(@stellar/stellar-sdk@17.5.0(debug@4.4.3))(mppx@0.13.6(typescript@6.0.3)(viem@2.57.10(typescript@6.0.3)(zod@4.6.7)))
@@ -42,6 +45,27 @@ importers:
       vitest:
         specifier: ^5.0.4
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  packages/cli:
+    dependencies:
+      '@sachet/core':
+        specifier: workspace:*
+        version: link:../core
+      '@stellar/stellar-sdk':
+        specifier: ^17.4.0
+        version: 17.5.0(debug@4.4.3)
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.7
+
+  packages/core:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: ^17.4.0
+        version: 17.5.0(debug@4.4.3)
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.7
 
 packages:
 

@@ -1,0 +1,11 @@
+{
+  "name": "@sachet/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sachet/core": "workspace:*",
+    "@stellar/stellar-sdk": "^17.4.0",
+    "zod": "^4.6.5"
+  }
+}

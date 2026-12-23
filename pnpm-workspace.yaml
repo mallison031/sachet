@@ -1,3 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
 # The SDK is installed from an unreleased commit, so pnpm has to build it.
 # Its prepare script only runs `tsc`. Allow that exact commit and nothing else.
 allowBuilds:

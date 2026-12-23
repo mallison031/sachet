@@ -1,0 +1,127 @@
+import { isVoucherSignatureValid } from './commitment.js'
+import { checkVoucherAmount, chunkPrice } from './pricing.js'
+import type { CloseReader, CloseRecord, Statement, Transfer } from './types.js'
+
+/** One line of the verification report. */
+export interface Check {
+  name: string
+  /** Empty when the check passed. */
+  problems: string[]
+}
+
+/** Outcome of verifying a statement. */
+export interface VerificationReport {
+  ok: boolean
+  checks: Check[]
+}
+
+/**
+ * Recomputes a statement and compares it with the chain.
+ * Throws only when the reader fails, because then nothing was proven either way.
+ */
+export async function verifyStatement(
+  statement: Statement,
+  readClose: CloseReader,
+): Promise<VerificationReport> {
+  const checks: Check[] = [
+    { name: 'Chunks and vouchers are complete and in order', problems: checkSequence(statement) },
+    { name: 'Chunk prices match the price list', problems: checkPrices(statement) },
+    { name: 'Vouchers match the running total', problems: checkRunningTotal(statement) },
+    { name: 'Voucher signatures are valid', problems: checkSignatures(statement) },
+    { name: 'Totals add up', problems: checkTotals(statement) },
+    {
+      name: 'Closing transaction matches the chain',
+      problems: checkClose(statement, await readClose(statement.close.txHash)),
+    },
+  ]
+  return { ok: checks.every((check) => check.problems.length === 0), checks }
+}
+
+function checkSequence({ chunks, vouchers }: Statement): string[] {
+  const inOrder = (items: { seq: number }[]) => items.every((item, index) => item.seq === index + 1)
+  const problems: string[] = []
+  if (!inOrder(chunks)) problems.push('Chunk numbers have a gap or repeat')
+  if (!inOrder(vouchers)) problems.push('Voucher numbers have a gap or repeat')
+  if (chunks.length !== vouchers.length) {
+    problems.push(`${chunks.length} chunks but ${vouchers.length} vouchers`)
+  }
+  return problems
+}
+
+function checkPrices({ session, chunks }: Statement): string[] {
+  return chunks.flatMap((chunk) => {
+    const expected = chunkPrice(chunk.units, session.priceList.pricePer1kUnitsBase)
+    const problems: string[] = []
+    if (chunk.units > session.chunkUnits) {
+      problems.push(`Chunk ${chunk.seq} has more than ${session.chunkUnits} units`)
+    }
+    if (chunk.priceBase !== expected) {
+      problems.push(`Chunk ${chunk.seq} costs ${chunk.priceBase}, expected ${expected}`)
+    }
+    return problems
+  })
+}
+
+function checkRunningTotal({ chunks, vouchers }: Statement): string[] {
+  let previous = 0n
+  return chunks.flatMap((chunk, index) => {
+    const total = previous + chunk.priceBase
+    const voucher = vouchers[index]
+    const problems: string[] = []
+    if (chunk.cumulativeBase !== total) {
+      problems.push(`Chunk ${chunk.seq} total is ${chunk.cumulativeBase}, expected ${total}`)
+    }
+    if (voucher && !checkVoucherAmount(voucher.cumulativeBase, previous, chunk.priceBase).ok) {
+      problems.push(`Voucher ${voucher.seq} is for ${voucher.cumulativeBase}, expected ${total}`)
+    }
+    previous = total
+    return problems
+  })
+}
+
+function checkSignatures({ session, vouchers }: Statement): string[] {
+  return vouchers
+    .filter((voucher) => !isVoucherSignatureValid(session.channelId, session.commitmentPubkey, voucher))
+    .map((voucher) => `Voucher ${voucher.seq} has a bad signature`)
+}
+
+function checkTotals({ session, chunks, vouchers, totals }: Statement): string[] {
+  const units = chunks.reduce((sum, chunk) => sum + chunk.units, 0)
+  const highest = vouchers.at(-1)?.cumulativeBase
+  const problems: string[] = []
+  if (totals.units !== units) problems.push(`Units are ${totals.units}, expected ${units}`)
+  if (totals.paidBase !== highest) problems.push(`Paid is ${totals.paidBase}, expected ${highest}`)
+  if (totals.paidBase + totals.refundedBase !== session.depositBase) {
+    problems.push('Paid plus refunded does not equal the deposit')
+  }
+  return problems
+}
+
+function checkClose({ session, vouchers, totals }: Statement, close: CloseRecord | null): string[] {
+  if (!close) return ['No channel close was found for this transaction hash']
+  const problems: string[] = []
+  if (!close.successful) problems.push('The transaction failed on chain')
+  if (close.channelId !== session.channelId) problems.push(`It closed another channel, ${close.channelId}`)
+  if (close.amountBase !== totals.paidBase) {
+    problems.push(`It closed at ${close.amountBase}, the statement says ${totals.paidBase}`)
+  }
+  if (close.signatureHex !== vouchers.at(-1)?.signatureHex) {
+    problems.push('It used a different signature from the last voucher')
+  }
+  const move = (to: string, amountBase: bigint): Transfer => ({
+    from: session.channelId,
+    to,
+    asset: session.asset,
+    amountBase,
+  })
+  const expected = [move(session.recipient, totals.paidBase), move(session.funder, totals.refundedBase)]
+  const describe = (transfers: Transfer[]) =>
+    transfers
+      .filter(({ amountBase }) => amountBase > 0n)
+      .map(({ from, to, asset, amountBase }) => `${from} ${to} ${asset} ${amountBase}`)
+      .join('\n')
+  if (describe(close.transfers) !== describe(expected)) {
+    problems.push('Token transfers do not match the payment and refund')
+  }
+  return problems
+}

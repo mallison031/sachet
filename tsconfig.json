@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "noEmit": true },
-  "include": ["scripts", "*.config.ts"]
+  "include": ["scripts", "packages", "*.config.ts"]
 }
