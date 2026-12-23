@@ -17,6 +17,8 @@ pnpm install
 pnpm start
 ```
 
+The first install took about 80 seconds on our laptop, because it builds the payment SDK.
+
 Open http://localhost:5173. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
 
 If `pnpm install` has to compile the SQLite driver, you also need Python and a C++ compiler. This happened on Node 26.

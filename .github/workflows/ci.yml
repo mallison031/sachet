@@ -12,11 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         task: [lint, typecheck, test, 'build:web']
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+      # The SDK compiles on install, and TypeScript rejects that inside a node_modules folder,
+      # which is where the pnpm action keeps its store.
+      - run: pnpm config set store-dir "$HOME/.pnpm-store" --global
       - uses: actions/setup-node@v7
         with:
           node-version: 24
