@@ -57,6 +57,17 @@ export const readCloseFromHorizon: CloseReader = async (txHash) => {
   return parseCloseOperations(await response.json())
 }
 
+/** Waits for a new closing transaction to appear, because Horizon can lag behind the network. */
+export function patiently(readClose: CloseReader, attempts = 8, pauseMs = 2000): CloseReader {
+  return async (txHash) => {
+    for (let attempt = 1; ; attempt++) {
+      const record = await readClose(txHash)
+      if (record || attempt >= attempts) return record
+      await new Promise((resolve) => setTimeout(resolve, pauseMs))
+    }
+  }
+}
+
 function toTransfer(change: z.infer<typeof balanceChange>): Transfer {
   const asset =
     change.asset_type === 'native'

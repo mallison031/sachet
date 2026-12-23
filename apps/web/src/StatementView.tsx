@@ -1,4 +1,4 @@
-import { readCloseFromHorizon } from '@sachet/cli/horizon'
+import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   formatNaira,
   formatTokens,
@@ -28,7 +28,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
   const check = useCallback(() => {
     if (!statement) return
     setFailure(null)
-    verifyStatement(statement, readCloseFromHorizon).then(setReport, (error: unknown) => setFailure(explain(error)))
+    verifyStatement(statement, patiently(readCloseFromHorizon)).then(setReport, (error: unknown) => setFailure(explain(error)))
   }, [statement])
   useEffect(check, [check])
 

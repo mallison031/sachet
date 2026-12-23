@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { Asset, Networks } from '@stellar/stellar-sdk'
 import { expect, it } from 'vitest'
-import { parseCloseOperations } from './horizon.js'
+import { parseCloseOperations, patiently } from './horizon.js'
 
 // Saved Horizon response for the spike's real close. See docs/EVIDENCE.md.
 const page = JSON.parse(
@@ -24,4 +24,12 @@ it('returns null for a transaction that is not a channel close', () => {
   const other = structuredClone(page)
   other._embedded.records[0]!.type = 'payment'
   expect(parseCloseOperations(other)).toBeNull()
+})
+
+it('waits for a close that Horizon has not recorded yet, but not forever', async () => {
+  let reads = 0
+  const record = { successful: true, channelId: 'C', amountBase: 1n, signatureHex: '', transfers: [] }
+  const late = async () => (++reads < 3 ? null : record)
+  expect(await patiently(late, 5, 1)('hash')).toBe(record)
+  expect(await patiently(async () => null, 2, 1)('hash')).toBeNull()
 })
