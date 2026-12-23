@@ -1,0 +1,91 @@
+import { readCloseFromHorizon } from '@sachet/cli/horizon'
+import {
+  formatNaira,
+  formatTokens,
+  renderStatementHtml,
+  serializeStatement,
+  verifyStatement,
+  type VerificationReport,
+} from '@sachet/core'
+import { useCallback, useEffect, useState } from 'react'
+import { explain, type Saved } from './session.js'
+
+const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/'
+
+interface Props {
+  saved: Saved
+  naira: { perToken: string; asOf: string } | null
+  onRestart: () => void
+}
+
+/** Last screen: what was paid, what came back, and a live check against the chain. */
+export function StatementView({ saved, naira, onRestart }: Props) {
+  const statement = saved.closed?.statement ?? null
+  const txHash = saved.closed?.txHash ?? null
+  const [report, setReport] = useState<VerificationReport | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+
+  const check = useCallback(() => {
+    if (!statement) return
+    setFailure(null)
+    verifyStatement(statement, readCloseFromHorizon).then(setReport, (error: unknown) => setFailure(explain(error)))
+  }, [statement])
+  useEffect(check, [check])
+
+  const amount = (value: bigint) => (
+    <>
+      <strong>{formatTokens(value)} XLM</strong>
+      {naira && <small>about {formatNaira(value, naira.perToken)}</small>}
+    </>
+  )
+
+  return (
+    <main className="receipt">
+      <h1>{statement ? 'Your change is back' : 'Session closed'}</h1>
+      {statement ? (
+        <>
+          <dl>
+            <div><dt>You paid</dt><dd>{amount(statement.totals.paidBase)}</dd></div>
+            <div><dt>You got back</dt><dd>{amount(statement.totals.refundedBase)}</dd></div>
+          </dl>
+
+          <section>
+            <h2>{report ? (report.ok ? 'This bill matches Stellar’s records' : 'Do not trust this bill') : 'Checking the bill against Stellar'}</h2>
+            {report && (
+              <ul className="checks">
+                {report.checks.map(({ name, problems }) => (
+                  <li key={name} data-ok={problems.length === 0}>
+                    {name}
+                    {problems.map((problem) => <small key={problem}>{problem}</small>)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {failure && (
+              <p className="notice" role="alert">
+                {failure} <button type="button" className="quiet" onClick={check}>Check again</button>
+              </p>
+            )}
+            <p>The check ran in your browser, not on the gateway. It covers prices, payments and signatures. It cannot prove which model answered or that pieces were counted honestly.</p>
+          </section>
+
+          <div className="actions">
+            <button type="button" onClick={() => download('sachet-statement.json', 'application/json', serializeStatement(statement))}>Download statement</button>
+            <button type="button" className="quiet" onClick={() => download('sachet-statement.html', 'text/html', renderStatementHtml(statement))}>Download for printing</button>
+          </div>
+        </>
+      ) : (
+        <p>There is no bill for this session. Whatever was left in your deposit went back to your test wallet.</p>
+      )}
+      {txHash && <p><a href={`${EXPLORER}${txHash}`} target="_blank" rel="noreferrer">See the closing transaction</a></p>}
+      <button type="button" className="quiet" onClick={onRestart}>Start a new session</button>
+    </main>
+  )
+}
+
+function download(name: string, type: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  link.click()
+  URL.revokeObjectURL(url)
+}

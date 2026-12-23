@@ -1,0 +1,219 @@
+:root {
+  --print: #1438c9;
+  --ink: #0b1b5c;
+  --film: #d5e4f7;
+  --white: #ffffff;
+  --sun: #ffd21e;
+  --stop: #b3161d;
+  --tooth: 12px;
+  font-family: 'Archivo Variable', sans-serif;
+  color: var(--ink);
+  background: var(--film);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+small { font-size: 0.875rem; }
+
+h1, h2, button, .packet { font-stretch: 78%; font-weight: 750; }
+h1, h2 { line-height: 1.02; }
+h2 { font-size: 1.5rem; }
+
+button {
+  font-family: inherit;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  min-height: 3rem;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--sun);
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #ffdf5c; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+button.quiet { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+button.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 45%); }
+a { color: var(--print); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Heat-sealed edges: a row of teeth cut from the top and bottom. */
+.pack, .packet, .receipt {
+  --teeth: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg);
+  mask:
+    var(--teeth) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 50% / 100% calc(100% - var(--tooth) + 1px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+}
+
+/* Start */
+.start {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(0, 19rem);
+  align-content: center;
+  align-items: end;
+  justify-content: center;
+  gap: 3rem;
+  padding: 2rem 1.25rem;
+}
+.pack {
+  --tooth: 28px;
+  background: var(--print);
+  color: var(--white);
+  padding: 4.5rem 2.75rem 3.5rem;
+  display: grid;
+  gap: 1.75rem;
+}
+.pack h1 { font-size: clamp(4.5rem, 17vw, 9rem); font-stretch: 62%; font-weight: 850; letter-spacing: -0.02em; line-height: 0.8; }
+.pack .pitch { font-size: 1.3125rem; line-height: 1.4; max-width: 27rem; }
+.pack legend { padding: 0; margin-bottom: 0.6rem; font-weight: 600; }
+.pack :focus-visible { outline-color: var(--white); }
+.deposits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.deposits input { position: absolute; opacity: 0; }
+.deposits span {
+  display: grid;
+  padding: 0.65rem 0.8rem;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 55%);
+  cursor: pointer;
+}
+.deposits strong { font-size: 1.25rem; font-stretch: 78%; }
+.deposits input:checked + span { background: var(--white); color: var(--print); box-shadow: none; }
+.deposits input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.pack .notice { background: none; color: var(--white); padding: 0; min-height: 1.55em; font-weight: 600; }
+.small-print { display: grid; gap: 0.9rem; font-size: 0.9375rem; padding-bottom: 1rem; }
+
+/* Chat */
+.chat {
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 15rem;
+  grid-template-areas: 'header meter' 'main meter';
+}
+.chat header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 2rem;
+}
+.chat header h1 { font-size: 2.25rem; font-stretch: 62%; font-weight: 850; color: var(--print); }
+.chat main {
+  grid-area: main;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-auto-rows: auto;
+  gap: 1rem;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 2rem 1.5rem;
+}
+.turns { overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1rem 0; }
+.empty { max-width: 30rem; font-size: 1.1875rem; }
+.question { align-self: flex-end; max-width: 85%; font-weight: 600; background: var(--white); padding: 0.7rem 1rem; border-radius: 4px; }
+.question, .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer span[data-selected] { background: var(--sun); box-shadow: 0 0 0 3px var(--sun); }
+.waiting { color: var(--print); font-weight: 600; }
+.notice { background: var(--white); color: var(--stop); font-weight: 600; padding: 0.7rem 1rem; border-radius: 4px; }
+.chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.75rem; align-items: end; }
+.chat form label { grid-column: 1 / -1; font-weight: 600; }
+textarea {
+  font: inherit;
+  color: inherit;
+  resize: none;
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+}
+.recovery { display: grid; gap: 0.6rem; justify-items: start; }
+
+/* The strip */
+.meter {
+  grid-area: meter;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--print);
+  color: var(--white);
+}
+.meter dl { display: grid; gap: 1rem; padding: 1.25rem 1.5rem; }
+.meter dt { font-weight: 600; }
+.meter dd { font-size: 1.5rem; line-height: 1.15; font-stretch: 78%; font-weight: 750; font-variant-numeric: tabular-nums; }
+.meter dd.naira { font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; line-height: 1.5; }
+.meter ol { overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 1.5rem 1.5rem; }
+.meter li { width: 100%; }
+.meter li + li { margin-top: -1px; }
+.packet {
+  width: 100%;
+  min-height: 5rem;
+  display: grid;
+  align-content: center;
+  border-radius: 0;
+  background: var(--film);
+  color: var(--print);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.packet small { font-stretch: 100%; font-weight: 500; }
+.packet:hover:not(:disabled) { background: var(--white); }
+.packet[aria-pressed='true'], .packet[aria-pressed='true']:hover { background: var(--sun); color: var(--ink); }
+.packet:focus-visible { outline: none; background: var(--sun); color: var(--ink); }
+
+/* Receipt */
+.receipt {
+  --tooth: 28px;
+  max-width: 42rem;
+  margin: 3rem auto;
+  padding: 4rem 3rem;
+  background: var(--white);
+  display: grid;
+  gap: 2rem;
+  justify-items: start;
+}
+.receipt h1 { font-size: clamp(2.5rem, 8vw, 4rem); font-stretch: 62%; font-weight: 850; color: var(--print); }
+.receipt section { display: grid; gap: 0.9rem; }
+.receipt dl { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; }
+.receipt dt { font-weight: 600; }
+.receipt dd { display: grid; }
+.receipt dd strong { font-size: 2rem; line-height: 1.1; font-stretch: 78%; }
+.checks { display: grid; gap: 0.35rem; }
+.checks li { padding-left: 1.75rem; position: relative; }
+.checks li::before { content: '✓'; position: absolute; left: 0; font-weight: 800; color: var(--print); }
+.checks li[data-ok='false'] { color: var(--stop); font-weight: 600; }
+.checks li[data-ok='false']::before { content: '✕'; color: var(--stop); }
+.checks small { display: block; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .meter li { animation: hang 260ms ease-out; }
+  @keyframes hang { from { transform: translateY(-40%); opacity: 0; } }
+}
+
+@media (max-width: 56rem) {
+  .start { grid-template-columns: minmax(0, 34rem); gap: 1.5rem; align-items: start; }
+}
+@media (max-width: 44rem) {
+  .pack { padding: 3.25rem 1.5rem 2.5rem; }
+  .chat { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'header' 'meter' 'main'; }
+  .chat header { padding: 0.75rem 1rem; }
+  .chat header h1 { font-size: 1.75rem; }
+  .chat header button { font-size: 1rem; min-height: 2.75rem; padding: 0.4rem 0.8rem; }
+  .chat main { padding: 0 1rem 1rem; }
+  .meter dl { grid-template-columns: 1fr 1fr; padding: 0.75rem 1rem; }
+  .meter dd { font-size: 1.25rem; }
+  .meter ol { flex-direction: row; overflow: auto hidden; padding: 0 1rem 0.75rem; min-height: 4.5rem; }
+  .meter li { flex: 0 0 6rem; }
+  .meter li + li { margin: 0 0 0 2px; }
+  .packet { min-height: 3.75rem; padding: 0.4rem; font-size: 1.0625rem; }
+  .receipt { margin: 1rem; padding: 3rem 1.5rem; }
+}
