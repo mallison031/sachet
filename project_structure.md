@@ -83,6 +83,7 @@ sachet/
 │   ├── spike-result.json        Raw output of the first full spike
 │   ├── sample-statement.json    Real statement from the spike, for `pnpm verify`
 │   ├── USAGE.md                 Anonymous summary of real sessions
+│   ├── SUBMISSION.md            Draft text for the DoraHacks page
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers
 └── video/                       Optional Remotion project, isolated
