@@ -1,8 +1,8 @@
 # AGENTS.md: how to work in this repository
 
-Project: Sachet, pay-per-token AI chat over Stellar MPP payment channels. Fallback entry for Stellar Hacks: Full Orbit. Deadline 29 Dec 2026, 20:00 UTC. Aim to submit on 28 Dec.
+Project: Sachet, pay-per-token AI chat over Stellar MPP payment channels. Entry for Stellar Hacks: Full Orbit. Deadline 29 Dec 2026, 20:00 UTC. Aim to submit on 28 Dec.
 
-This is the second option. The first is Bellcheck. Only build this if the human says the gate was triggered or chooses it explicitly.
+To run the demo: `pnpm install`, then `pnpm start`, then open http://localhost:5173.
 
 ## Read first, in this order
 1. `ARCHITECTURE_ESSENTIALS.md` (one page)

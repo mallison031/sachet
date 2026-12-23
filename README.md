@@ -8,7 +8,11 @@ When you finish, you get a bill you can check yourself. Your own browser or term
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
-## Run it
+## Who it is for
+
+People who use AI now and then and have no international card, such as students and freelancers in Nigeria. Scripts and agents can buy answers the same way, without an account.
+
+## How to run
 
 You need Node 22.23.4 or newer and pnpm 11.
 
@@ -18,6 +22,8 @@ pnpm start
 ```
 
 The first install took about 80 seconds on our laptop, because it builds the payment SDK.
+
+`pnpm start` is the only command that starts the demo. You do not need to set any environment variables. All of them are listed in `.env.example`.
 
 Open http://localhost:5173. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
 
@@ -65,7 +71,13 @@ A session needs two transactions from you and the gateway together, however many
 
 ## What has been proven
 
-All on testnet, with hashes in [docs/EVIDENCE.md](docs/EVIDENCE.md):
+One web app session on testnet:
+
+- Channel contract: [`CDS2JOATJ6UTKAB4ZV7LQVKME5EQ4FE555MBVIRON76J4OE7OII765MF`](https://stellar.expert/explorer/testnet/contract/CDS2JOATJ6UTKAB4ZV7LQVKME5EQ4FE555MBVIRON76J4OE7OII765MF)
+- Opened in [`78e6db25…`](https://stellar.expert/explorer/testnet/tx/78e6db253ad4b82859d7151cf992aa19029f0dd1375be6d3ee57482e60cf881e)
+- Closed in [`a20c105a…`](https://stellar.expert/explorer/testnet/tx/a20c105a8483aaf567ae2e2b2018c8a28e0879dc928897b54fa9ddc0d1e4a191)
+
+The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
 - Full sessions from the web app, the terminal and a script, with bills that verify.
 - A changed bill fails the check.
@@ -82,6 +94,7 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 - A piece is one streamed update from the model. This is often one token, but not always.
 - The channel contract has not been audited.
 - Getting money onto Stellar in Nigeria is still hard, and Sachet does not solve that. Naira amounts use a fixed, dated rate and are only a guide.
+- All recorded sessions used the stand-in model. A real model has not been tested yet.
 - No one outside the project has used it yet.
 
 ## Checks

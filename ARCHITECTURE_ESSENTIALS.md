@@ -5,7 +5,6 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 ## What it is
 - Pay-per-token AI chat on Stellar testnet using the official MPP channel (session) intent and the official one-way-channel contract.
 - Differentiators: card-less, naira-priced display, and a downloadable statement that a verifier checks against the chain.
-- It is the SECOND option. Bellcheck is first. Build only one.
 
 ## Stack
 - TypeScript strict, Node 22.23.4+, pnpm workspaces.
