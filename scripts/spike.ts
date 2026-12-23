@@ -2,7 +2,7 @@
  * Day 1 spike: open a channel, pay three vouchers, close, and prove the refund path.
  *
  *   pnpm spike          dry run: simulates the upload, sends nothing
- *   pnpm spike --live   sends real testnet transactions from throwaway accounts
+ *   pnpm spike --live   sends real testnet transactions and writes .spike/statement.json
  */
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
@@ -13,6 +13,7 @@ import {
   getChannelState,
   getLatestCommitment,
 } from '@stellar/mpp/channel/server'
+import { buildStatement, chunkPrice, serializeStatement, type Chunk, type Voucher } from '@sachet/core'
 import { Store } from 'mppx/server'
 import { createChunkHandler, createPayer, median } from './paid-chunks.js'
 import * as testnet from './testnet.js'
@@ -20,7 +21,9 @@ import * as testnet from './testnet.js'
 const WASM_PATH = 'contracts/one-way-channel/target/wasm32v1-none/release/channel.wasm'
 const OUTPUT_DIR = '.spike'
 const DEPOSIT = 10_000_000n
-const PRICE = 10_000n
+const CHUNK_UNITS = 16
+const PRICE_PER_1K_UNITS = 625_000n
+const PRICE = chunkPrice(CHUNK_UNITS, PRICE_PER_1K_UNITS)
 const VOUCHERS = 3
 const LATENCY_SAMPLES = 10
 const MAX_ATTEMPTS = 3
@@ -53,12 +56,14 @@ async function timeChunks(
   buyChunk: () => Promise<Response>,
   count: number,
   refusals: string[],
+  onPaid: () => Promise<void>,
 ): Promise<number[]> {
   const timings: number[] = []
   for (let index = 0; index < count; index++) {
     const start = performance.now()
     await withRetries(buyChunk, `Voucher ${index + 1} of ${count}`, refusals)
     timings.push(Math.round(performance.now() - start))
+    await onPaid()
   }
   return timings
 }
@@ -79,6 +84,19 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
   const store = Store.memory()
   const payerStore = Store.memory()
   const refusals: string[] = []
+  const createdAt = new Date().toISOString()
+  const chunks: Chunk[] = []
+  const vouchers: Voucher[] = []
+  const record = async () => {
+    const latest = await getLatestCommitment({ store, channel })
+    assert.ok(latest, 'No voucher was stored')
+    const seq = chunks.length + 1
+    const cumulativeBase = latest.amount
+    const textSha256 = createHash('sha256').update('paid text').digest('hex')
+    chunks.push({ seq, units: CHUNK_UNITS, textSha256, priceBase: PRICE, cumulativeBase })
+    const signatureHex = Buffer.from(latest.signature).toString('hex')
+    vouchers.push({ seq, cumulativeBase, signatureHex, receivedAt: new Date().toISOString() })
+  }
   const settings = {
     channel,
     commitmentKey: commitmentKey.publicKey(),
@@ -94,7 +112,7 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     commitmentKey,
     payerStore,
   )
-  const vouchers = await timeChunks(checked.buyChunk, VOUCHERS, refusals)
+  const firstVouchers = await timeChunks(checked.buyChunk, VOUCHERS, refusals, record)
   console.log(`Paid ${VOUCHERS} vouchers`)
 
   const paid = PRICE * BigInt(VOUCHERS)
@@ -104,6 +122,7 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     return checked.sendVoucher(replay)
   }
   await withRetries(sendExact, 'Exact voucher', refusals)
+  await record()
   assert.notEqual((await checked.sendVoucher(replay)).status, 200, 'Replay was accepted')
   const underpaid = await checked.signVoucher(paid + PRICE * 2n - 1n)
   assert.notEqual((await checked.sendVoucher(underpaid)).status, 200, 'Underpayment was accepted')
@@ -115,10 +134,10 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     commitmentKey,
     payerStore,
   )
-  const withStateRead = await timeChunks(checked.buyChunk, LATENCY_SAMPLES, refusals)
+  const withStateRead = await timeChunks(checked.buyChunk, LATENCY_SAMPLES, refusals, record)
   // The first unchecked voucher reads the commitment key once, so leave it out.
-  await timeChunks(unchecked.buyChunk, 1, refusals)
-  const withoutStateRead = await timeChunks(unchecked.buyChunk, LATENCY_SAMPLES, refusals)
+  await timeChunks(unchecked.buyChunk, 1, refusals, record)
+  const withoutStateRead = await timeChunks(unchecked.buyChunk, LATENCY_SAMPLES, refusals, record)
 
   const highest = (await getLatestCommitment({ store, channel }))?.amount
   const funderBefore = await testnet.nativeBalance(funder.publicKey())
@@ -136,6 +155,33 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
   assert.equal(state.balance, 0n)
   console.log(`Closed in ${closeHash}`)
 
+  const statement = buildStatement({
+    session: {
+      id: channel,
+      channelId: channel,
+      funder: funder.publicKey(),
+      recipient: recipient.publicKey(),
+      commitmentPubkey: Buffer.from(commitmentKey.rawPublicKey()).toString('hex'),
+      asset: testnet.NATIVE_TOKEN,
+      depositBase: DEPOSIT,
+      priceList: {
+        model: 'none, fixed spike text',
+        pricePer1kUnitsBase: PRICE_PER_1K_UNITS,
+        unitDefinition: 'one simulated unit',
+      },
+      chunkUnits: CHUNK_UNITS,
+      openedTx: openHash,
+      createdAt,
+    },
+    chunks,
+    vouchers,
+    closeTxHash: closeHash,
+    generatedAt: new Date().toISOString(),
+  })
+  await mkdir(OUTPUT_DIR, { recursive: true })
+  await writeFile(`${OUTPUT_DIR}/statement.json`, serializeStatement(statement))
+  console.log(`Saved ${OUTPUT_DIR}/statement.json`)
+
   const { envelopeXdr, resultXdr, resultMetaXdr } = await testnet.server._getTransaction(closeHash)
   return {
     channel,
@@ -146,7 +192,7 @@ async function runPaidSession(wasmHash: Buffer, funder: Keypair, recipient: Keyp
     refundStroops: refund,
     refusals,
     latencyMs: {
-      firstVouchers: vouchers,
+      firstVouchers,
       withStateRead: { median: median(withStateRead), samples: withStateRead },
       withoutStateRead: { median: median(withoutStateRead), samples: withoutStateRead },
     },
