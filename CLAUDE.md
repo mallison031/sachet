@@ -8,12 +8,14 @@ Read `AGENTS.md` first. It is the source of truth. This file adds Claude Code sp
 - Check `project_structure.md` before creating files.
 
 ## Commands
-Working now: `install`, `check`, `test`, `build:contract`, `spike` and `verify`. The rest are planned.
+Working now: `install`, `check`, `test`, `build:contract`, `spike`, `verify`, `dev:gateway`, `stub-model` and `e2e`. `dev:web` is planned.
 ```
 pnpm install
 pnpm check            lint, typecheck and tests
 pnpm test             unit and integration tests
-pnpm dev:gateway      run the gateway with the local model
+pnpm dev:gateway      run the gateway, settings from .env
+pnpm stub-model       stand-in model for trying the gateway without a real one
+pnpm e2e --live       real session through a running gateway (spends testnet funds, ask first)
 pnpm dev:web          run the web app
 pnpm build:contract   build the vendored contract (needs stellar CLI and Rust)
 pnpm spike            Day 1 spike, dry run (sends nothing)

@@ -1,6 +1,6 @@
 # Project structure
 
-This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `packages/core` and the `verify` command in `packages/cli` exist. `apps/` and `packages/cli/src/chat.ts` do not.
+This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `packages/core`, the `verify` command in `packages/cli` and `apps/gateway` exist. `apps/web` and `packages/cli/src/chat.ts` do not.
 
 ```
 sachet/
@@ -24,12 +24,17 @@ sachet/
 ├── apps/
 │   ├── gateway/
 │   │   └── src/
-│   │       ├── server.ts        Express setup
-│   │       ├── routes/          sessions, chat, chunk, close, statement
-│   │       ├── upstream.ts      OpenAI-compatible model adapter with lazy stream cursor
-│   │       ├── channel.ts       Wrapper around @stellar/mpp channel server and close
+│   │       ├── index.ts         Starts the gateway and the close watcher
+│   │       ├── server.ts        HTTP routes and typed errors
+│   │       ├── sessions.ts      Session lifecycle and the paid chunk loop
+│   │       ├── generation.ts    One answer, read a chunk at a time
+│   │       ├── paywall.ts       Wrapper around the SDK's 402 flow
+│   │       ├── channel.ts       Chain reads, channel checks and closing
+│   │       ├── upstream.ts      OpenAI-compatible model adapter
 │   │       ├── store.ts         SQLite access for sessions, chunks, vouchers
-│   │       └── config.ts        Env parsing and caps
+│   │       ├── config.ts        Env parsing and caps
+│   │       ├── errors.ts        Errors that are safe to show
+│   │       └── testing.ts       Fake chain and model for tests
 │   └── web/
 │       └── src/
 │           ├── main.tsx
@@ -59,6 +64,8 @@ sachet/
 │   ├── spike.ts                 Day 1 spike: open, 3 vouchers, close, measure latency
 │   ├── paid-chunks.ts           Spike's paid-chunk server and payer, with tests
 │   ├── testnet.ts               Spike's testnet transactions
+│   ├── stub-model.ts            Stand-in model that repeats a fixed text
+│   ├── gateway-e2e.ts           Real session through a running gateway
 │   ├── deploy-channel.sh        Direct channel deploy
 │   └── demo.sh                  End to end demo on testnet
 ├── docs/

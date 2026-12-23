@@ -58,8 +58,8 @@ Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, r
 
 Design A (P0): every chunk is one ordinary paid request through the SDK's 402 flow.
 
-1. Client sends the prompt to `POST /v1/sessions/:id/chat`. The server starts the upstream stream but reads it lazily and holds the cursor.
-2. Client requests the next chunk from `POST /v1/sessions/:id/chunk`. The server answers 402 with the chunk price as the amount.
+1. Client sends the prompt to `POST /v1/sessions/:id/chat`. The server opens the upstream stream when the first chunk is requested and reads it a chunk at a time.
+2. Client requests the next chunk from `POST /v1/sessions/:id/chunk`. The server reads that chunk from the model first, because the last one may be short, then answers 402 with its price. It sends no text yet.
 3. The SDK on the client signs a new cumulative commitment and retries. The server verifies and stores it.
 4. The server returns the next N units of text and a receipt.
 5. Repeat until the model finishes, the client closes, or the deposit is exhausted.
@@ -68,7 +68,7 @@ Design B (fallback if latency is too high): one SSE stream with vouchers sent th
 
 Chunk size is a setting (default 16 units). Larger chunks reduce round trips and raise the worst-case loss for either side. Measure and report.
 
-Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway must watch for a started close and close with its highest voucher before then. The buyer risks at most one paid chunk that is not delivered.
+Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered.
 
 Idle rule: if a chunk is not requested within a timeout (default 30 seconds), the server aborts the upstream stream and keeps the session open for close.
 
@@ -152,13 +152,16 @@ What the statement cannot prove: that the unit counts are honest, that the price
 
 | Route | Purpose |
 |---|---|
-| `POST /v1/sessions` | Register a session after the client has funded a channel. Returns the price list and settings. |
+| `GET /v1/config` | What a client needs before opening a channel: recipient, token, contract hash, price and limits. |
+| `POST /v1/sessions` | Register a funded channel with its opening transaction and a signature over a zero voucher. Returns the price list. Repeating it returns the same session. |
 | `POST /v1/sessions/:id/chat` | Submit a prompt and begin the paused generation. |
 | `POST /v1/sessions/:id/chunk` | Paid request that returns the next chunk. Uses the MPP 402 flow. |
-| `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement. |
-| `GET /v1/sessions/:id/statement` | Statement JSON. |
+| `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement, or none if nothing was paid. |
+| `GET /v1/sessions/:id/statement` | Statement JSON, after close. |
 | `GET /healthz` | Liveness. |
 | `POST /v1/chat/completions` | P1: OpenAI-compatible wrapper for agents, backed by the same session. |
+
+The session id is the only credential on these routes, so clients must keep it private.
 
 Errors use a typed JSON body `{ code, message }`. No stack traces in responses.
 
@@ -198,6 +201,9 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | SQLite persistence | In-memory store (the guide's example) | A restart must not lose the highest voucher. |
 | Local model default | Hosted model | Judges can run it free. |
 | Express | Hono | Matches the official guide. |
+| No chain read per voucher, background check instead | The SDK default | It added over a second per chunk, see `docs/LATENCY.md`. |
+| Accept only the vendored contract's exact wasm | Trust the channel's own answers | Other code could accept vouchers and never pay. |
+| Zero voucher signature to register | Accept any channel address | Proves the buyer holds the key, and lets an unused channel be closed and refunded. |
 | Horizon for statement checks | Soroban RPC | Horizon keeps older history. |
 | `generatedAt` is an input to the statement builder | Reading the clock inside it | The same input always gives the same statement. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |
