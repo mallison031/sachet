@@ -15,6 +15,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@sachet/cli": "workspace:*",
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6"
   }

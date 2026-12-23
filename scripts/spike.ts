@@ -16,7 +16,7 @@ import {
 import { buildStatement, chunkPrice, serializeStatement, type Chunk, type Voucher } from '@sachet/core'
 import { Store } from 'mppx/server'
 import { createChunkHandler, createPayer, median } from './paid-chunks.js'
-import * as testnet from './testnet.js'
+import * as testnet from '@sachet/cli/testnet'
 
 const WASM_PATH = 'contracts/one-way-channel/target/wasm32v1-none/release/channel.wasm'
 const OUTPUT_DIR = '.spike'

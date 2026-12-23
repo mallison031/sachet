@@ -1,0 +1,245 @@
+import {
+  CHANNEL_WASM_HASH,
+  chunkPrice,
+  commitmentBytes,
+  statementSchema,
+  type Statement,
+} from '@sachet/core'
+import { stellar } from '@stellar/mpp/channel/client'
+import type { Keypair } from '@stellar/stellar-sdk'
+import { Store } from 'mppx'
+import { Mppx } from 'mppx/client'
+import { z } from 'zod'
+import { deployChannel, NATIVE_TOKEN } from './testnet.js'
+
+/** Longest refund wait a buyer accepts, about a day. */
+const MAX_REFUND_WAIT_LEDGERS = 17_280
+
+/** Most messages a gateway accepts in one request. */
+const MAX_MESSAGES = 200
+
+const base = z.string().regex(/^\d{1,39}$/).transform(BigInt)
+const infoSchema = z.object({
+  recipient: z.string(),
+  asset: z.string(),
+  contractWasmHash: z.string(),
+  minRefundWaitLedgers: z.number().int().positive(),
+  maxDepositBase: base,
+  maxPromptChars: z.number().int().positive(),
+  chunkUnits: z.number().int().positive(),
+  model: z.string(),
+  pricePer1kUnitsBase: base,
+  naira: z.object({ perToken: z.string(), asOf: z.string() }).nullable(),
+})
+const sessionSchema = z.object({
+  id: z.string(),
+  depositBase: base,
+  chunkUnits: z.number().int().positive(),
+  priceList: z.object({ model: z.string(), pricePer1kUnitsBase: base }),
+})
+const chunkSchema = z.union([
+  z.object({ done: z.literal(true) }),
+  z.object({
+    done: z.literal(false),
+    seq: z.number().int().positive(),
+    units: z.number().int().positive(),
+    text: z.string(),
+    paidBase: base,
+  }),
+])
+const closeSchema = z.object({ closedTx: z.string().nullable(), statement: statementSchema.nullable() })
+const errorSchema = z.object({ code: z.string(), message: z.string() })
+
+/** What a gateway offers. */
+export type GatewayInfo = z.output<typeof infoSchema>
+
+/** An open session, as plain data that can be saved and restored. */
+export interface OpenSession {
+  id: string
+  channelId: string
+  openedTx: string
+  depositBase: bigint
+  chunkUnits: number
+  pricePer1kUnitsBase: bigint
+  model: string
+}
+
+/** A piece of the answer that has been paid for. */
+export interface PaidChunk {
+  seq: number
+  units: number
+  text: string
+  priceBase: bigint
+  /** Total paid in the session so far. */
+  paidBase: bigint
+}
+
+/** One message of the conversation. */
+export interface Message {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+/** An error the gateway explained. */
+export class GatewayError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Reads a gateway's terms, and refuses ones that could cost the buyer the deposit. */
+export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
+  const info = infoSchema.parse(await readJson(await fetch(`${url}/v1/config`)))
+  if (info.contractWasmHash !== CHANNEL_WASM_HASH) {
+    throw new GatewayError('unknown_contract', 'This gateway asks for a contract Sachet does not know.')
+  }
+  if (info.asset !== NATIVE_TOKEN) {
+    throw new GatewayError('unknown_asset', 'This gateway asks for a token Sachet does not support.')
+  }
+  if (info.minRefundWaitLedgers > MAX_REFUND_WAIT_LEDGERS) {
+    throw new GatewayError('long_wait', 'This gateway could lock your deposit for more than a day.')
+  }
+  return info
+}
+
+/** Deposits into a new channel and registers it with the gateway. */
+export async function openSession(
+  url: string,
+  info: GatewayInfo,
+  keys: { funder: Keypair; commitmentKey: Keypair },
+  depositBase: bigint,
+  onDeployed: (channelId: string, openedTx: string) => void = () => undefined,
+): Promise<OpenSession> {
+  const { channel: channelId, openHash: openedTx } = await deployChannel({
+    wasmHash: Buffer.from(CHANNEL_WASM_HASH, 'hex'),
+    funder: keys.funder,
+    recipient: info.recipient,
+    commitmentKey: keys.commitmentKey,
+    depositBase,
+    refundWaitingLedgers: info.minRefundWaitLedgers,
+  })
+  onDeployed(channelId, openedTx)
+  return registerChannel(url, info, keys.commitmentKey, channelId, openedTx)
+}
+
+/** Registers a funded channel. Calling it again returns the same session. */
+export async function registerChannel(
+  url: string,
+  info: Pick<GatewayInfo, 'pricePer1kUnitsBase'>,
+  commitmentKey: Keypair,
+  channelId: string,
+  openedTx: string,
+): Promise<OpenSession> {
+  const zeroSignatureHex = Buffer.from(commitmentKey.sign(commitmentBytes(channelId, 0n))).toString('hex')
+  const body = { channelId, openedTx, zeroSignatureHex }
+  const session = sessionSchema.parse(await post(`${url}/v1/sessions`, body))
+  const { pricePer1kUnitsBase, model } = session.priceList
+  if (pricePer1kUnitsBase > info.pricePer1kUnitsBase) {
+    throw new GatewayError('price_changed', 'The gateway raised its price after you opened the channel.')
+  }
+  const { id, depositBase, chunkUnits } = session
+  return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, model }
+}
+
+/** Drops the oldest messages until the rest fit the gateway's limits. Always keeps the last one. */
+export function fitHistory(messages: Message[], maxChars: number): Message[] {
+  let total = 0
+  let start = messages.length
+  while (start > 0 && messages.length - start < MAX_MESSAGES) {
+    total += messages[start - 1]?.content.length ?? 0
+    if (total > maxChars && start < messages.length) break
+    start--
+  }
+  return messages.slice(start)
+}
+
+/** Buys answers in an open session and closes it. */
+export interface Buyer {
+  /** Asks a question and pays for the answer as it arrives. Stop by leaving the loop. */
+  ask: (messages: Message[]) => AsyncGenerator<PaidChunk>
+  close: () => Promise<{ closedTx: string | null; statement: Statement | null }>
+}
+
+/**
+ * Creates the paying side of a session. It never signs for more than the
+ * agreed price of a full chunk. Keep `store` between runs, it holds the total signed so far.
+ */
+export function createBuyer(
+  url: string,
+  session: OpenSession,
+  commitmentKey: Keypair,
+  store: Store.Store = Store.memory(),
+): Buyer {
+  const path = `${url}/v1/sessions/${session.id}`
+  const mostPerChunk = chunkPrice(session.chunkUnits, session.pricePer1kUnitsBase)
+  let asked = 0n
+  let paid: bigint | null = null
+  const mppx = Mppx.create({
+    polyfill: false,
+    maxPaymentRetries: 1,
+    methods: [
+      stellar.channel({
+        commitmentKey,
+        allowedChannels: [session.channelId],
+        network: 'stellar:testnet',
+        store,
+      }),
+    ],
+    onChallenge: async (challenge, { createCredential }) => {
+      const amount = base.parse(challenge.request['amount'])
+      if (amount > mostPerChunk) {
+        throw new GatewayError('overpriced', 'The gateway asked for more than the agreed price.')
+      }
+      asked = amount
+      return createCredential()
+    },
+  })
+
+  return {
+    async *ask(messages) {
+      await post(`${path}/chat`, { messages })
+      for (;;) {
+        const response = await mppx.fetch(`${path}/chunk`, { method: 'POST' })
+        const chunk = chunkSchema.parse(await readJson(response))
+        if (chunk.done) return
+        const { seq, units, text, paidBase } = chunk
+        const priceBase = chunkPrice(units, session.pricePer1kUnitsBase)
+        // After a restart the earlier total is unknown, so the first chunk only checks its own price.
+        const totalIsWrong = paid !== null && paidBase !== paid + priceBase
+        if (asked !== priceBase || text === '' || totalIsWrong) {
+          throw new GatewayError('wrong_charge', 'The gateway charged for something it did not send. Close this session.')
+        }
+        paid = paidBase
+        yield { seq, units, text, paidBase, priceBase }
+      }
+    },
+    async close() {
+      const closed = closeSchema.parse(await post(`${path}/close`))
+      if (closed.statement && closed.statement.session.channelId !== session.channelId) {
+        throw new GatewayError('wrong_statement', 'The gateway sent a bill for a different session.')
+      }
+      return closed
+    },
+  }
+}
+
+async function post(url: string, body: object = {}): Promise<unknown> {
+  return readJson(
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const body: unknown = await response.json().catch(() => null)
+  if (response.ok) return body
+  const known = errorSchema.safeParse(body)
+  if (known.success) throw new GatewayError(known.data.code, known.data.message)
+  throw new GatewayError('unreachable', `The gateway answered with status ${response.status}.`)
+}

@@ -1,12 +1,7 @@
+import { CHANNEL_WASM_HASH } from '@sachet/core'
 import { close, closeWithLatestCommitment, getChannelState } from '@stellar/mpp/channel/server'
 import { Address, Keypair, rpc, scValToNative, xdr } from '@stellar/stellar-sdk'
 import type { Store } from 'mppx/server'
-
-/**
- * SHA-256 of the vendored contract's wasm, see contracts/one-way-channel/VENDORED.md.
- * A channel running other code could accept vouchers and never pay.
- */
-export const CHANNEL_WASM_HASH = 'd6cc3924d6ac0abb1f0847d8b9a844700711a510901c3dba5242a4f65dd7a735'
 
 const NETWORK = 'stellar:testnet'
 /** The RPC accepts up to 200 ledger keys per request. */

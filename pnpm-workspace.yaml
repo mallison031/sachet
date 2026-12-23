@@ -9,3 +9,8 @@ allowBuilds:
   esbuild: false
   # Native SQLite driver: downloads or compiles its binary.
   better-sqlite3: true
+
+# Fixed versions for two published advisories. Remove once the SDKs use them.
+overrides:
+  axios@<1.21.0: ^1.21.0
+  ws@>=8.0.0 <8.23.0: ^8.23.0

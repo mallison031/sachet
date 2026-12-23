@@ -10,6 +10,7 @@ import {
   TransactionBuilder,
   nativeToScVal,
   rpc,
+  scValToNative,
   xdr,
 } from '@stellar/stellar-sdk'
 
@@ -43,9 +44,22 @@ export async function assertTestnet(): Promise<void> {
 /** Creates a throwaway account funded by friendbot. Its key stays in memory. */
 export async function createFundedAccount(): Promise<Keypair> {
   const keypair = Keypair.random()
-  const response = await fetch(`${FRIENDBOT_URL}/?addr=${keypair.publicKey()}`)
-  if (!response.ok) throw new Error(`Friendbot failed with status ${response.status}`)
+  await fund(keypair.publicKey())
   return keypair
+}
+
+/** Funds an account from friendbot unless it already exists. */
+export async function fundIfMissing(address: string): Promise<void> {
+  const key = xdr.LedgerKey.account(
+    new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }),
+  )
+  const { entries } = await server.getLedgerEntries(key)
+  if (entries.length === 0) await fund(address)
+}
+
+async function fund(address: string): Promise<void> {
+  const response = await fetch(`${FRIENDBOT_URL}/?addr=${address}`)
+  if (!response.ok) throw new Error(`Friendbot failed with status ${response.status}`)
 }
 
 /** Returns an account's XLM balance in stroops. */
@@ -121,4 +135,17 @@ function buildTransaction(account: Account, operation: xdr.Operation) {
     .addOperation(operation)
     .setTimeout(TIMEOUT_SECONDS)
     .build()
+}
+
+/** Starts a close without the gateway. Returns the ledger from which the deposit can be taken back. */
+export async function startRecovery(channel: string, funder: Keypair): Promise<number> {
+  const result = await submit(channelCall(channel, 'close_start'), funder)
+  const wait = await simulate(new Contract(channel).call('refund_waiting_period'))
+  if (!rpc.Api.isSimulationSuccess(wait) || !wait.result) throw new Error('Could not read the wait')
+  return result.ledger + Number(scValToNative(wait.result.retval))
+}
+
+/** Takes back everything left in a channel once the wait is over. */
+export async function finishRecovery(channel: string, funder: Keypair): Promise<string> {
+  return (await submit(channelCall(channel, 'refund'), funder)).hash
 }

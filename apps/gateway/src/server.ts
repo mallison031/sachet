@@ -1,9 +1,8 @@
-import { serializeStatement } from '@sachet/core'
+import { CHANNEL_WASM_HASH, serializeStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import express, { type ErrorRequestHandler, type Express, type Request as HttpRequest } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { CHANNEL_WASM_HASH } from './channel.js'
 import { ApiError } from './errors.js'
 import { SessionService, type Dependencies } from './sessions.js'
 
@@ -53,6 +52,11 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       chunkUnits: config.CHUNK_UNITS,
       model: config.UPSTREAM_MODEL,
       pricePer1kUnitsBase: `${config.PRICE_PER_1K_UNITS_BASE}`,
+      // Display only. Never used for billing.
+      naira:
+        config.NGN_PER_TOKEN && config.NGN_RATE_DATE
+          ? { perToken: config.NGN_PER_TOKEN, asOf: config.NGN_RATE_DATE }
+          : null,
     })
   })
 

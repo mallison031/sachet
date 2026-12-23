@@ -1,5 +1,11 @@
 import { Address, Keypair, Networks, StrKey, hash, nativeToScVal, xdr } from '@stellar/stellar-sdk'
 
+/**
+ * SHA-256 of the vendored contract's wasm, see contracts/one-way-channel/VENDORED.md.
+ * A channel running other code could accept vouchers and never pay.
+ */
+export const CHANNEL_WASM_HASH = 'd6cc3924d6ac0abb1f0847d8b9a844700711a510901c3dba5242a4f65dd7a735'
+
 const DOMAIN = 'chancmmt'
 
 /** Builds the bytes a buyer signs to promise a cumulative amount on a testnet channel. */

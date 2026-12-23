@@ -1,10 +1,10 @@
 import type { AddressInfo } from 'node:net'
-import { commitmentBytes, type CloseRecord } from '@sachet/core'
+import { CHANNEL_WASM_HASH, commitmentBytes, type CloseRecord } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
 import { Keypair, StrKey, rpc, xdr } from '@stellar/stellar-sdk'
 import { Mppx } from 'mppx/client'
 import { vi } from 'vitest'
-import { CHANNEL_WASM_HASH, type Chain, type ChannelInfo, type CloseRequest } from './channel.js'
+import { type Chain, type ChannelInfo, type CloseRequest } from './channel.js'
 import { loadConfig } from './config.js'
 import { createApp } from './server.js'
 import { SessionService, type Dependencies } from './sessions.js'
@@ -130,7 +130,8 @@ export async function startGateway(options: GatewayOptions = {}) {
   const sessions = new SessionService(deps)
   const server = createApp(deps, sessions).listen(0, '127.0.0.1')
   await new Promise((resolve) => server.once('listening', resolve))
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
+  const root = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const url = `${root}/v1`
 
   const payer = Mppx.create({
     polyfill: false,
@@ -151,6 +152,7 @@ export async function startGateway(options: GatewayOptions = {}) {
     store,
     sessions,
     logs,
+    root,
     url,
     post,
     payer,

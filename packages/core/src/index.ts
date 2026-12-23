@@ -1,4 +1,6 @@
 export * from './commitment.js'
+export * from './html.js'
+export * from './money.js'
 export * from './pricing.js'
 export * from './statement.js'
 export * from './types.js'

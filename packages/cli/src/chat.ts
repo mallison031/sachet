@@ -1,0 +1,63 @@
+import { writeFile } from 'node:fs/promises'
+import { formatNaira, formatTokens, serializeStatement } from '@sachet/core'
+import { fitHistory, type Buyer, type GatewayInfo, type Message } from './client.js'
+
+const CLOSE_ATTEMPTS = 3
+
+/** Where a chat reads questions from and writes to. */
+export interface ChatIo {
+  /** Resolves to the next question, or null when the person is done. */
+  question: () => Promise<string | null>
+  /** Writes text without a line break. */
+  write: (text: string) => void
+  statementPath: string
+}
+
+/** Runs a paid conversation, then closes the session and saves its statement. */
+export async function runChat(
+  buyer: Buyer,
+  info: Pick<GatewayInfo, 'maxPromptChars' | 'naira'>,
+  io: ChatIo,
+): Promise<void> {
+  const messages: Message[] = []
+  const money = (amount: bigint) =>
+    `${formatTokens(amount)} XLM${info.naira ? `, about ${formatNaira(amount, info.naira.perToken)}` : ''}`
+
+  for (;;) {
+    const content = (await io.question())?.trim()
+    if (content === undefined || content === '/close') break
+    if (content === '') continue
+    messages.push({ role: 'user', content })
+    let answer = ''
+    let paid = 0n
+    try {
+      for await (const chunk of buyer.ask(fitHistory(messages, info.maxPromptChars))) {
+        io.write(chunk.text)
+        answer += chunk.text
+        paid = chunk.paidBase
+      }
+      if (paid > 0n) io.write(`\n[paid so far: ${money(paid)}]\n`)
+    } catch (error) {
+      io.write(`\n${error instanceof Error ? error.message : 'Something went wrong.'}\n`)
+    }
+    if (answer) messages.push({ role: 'assistant', content: answer })
+  }
+
+  io.write('Closing on Stellar...\n')
+  const { closedTx, statement } = await closeWithRetry(buyer)
+  if (!statement) return io.write('Closed. Nothing was paid, so there is no statement.\n')
+  await writeFile(io.statementPath, serializeStatement(statement))
+  io.write(`You paid ${money(statement.totals.paidBase)}\n`)
+  io.write(`You got back ${money(statement.totals.refundedBase)}\n`)
+  io.write(`Closed in ${closedTx}\nCheck the bill with: pnpm verify ${io.statementPath}\n`)
+}
+
+async function closeWithRetry(buyer: Buyer): ReturnType<Buyer['close']> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await buyer.close()
+    } catch (error) {
+      if (attempt === CLOSE_ATTEMPTS) throw error
+    }
+  }
+}

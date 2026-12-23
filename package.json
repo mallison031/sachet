@@ -7,8 +7,14 @@
   },
   "packageManager": "pnpm@11.17.0",
   "scripts": {
+    "start": "tsx scripts/start.ts",
+    "dev:web": "pnpm --filter @sachet/web dev",
+    "build:web": "pnpm --filter @sachet/web build",
     "dev:gateway": "tsx --env-file-if-exists=.env apps/gateway/src/index.ts",
+    "chat": "tsx packages/cli/src/index.ts chat",
+    "recovery-check": "tsx scripts/recovery-check.ts",
     "e2e": "tsx scripts/gateway-e2e.ts",
+    "setup:testnet": "tsx scripts/setup.ts",
     "stub-model": "tsx scripts/stub-model.ts",
     "build:contract": "cd contracts/one-way-channel && stellar contract build --package channel",
     "spike": "tsx scripts/spike.ts",
@@ -19,6 +25,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
+    "@sachet/cli": "workspace:*",
     "@sachet/core": "workspace:*",
     "@stellar/mpp": "github:stellar/stellar-mpp-sdk#59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1",
     "@stellar/stellar-sdk": "^17.4.0",
@@ -32,6 +39,7 @@
     "tsx": "^4.22.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.62.0",
+    "vite": "^8.4.5",
     "vitest": "^5.0.4"
   }
 }
