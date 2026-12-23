@@ -2,7 +2,45 @@
 
 Real output from real testnet runs only.
 
-## Spike, 23 Dec 2026
+## Verified statement, 23 Dec 2026
+
+Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.
+Channel `CBM5H3OTKKXPGFQZ4R3OS6WVCJLFLXGMWWSDQF4CZJAPIH3A7SXKSZR5`, 25 vouchers, 250,000 stroops paid and 9,750,000 refunded.
+The text and units are simulated. The payments are real testnet transactions.
+
+- Open: `17544783dfdf11b23b27b5c54ae303a271baf71217e48f06e6bdc64a3fb573ea`
+- Close: `3f4724d5060a56fcbf2da628db27eb31e95f6cd10c85638ed193954f8323790e`
+
+`pnpm verify docs/sample-statement.json` (exit code 0):
+
+```
+ok    Chunks and vouchers are complete and in order
+ok    Chunk prices match the price list
+ok    Vouchers match the running total
+ok    Voucher signatures are valid
+ok    Totals add up
+ok    Closing transaction matches the chain
+PASS  The statement matches the chain
+```
+
+Same statement with the last chunk and voucher removed and the totals adjusted to agree (exit code 1):
+
+```
+ok    Chunks and vouchers are complete and in order
+ok    Chunk prices match the price list
+ok    Vouchers match the running total
+ok    Voucher signatures are valid
+ok    Totals add up
+FAIL  Closing transaction matches the chain
+      It closed at 250000, the statement says 240000
+      It used a different signature from the last voucher
+      Token transfers do not match the payment and refund
+FAIL  Do not trust this statement
+```
+
+The same run also recovered a second deposit without the recipient, on channel `CBOS272DJCTSZ5U2DXB72S6S5CYELULWX3PY5TBYJ6QXXICGOLEXAB7J`: refund `c690ad816da5346841838c69ac763f7e7891ff8326bbaf1d60d3d3871df038b9`.
+
+## First full spike, 23 Dec 2026
 
 Command: `pnpm spike --live`. Full raw output, including the closing transaction XDR: `spike-result.json`.
 Wasm SHA-256: `d6cc3924d6ac0abb1f0847d8b9a844700711a510901c3dba5242a4f65dd7a735`

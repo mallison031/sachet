@@ -63,7 +63,8 @@ sachet/
 │   └── demo.sh                  End to end demo on testnet
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
-│   ├── spike-result.json        Raw spike output
+│   ├── spike-result.json        Raw output of the first full spike
+│   ├── sample-statement.json    Real statement from the spike, for `pnpm verify`
 │   ├── USAGE.md                 Anonymous summary of real sessions
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers
