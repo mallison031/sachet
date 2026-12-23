@@ -1,6 +1,6 @@
 # Project structure
 
-This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `packages/core`, the `verify` command in `packages/cli` and `apps/gateway` exist. `apps/web` and `packages/cli/src/chat.ts` do not.
+`docs/USAGE.md` does not exist yet. It waits for sessions by real users.
 
 ```
 sachet/
@@ -38,11 +38,16 @@ sachet/
 │   └── web/
 │       └── src/
 │           ├── main.tsx
-│           ├── App.tsx
-│           ├── session.ts       Funder and commitment keys, open and close
-│           ├── Meter.tsx        Live USDC and indicative naira meter
+│           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
+│           ├── App.tsx          Picks the screen
+│           ├── StartView.tsx    Choose a deposit and open
 │           ├── Chat.tsx
-│           └── StatementView.tsx
+│           ├── Meter.tsx        Payments, with a naira guide
+│           ├── Recovery.tsx     Take the deposit back without the gateway
+│           ├── StatementView.tsx
+│           ├── Fallback.tsx     Shown if a screen crashes
+│           ├── session.ts       Keys, saved session, open and recover
+│           └── styles.css
 ├── packages/
 │   ├── core/
 │   │   └── src/
@@ -51,23 +56,28 @@ sachet/
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
 │   │       ├── verify.ts        Verify statements
+│   │       ├── html.ts          Printable statement
+│   │       ├── money.ts         Amounts for display
 │   │       └── index.ts
 │   └── cli/
 │       └── src/
 │           ├── index.ts         Entry
-│           ├── chat.ts          Agent chat client
+│           ├── chat.ts          Terminal chat
+│           ├── client.ts        Buyer's side of a session, shared with the web app
+│           ├── testnet.ts       Testnet accounts, channels and recovery
 │           ├── horizon.ts       Reads closing transactions from testnet Horizon
 │           └── verify.ts        verify command
 ├── contracts/
+│   ├── channel.wasm             Built from the contract below
 │   └── one-way-channel/         Vendored, unmodified. See VENDORED.md
 ├── scripts/
 │   ├── spike.ts                 Day 1 spike: open, 3 vouchers, close, measure latency
 │   ├── paid-chunks.ts           Spike's paid-chunk server and payer, with tests
-│   ├── testnet.ts               Spike's testnet transactions
+│   ├── start.ts                 Runs everything, sets up on the first run
+│   ├── setup.ts                 Keys, test account and contract upload
 │   ├── stub-model.ts            Stand-in model that repeats a fixed text
 │   ├── gateway-e2e.ts           Real session through a running gateway
-│   ├── deploy-channel.sh        Direct channel deploy
-│   └── demo.sh                  End to end demo on testnet
+│   └── recovery-check.ts        Both ways a buyer gets money back
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
 │   ├── spike-result.json        Raw output of the first full spike

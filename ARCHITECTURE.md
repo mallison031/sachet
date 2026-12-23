@@ -35,7 +35,7 @@ Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, r
  commitment keypair (ed25519)                                         (deposit locked)
 
  send prompt ------------------->  start upstream generation (paused)
- <------ 402 for chunk 1 --------  price(chunk) in USDC base units
+ <------ 402 for chunk 1 --------  price(chunk) in token base units
  sign voucher (cumulative) ------>  verify signature, store highest
  <------ chunk 1 text + receipt -  release N units
  ...repeat per chunk...
@@ -178,6 +178,7 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 - Testnet only. Never mainnet funds in this project.
 - No secrets in the repo. Keys come from environment variables or a local `.env` that is gitignored. Provide `.env.example`.
 - The commitment secret never leaves the client.
+- The client signs at most the agreed price of one full chunk at a time. It stops if a price does not match the pieces it received, or if a bill is for another session.
 - Prompts are sent to the configured upstream model. State clearly in the README who sees them. The default local model sends nothing outside the machine.
 - Rate limits and caps: maximum deposit, maximum units per request, maximum prompt length, maximum session spend, request timeouts.
 - Do not log prompt text by default.

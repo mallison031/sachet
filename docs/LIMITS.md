@@ -1,0 +1,29 @@
+# Limits
+
+## What the bill cannot prove
+- Which model answered. The name comes from the gateway.
+- That pieces were counted honestly. The buyer sees the text and unit count of every payment, so padding is visible but not prevented.
+- What was said. Statements contain no prompt or answer text.
+
+## Who can lose what
+- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk.
+- **Buyer, if the gateway disappears:** nothing beyond what was signed, after a wait of about an hour. The web app has a button for this. The terminal client keeps its test keys only in memory, so it cannot recover a deposit after it exits.
+- **Buyer, if the opening transaction times out:** the app may not learn the channel's address, and that test deposit is stuck.
+- **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
+- **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
+
+## Security
+- The channel contract has not been audited.
+- Browser keys are in local storage. This is only acceptable for test money.
+- The session ID is the only credential for a session. Anyone who has it can read the statement or close the session, but cannot spend the deposit.
+- The gateway listens on this computer only. Putting it on the internet needs HTTPS and a limit on new sessions per visitor.
+
+## Money
+- Testnet only. There is no mainnet setting.
+- The token is test XLM, not USDC.
+- The naira rate is saved at setup and does not update.
+- Getting real money onto Stellar from Nigeria is not solved here.
+
+## Content
+- There is no moderation. A public service would need a policy, reporting and blocking, and would need to check that the model's license allows resale.
+- The gateway does not store or log prompts or answers. The model server may.

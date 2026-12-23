@@ -2,6 +2,23 @@
 
 Real output from real testnet runs only.
 
+## Sessions through the gateway, 23 Dec 2026
+
+The payments are real testnet transactions. The answers came from the stand-in model, which repeats a fixed text. Each session deposited 10,000,000 stroops.
+
+| Session | Channel | Paid | Close |
+|---|---|---|---|
+| Script, `pnpm e2e --live` | `CCLSB7RVHO6L3W33AKRICQB65NHJ527CT6LUXD4VBPCFRMBLENE4CXOO` | 3,200 | `c70f5ce9b829a5c6ae553ca82c6c18a5825f9571a81e681e47c7c625d8b9c434` |
+| Web app, with a page reload between two questions | `CDS2JOATJ6UTKAB4ZV7LQVKME5EQ4FE555MBVIRON76J4OE7OII765MF` | 6,400 | `a20c105a8483aaf567ae2e2b2018c8a28e0879dc928897b54fa9ddc0d1e4a191` |
+| Terminal, `pnpm chat` | `CAGL3JW5LDEMTM7JCQNK6HBHH5XGPY64RPS3A5M2VIUJ7NOXDPNKBIK3` | 6,400 | `239b8d0b06f27c90117ff2e178fc91a8229f956baf593a0c9fb1d93cb9bb6615` |
+
+All three statements passed the verifier.
+
+`pnpm recovery-check --live`:
+
+- The buyer started closing alone. The gateway noticed, closed first in `48758c1ced72ed2bf03f7c7036bc9caece1676ab1ff140a14fb4055cfffb1106` and kept the 3,200 stroops it had earned.
+- With no gateway involved, the buyer took a whole deposit back in `135e4d0f90696160253067212cc55e43bc44615e514f66750f052a8556c3ba36`. After the network fee, 9,993,379 of 10,000,000 stroops came back.
+
 ## Verified statement, 23 Dec 2026
 
 Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.
