@@ -1,6 +1,6 @@
 # Project structure
 
-This is the target layout. So far the docs, root config, `contracts/` and the spike in `scripts/` exist. `apps/`, `packages/` and `docs/` do not.
+This is the target layout. So far the planning docs, root config, `contracts/`, the spike in `scripts/`, and the evidence and latency files in `docs/` exist. `apps/` and `packages/` do not.
 
 ```
 sachet/
@@ -61,6 +61,7 @@ sachet/
 │   └── demo.sh                  End to end demo on testnet
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
+│   ├── spike-result.json        Raw spike output
 │   ├── USAGE.md                 Anonymous summary of real sessions
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers

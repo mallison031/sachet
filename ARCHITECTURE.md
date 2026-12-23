@@ -145,8 +145,8 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 1. Check the schema version and that sequence numbers are contiguous.
 2. Recompute each chunk price from its units and the price list. Compare.
 3. Recompute cumulative totals. Compare with each voucher.
-4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. Compare them with `prepare_commitment` once in a live test.
-5. Read the closing transaction through RPC. The public testnet RPC keeps about 7 days of history (120,960 ledgers, checked 23 Dec 2026), so this step stops working for older sessions. Check that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
+4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
+5. Read the closing transaction through RPC. The public testnet RPC keeps about 7 days of history (120,960 ledgers, checked 23 Dec 2026), so older sessions need another source. Testnet Horizon still served history back to ledger 128 on the same day. Check that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
 6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch.
 
 P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
@@ -173,7 +173,7 @@ Errors use a typed JSON body `{ code, message }`. No stack traces in responses.
 2. The funder is a testnet account. P1 adds a passkey smart account for the funder. The commitment key must be ed25519, so a passkey cannot sign vouchers directly. Use a separate session key held in the browser for vouchers.
 3. Close is submitted by the gateway, using its own funded testnet account as fee payer. Use the SDK's `closeWithLatestCommitment()`, which closes with the highest stored voucher. The client close credential must be strictly above the last voucher, so it cannot close at the same amount.
 
-Refund path if the recipient never closes: the funder calls `close_start`, waits the refund waiting period, then calls `refund`. This is read from the contract source and not yet tried on testnet.
+Refund path if the recipient never closes: the funder calls `close_start`, waits the refund waiting period, then calls `refund`. Proven on testnet on 23 Dec 2026, see `docs/EVIDENCE.md`.
 
 ## 11. Security and privacy
 

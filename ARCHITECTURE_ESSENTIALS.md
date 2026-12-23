@@ -37,7 +37,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - `docs/EVIDENCE.md` holds only real channel IDs and tx hashes. Never invent one.
 
 ## Verify before coding
-Answered from source, still to be proven on testnet:
+Proven on testnet on 23 Dec 2026, see `docs/EVIDENCE.md`:
 - Direct channel deploy works without the factory.
 - Commitment bytes can be computed locally.
 - If the server never closes, the funder uses `close_start`, waits, then `refund`.

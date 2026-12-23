@@ -129,11 +129,11 @@ We will be the sixth or later build in a crowded space. We win only on execution
 
 ## 11. Open questions (resolve by experiment)
 
-1. Can a channel be deployed directly with the one-way-channel scripts, without the factory the official demo uses? Answer from source: yes. Prove it in the spike.
-2. Can the commitment bytes be computed locally, or must each voucher simulate `prepare_commitment`? Answer from source: they can be computed locally. 0.7.1 simulates anyway.
-3. Does one HTTP request per chunk through the SDK's normal 402 flow work, or is a custom voucher endpoint needed? The SDK supports one voucher per request. Latency is still unmeasured.
+1. Can a channel be deployed directly with the one-way-channel scripts, without the factory the official demo uses? Yes, proven 23 Dec 2026.
+2. Can the commitment bytes be computed locally, or must each voucher simulate `prepare_commitment`? They can be computed locally, proven 23 Dec 2026.
+3. Does one HTTP request per chunk through the SDK's normal 402 flow work, or is a custom voucher endpoint needed? It works, proven 23 Dec 2026. Median 1,091 ms with the SDK's per-voucher chain read, 3 ms without. See `docs/LATENCY.md`.
 4. Which token should the channel hold on testnet (native XLM contract, or a testnet USDC)?
-5. What happens to the funder's deposit if the server never closes? Answer from source: the funder recovers it with `close_start`, a wait, then `refund`.
+5. What happens to the funder's deposit if the server never closes? Proven 23 Dec 2026: the funder recovers it with `close_start`, a wait, then `refund`.
 6. Which stellar-sdk and `@stellar/mpp` versions work together today? 0.7.1 pairs with stellar-sdk 15 and mppx 0.6, with the Protocol 30 problem above. Decided 23 Dec 2026: pin upstream commit `59a6c8d` with stellar-sdk 17.4 and mppx 0.13.4.
 7. What is the billable unit: streamed delta, or upstream token count? Does the local model's stream give one token per delta?
 8. Is the 20:00 UTC deadline and the provenance rule correct on the official page?
