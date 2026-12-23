@@ -7,6 +7,9 @@
   },
   "packageManager": "pnpm@11.17.0",
   "scripts": {
+    "dev:gateway": "tsx --env-file-if-exists=.env apps/gateway/src/index.ts",
+    "e2e": "tsx scripts/gateway-e2e.ts",
+    "stub-model": "tsx scripts/stub-model.ts",
     "build:contract": "cd contracts/one-way-channel && stellar contract build --package channel",
     "spike": "tsx scripts/spike.ts",
     "verify": "tsx packages/cli/src/index.ts verify",

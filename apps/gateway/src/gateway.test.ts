@@ -1,0 +1,270 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parseStatement, verifyStatement } from '@sachet/core'
+import { Keypair } from '@stellar/stellar-sdk'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as t from './testing.js'
+
+type Gateway = Awaited<ReturnType<typeof t.startGateway>>
+const running: Gateway[] = []
+const start = async (options?: t.GatewayOptions) => {
+  const gateway = await t.startGateway(options)
+  running.push(gateway)
+  return gateway
+}
+const read = async (response: Response) =>
+  ({ status: response.status, ...((await response.json()) as Record<string, unknown>) })
+
+beforeEach(t.stubCommitmentKeyRead)
+afterEach(async () => {
+  for (const gateway of running.splice(0)) await gateway.stop()
+  vi.restoreAllMocks()
+})
+
+describe('a full session', () => {
+  it('sells an answer chunk by chunk, closes, and gives a statement that verifies', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    expect((await gateway.say(id)).status).toBe(202)
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 1, units: 4, text: 'abcd', paidBase: '4' })
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 2, units: 2, text: 'ef', paidBase: '6' })
+    expect(await read(await gateway.buy(id))).toMatchObject({ status: 200, done: true })
+
+    // A second question continues the same running total.
+    await gateway.say(id)
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 3, paidBase: '10' })
+
+    expect(await read(await gateway.post(`/sessions/${id}/close`))).toMatchObject({ closedTx: t.CLOSE_TX })
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 10n }])
+    const json = await (await fetch(`${gateway.url}/sessions/${id}/statement`)).text()
+    const report = await verifyStatement(parseStatement(json), async () => gateway.chain.closeRecord())
+    expect(report.checks.flatMap(({ problems }) => problems)).toEqual([])
+  })
+
+  it('never sends text with the price', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    const unpaid = await gateway.post(`/sessions/${id}/chunk`)
+    expect(unpaid.status).toBe(402)
+    expect(await unpaid.text()).not.toContain('abcd')
+  })
+
+  it('stays exact over 200 chunks', async () => {
+    const chain = new t.FakeChain((await start()).chain.info.asset)
+    chain.info.depositedBase = 10_000n
+    const gateway = await start({ chain, upstream: t.fixedModel(Array<string>(800).fill('x')) })
+    const id = await gateway.register()
+    await gateway.say(id)
+    for (let index = 0; index < 200; index++) expect((await gateway.buy(id)).status).toBe(200)
+    expect(gateway.store.latestVoucher(id)).toMatchObject({ seq: 200, cumulativeBase: 800n })
+  })
+})
+
+describe('vouchers', () => {
+  const pay = async (gateway: Gateway, id: string, amount: bigint) => {
+    const url = `${gateway.url}/sessions/${id}/chunk`
+    const challenge = await fetch(url, { method: 'POST' })
+    const authorization = await gateway.payer.createCredential(challenge, { cumulativeAmount: `${amount}` })
+    return () => fetch(url, { method: 'POST', headers: { authorization } })
+  }
+
+  it.each([3n, 5n])('refuses a voucher for %s when 4 is due', async (amount) => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    const send = await pay(gateway, id, amount)
+    expect(await read(await send())).toMatchObject({ status: 400, code: 'wrong_voucher' })
+    expect(gateway.store.latestVoucher(id)).toBeNull()
+  })
+
+  it('refuses a replay, and sells one chunk when the same voucher arrives twice at once', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    const send = await pay(gateway, id, 4n)
+    const statuses = (await Promise.all([send(), send()])).map(({ status }) => status)
+    expect(statuses.sort()).toEqual([200, 400])
+    expect(gateway.store.vouchers(id)).toHaveLength(1)
+  })
+})
+
+describe('registration', () => {
+  it('returns the same session for the same channel', async () => {
+    const gateway = await start()
+    expect(await gateway.register()).toBe(await gateway.register())
+  })
+
+  it('refuses someone who does not hold the commitment key', async () => {
+    const gateway = await start()
+    const zeroSignatureHex = t.sign(0n, Keypair.random())
+    const response = await gateway.post('/sessions', { ...t.registration, zeroSignatureHex })
+    expect(await read(response)).toMatchObject({ status: 403, code: 'bad_proof' })
+  })
+
+  it.each([
+    ['wrong_recipient', { recipient: Keypair.random().publicKey() }],
+    ['wrong_asset', { asset: t.channelId }],
+    ['channel_used', { closeStarted: true }],
+    ['channel_used', { withdrawnBase: 1n }],
+    ['no_deposit', { depositedBase: 0n }],
+    ['deposit_too_large', { depositedBase: 10n ** 12n }],
+    ['refund_wait_too_short', { refundWaitLedgers: 5 }],
+  ])('refuses a channel with %s', async (code, change) => {
+    const gateway = await start()
+    Object.assign(gateway.chain.info, change)
+    expect(await read(await gateway.post('/sessions', t.registration))).toMatchObject({ status: 422, code })
+  })
+
+  it('refuses a wrong opening transaction', async () => {
+    const gateway = await start()
+    const response = await gateway.post('/sessions', { ...t.registration, openedTx: 'bb'.repeat(32) })
+    expect(await read(response)).toMatchObject({ code: 'wrong_open_transaction' })
+  })
+})
+
+describe('limits', () => {
+  it('stops at the deposit and still closes', async () => {
+    const gateway = await start()
+    gateway.chain.info.depositedBase = 5n
+    const id = await gateway.register()
+    await gateway.say(id)
+    expect((await gateway.buy(id)).status).toBe(200)
+    expect(await read(await gateway.buy(id))).toMatchObject({ status: 403, code: 'spend_limit' })
+    await gateway.post(`/sessions/${id}/close`)
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 4n }])
+  })
+
+  it('stops at the session spending cap', async () => {
+    const gateway = await start({ env: { MAX_SESSION_SPEND_BASE: '3' } })
+    const id = await gateway.register()
+    await gateway.say(id)
+    expect(await read(await gateway.buy(id))).toMatchObject({ code: 'spend_limit' })
+  })
+
+  it('refuses long prompts and repeated unpaid answers', async () => {
+    const gateway = await start({ env: { MAX_PROMPT_CHARS: '10' } })
+    const id = await gateway.register()
+    expect((await gateway.say(id, 'x'.repeat(11))).status).toBe(413)
+    for (let index = 0; index < 5; index++) expect((await gateway.say(id)).status).toBe(202)
+    expect((await gateway.say(id)).status).toBe(429)
+  })
+
+  it('enforces the hosted model cap before calling the model', async () => {
+    const env = { HOSTED_UNIT_CAP: '1030', MAX_UNITS_PER_REQUEST: '1024' }
+    const gateway = await start({ env })
+    const id = await gateway.register()
+    expect((await gateway.say(id)).status).toBe(202)
+    expect(await read(await gateway.say(id))).toMatchObject({ status: 503, code: 'model_budget_spent' })
+  })
+
+  it('drops an answer nobody is reading, but keeps the session open', async () => {
+    const gateway = await start({ env: { CHUNK_TIMEOUT_MS: '30' } })
+    const id = await gateway.register()
+    await gateway.say(id)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(await read(await gateway.buy(id))).toMatchObject({ code: 'no_answer' })
+    expect((await gateway.say(id)).status).toBe(202)
+  })
+})
+
+describe('failures', () => {
+  it('does not charge when the model fails', async () => {
+    const gateway = await start({
+      // eslint-disable-next-line require-yield -- this model fails before its first piece
+      upstream: async function* () {
+        throw new Error('secret detail')
+      },
+    })
+    const id = await gateway.register()
+    await gateway.say(id)
+    const response = await gateway.buy(id)
+    const text = await response.text()
+    expect(response.status).toBe(502)
+    expect(text).not.toContain('secret detail')
+    expect(gateway.store.latestVoucher(id)).toBeNull()
+  })
+
+  it('refunds an unused session without a statement', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    const closed = await read(await gateway.post(`/sessions/${id}/close`))
+    expect(closed).toMatchObject({ closedTx: t.CLOSE_TX, statement: null })
+    expect(gateway.chain.closes).toMatchObject([
+      { amountBase: 0n, signatureHex: t.registration.zeroSignatureHex },
+    ])
+  })
+
+  it('closes with the highest voucher when the funder starts a close', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    await gateway.buy(id)
+    await gateway.sessions.settleStartedCloses()
+    expect(gateway.chain.closes).toHaveLength(0)
+    gateway.chain.closeStarted = true
+    await gateway.sessions.settleStartedCloses()
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 4n }])
+    expect(await read(await gateway.buy(id))).toMatchObject({ code: 'session_closed' })
+  })
+
+  it('retries a failed close and closes only once', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    gateway.chain.failNextClose = true
+    expect(await read(await gateway.post(`/sessions/${id}/close`))).toMatchObject({ code: 'close_pending' })
+    expect((await gateway.say(id)).status).toBe(409)
+    await gateway.sessions.settleStartedCloses()
+    await gateway.post(`/sessions/${id}/close`)
+    expect(gateway.chain.closes).toHaveLength(1)
+  })
+
+  it('answers bad input with typed errors', async () => {
+    const gateway = await start()
+    expect(await read(await gateway.post('/sessions', { channelId: 'x' }))).toMatchObject({ code: 'invalid_request' })
+    expect(await read(await gateway.say('nope'))).toMatchObject({ status: 404, code: 'no_session' })
+    expect(await read(await gateway.post('/nope'))).toMatchObject({ code: 'not_found' })
+  })
+})
+
+describe('restarts', () => {
+  let folder: string
+  beforeEach(async () => void (folder = await mkdtemp(join(tmpdir(), 'sachet-gateway-'))))
+  afterEach(() => rm(folder, { recursive: true }))
+
+  it('keeps selling from the same total after a restart, then closes in full', async () => {
+    const path = join(folder, 'gateway.db')
+    const first = await start({ path })
+    const id = await first.register()
+    await first.say(id)
+    await first.buy(id)
+    await running.splice(0)[0]?.stop()
+
+    const second = await start({ path, chain: first.chain })
+    await second.say(id)
+    // The buyer keeps its own total across the gateway's restart.
+    const response = await first.payer.fetch(`${second.url}/sessions/${id}/chunk`, { method: 'POST' })
+    expect(await read(response)).toMatchObject({ seq: 2, paidBase: '8' })
+    await second.post(`/sessions/${id}/close`)
+    expect(first.chain.closes).toMatchObject([{ amountBase: 8n }])
+  })
+
+  it('recovers a voucher when a crash hits between accepting and recording it', async () => {
+    const path = join(folder, 'gateway.db')
+    const first = await start({ path })
+    const id = await first.register()
+    await first.say(id)
+    vi.spyOn(first.store, 'saveVoucher').mockImplementationOnce(() => {
+      throw new Error('power cut')
+    })
+    expect((await first.buy(id)).status).toBe(500)
+    await running.splice(0)[0]?.stop()
+
+    const second = await start({ path, chain: first.chain })
+    await second.say(id)
+    const response = await first.payer.fetch(`${second.url}/sessions/${id}/chunk`, { method: 'POST' })
+    expect(await read(response)).toMatchObject({ seq: 2, paidBase: '8' })
+    expect(second.store.vouchers(id).map(({ cumulativeBase }) => cumulativeBase)).toEqual([4n, 8n])
+  })
+})

@@ -1,0 +1,63 @@
+import { Asset, Networks, StrKey } from '@stellar/stellar-sdk'
+import { z } from 'zod'
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+const whole = (fallback: number) => z.coerce.number().int().positive().default(fallback)
+const base = (fallback: bigint) =>
+  z
+    .string()
+    .regex(/^[1-9]\d*$/, 'must be a positive whole number of base units')
+    .transform(BigInt)
+    .default(fallback)
+
+const schema = z
+  .object({
+    STELLAR_NETWORK: z.literal('testnet').default('testnet'),
+    STELLAR_RPC_URL: z.url().default('https://soroban-testnet.stellar.org'),
+    GATEWAY_SIGNER_SECRET: z
+      .string()
+      .refine((value) => StrKey.isValidEd25519SecretSeed(value), 'must be a Stellar secret key'),
+    MPP_SECRET_KEY: z.string().min(32),
+    CHANNEL_ASSET: z
+      .string()
+      .refine((value) => StrKey.isValidContract(value), 'must be a C... address')
+      .default(Asset.native().contractId(Networks.TESTNET)),
+    UPSTREAM_BASE_URL: z.url().default('http://localhost:11434/v1'),
+    UPSTREAM_API_KEY: z.string().optional(),
+    UPSTREAM_MODEL: z.string().min(1),
+    UPSTREAM_TIMEOUT_MS: whole(60_000),
+    HOSTED_UNIT_CAP: z.coerce.number().int().positive().optional(),
+    PRICE_PER_1K_UNITS_BASE: base(100_000n),
+    CHUNK_UNITS: whole(16),
+    MAX_DEPOSIT_BASE: base(100_000_000n),
+    MAX_SESSION_SPEND_BASE: base(50_000_000n),
+    MAX_UNITS_PER_REQUEST: whole(1024),
+    MAX_PROMPT_CHARS: whole(8000),
+    CHUNK_TIMEOUT_MS: whole(30_000),
+    MIN_REFUND_WAIT_LEDGERS: whole(720),
+    CLOSE_CHECK_MS: whole(15_000),
+    DATABASE_PATH: z.string().min(1).default('sachet.db'),
+    PORT: whole(8787),
+  })
+  .refine((env) => isLocal(env.UPSTREAM_BASE_URL) || env.HOSTED_UNIT_CAP !== undefined, {
+    path: ['HOSTED_UNIT_CAP'],
+    message: 'is required when the model is not on this machine',
+  })
+
+/** Gateway settings, read once at startup. */
+export type Config = z.output<typeof schema>
+
+/** Reads settings from the environment. Error messages name variables, never their values. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  // An empty line in .env means "not set".
+  const given = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''))
+  const result = schema.safeParse(given)
+  if (result.success) return result.data
+  const problems = result.error.issues.map(({ path, message }) => `  ${path.join('.')}: ${message}`)
+  throw new Error(`Check your settings:\n${problems.join('\n')}`)
+}
+
+function isLocal(url: string): boolean {
+  return LOCAL_HOSTS.includes(new URL(url).hostname)
+}

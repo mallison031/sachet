@@ -7,3 +7,5 @@ packages:
 allowBuilds:
   "@stellar/mpp@https://codeload.github.com/stellar/stellar-mpp-sdk/tar.gz/59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1": true
   esbuild: false
+  # Native SQLite driver: downloads or compiles its binary.
+  better-sqlite3: true

@@ -1,0 +1,395 @@
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  buildStatement,
+  checkVoucherAmount,
+  chunkPrice,
+  isVoucherSignatureValid,
+  type Chunk,
+  type Statement,
+  type StatementSession,
+} from '@sachet/core'
+import { getLatestCommitment } from '@stellar/mpp/channel/server'
+import type { Store } from 'mppx/server'
+import type { Chain, ChannelInfo } from './channel.js'
+import type { Config } from './config.js'
+import { ApiError } from './errors.js'
+import { Generation } from './generation.js'
+import { createPaywall, readVoucherAmount, type Paywall } from './paywall.js'
+import type { GatewayStore, SessionRecord } from './store.js'
+import type { Message, Upstream } from './upstream.js'
+
+/** Answers a buyer may start in a row without paying for any of them. */
+const MAX_UNPAID_STARTS = 5
+
+/** What a buyer sends to register a funded channel. */
+export interface Registration {
+  channelId: string
+  openedTx: string
+  /** Signature over a zero voucher. Proves the sender holds the commitment key. */
+  zeroSignatureHex: string
+}
+
+/** Everything the session service needs from outside. */
+export interface Dependencies {
+  config: Config
+  store: GatewayStore
+  chain: Chain
+  upstream: Upstream
+  recipient: string
+  log: (message: string) => void
+}
+
+/** Result of closing a session. An unused session has no statement. */
+export interface CloseResult {
+  closedTx: string | null
+  statement: Statement | null
+}
+
+/** In-memory state of an open session. Losing it in a restart loses no money. */
+interface Live {
+  paywall: Paywall
+  generation: Generation | null
+  /** A chunk that is priced and waiting for its voucher. */
+  offer: { chunk: Chunk; text: string } | null
+  idleTimer: NodeJS.Timeout | undefined
+  unpaidStarts: number
+}
+
+/** Runs sessions from registration to close. */
+export class SessionService {
+  readonly #deps: Dependencies
+  readonly #sdkStore: Store.AtomicStore
+  readonly #live = new Map<string, Live>()
+  readonly #locks = new Map<string, Promise<unknown>>()
+
+  constructor(deps: Dependencies) {
+    this.#deps = deps
+    this.#sdkStore = deps.store.sdkStore()
+  }
+
+  /** Accepts a funded channel. Registering it again returns the same session. */
+  async register(registration: Registration): Promise<StatementSession> {
+    const { config, store, chain } = this.#deps
+    const { channelId, openedTx, zeroSignatureHex } = registration
+    const info = await chain.readChannel(channelId)
+    if (!info) throw new ApiError(422, 'not_a_channel', 'This is not a supported channel contract.')
+    const proof = { cumulativeBase: 0n, signatureHex: zeroSignatureHex }
+    if (!isVoucherSignatureValid(channelId, info.commitmentPubkey, proof)) {
+      throw new ApiError(403, 'bad_proof', 'The signature does not match the channel.')
+    }
+    const existing = store.getSessionByChannel(channelId)
+    if (existing) return existing.session
+
+    this.#checkTerms(info)
+    if (!(await chain.isDeployment(openedTx, channelId))) {
+      throw new ApiError(422, 'wrong_open_transaction', 'openedTx did not open this channel.')
+    }
+    const session: StatementSession = {
+      id: randomUUID(),
+      channelId,
+      funder: info.funder,
+      recipient: info.recipient,
+      commitmentPubkey: info.commitmentPubkey,
+      asset: info.asset,
+      depositBase: info.depositedBase,
+      priceList: {
+        model: config.UPSTREAM_MODEL,
+        pricePer1kUnitsBase: config.PRICE_PER_1K_UNITS_BASE,
+        unitDefinition: 'one streamed piece of text from the model',
+      },
+      chunkUnits: config.CHUNK_UNITS,
+      openedTx,
+      createdAt: new Date().toISOString(),
+    }
+    // Another request may have registered the channel while this one read the chain.
+    const raced = store.getSessionByChannel(channelId)
+    if (raced) return raced.session
+    store.addSession(session, zeroSignatureHex)
+    return session
+  }
+
+  /** Starts an answer. Replaces one that is still running. */
+  chat(id: string, messages: Message[]): Promise<void> {
+    return this.#withLock(id, async () => {
+      const { config, store, upstream } = this.#deps
+      this.#requireOpen(id)
+      const characters = messages.reduce((sum, { content }) => sum + content.length, 0)
+      if (characters > config.MAX_PROMPT_CHARS) {
+        throw new ApiError(413, 'prompt_too_long', `The limit is ${config.MAX_PROMPT_CHARS} characters.`)
+      }
+      const live = this.#getLive(id)
+      if (live.unpaidStarts >= MAX_UNPAID_STARTS) {
+        throw new ApiError(429, 'too_many_unpaid', 'Pay for a chunk before starting another answer.')
+      }
+      // Counts each prompt character as a unit, which overstates the real usage.
+      const mostUnits = characters + config.MAX_UNITS_PER_REQUEST
+      if (config.HOSTED_UNIT_CAP && !store.reserveHostedUnits(mostUnits, config.HOSTED_UNIT_CAP)) {
+        throw new ApiError(503, 'model_budget_spent', 'This gateway has used up its model budget.')
+      }
+      this.#stopAnswer(live)
+      live.unpaidStarts++
+      live.generation = new Generation(upstream, messages, config.UPSTREAM_TIMEOUT_MS)
+      this.#restartIdleTimer(live)
+    })
+  }
+
+  /** Prices the next chunk, or releases it when the request carries an exact voucher. */
+  chunk(id: string, request: Request): Promise<Response> {
+    return this.#withLock(id, async () => {
+      const record = this.#requireOpen(id)
+      const live = this.#getLive(id)
+      if (!live.generation) throw new ApiError(409, 'no_answer', 'Send a message first.')
+      // The timer measures how long the buyer waits, not how long the model takes.
+      clearTimeout(live.idleTimer)
+      try {
+        return await this.#sellChunk(record, live, live.generation, request)
+      } finally {
+        if (live.generation) this.#restartIdleTimer(live)
+      }
+    })
+  }
+
+  async #sellChunk(
+    record: SessionRecord,
+    live: Live,
+    generation: Generation,
+    request: Request,
+  ): Promise<Response> {
+    const offer = live.offer ?? (await this.#prepareOffer(record, live, generation))
+    if (!offer) return Response.json({ done: true })
+    const { chunk, text } = offer
+
+    if (request.headers.has('authorization')) {
+      const paid = readVoucherAmount(request)
+      const previous = chunk.cumulativeBase - chunk.priceBase
+      if (paid === null || !checkVoucherAmount(paid, previous, chunk.priceBase).ok) {
+        throw new ApiError(400, 'wrong_voucher', `Expected a total of ${chunk.cumulativeBase}.`)
+      }
+    }
+    const result = await live.paywall(request, chunk.priceBase)
+    if (result.status === 402) return result.challenge
+
+    await this.#recordPayment(record.session)
+    live.offer = null
+    live.unpaidStarts = 0
+    const body = { done: false, seq: chunk.seq, units: chunk.units, text }
+    return result.withReceipt(
+      Response.json({ ...body, paidBase: `${chunk.cumulativeBase}` }),
+    )
+  }
+
+  /** Closes the channel with the highest voucher. Safe to call again after a failure. */
+  close(id: string): Promise<CloseResult> {
+    // Do not wait for a slow model.
+    this.#live.get(id)?.generation?.stop()
+    return this.#withLock(id, async () => {
+      const { store, chain, log } = this.#deps
+      const record = this.#requireSession(id)
+      if (record.status !== 'closed') {
+        const live = this.#live.get(id)
+        if (live) this.#stopAnswer(live)
+        this.#live.delete(id)
+        store.markClosing(id)
+        await this.#recordPayment(record.session)
+        const highest = store.latestVoucher(id)
+        const closedTx = await chain
+          .closeChannel({
+            channelId: record.session.channelId,
+            amountBase: highest?.cumulativeBase ?? 0n,
+            signatureHex: highest?.signatureHex ?? record.zeroSignatureHex,
+            store: this.#sdkStore,
+          })
+          .catch((error: unknown) => {
+            log(`Close failed in session ${id}: ${describe(error)}`)
+            throw new ApiError(502, 'close_pending', 'The close did not finish. It will be retried.')
+          })
+        store.markClosed(id, closedTx, new Date().toISOString())
+      }
+      const { closedTx } = this.#requireSession(id)
+      return { closedTx, statement: this.#buildStatement(id) }
+    })
+  }
+
+  /** Returns the bill of a closed session. */
+  statement(id: string): Statement {
+    const { status } = this.#requireSession(id)
+    if (status !== 'closed') throw new ApiError(409, 'not_closed', 'Close the session first.')
+    const statement = this.#buildStatement(id)
+    if (!statement) throw new ApiError(404, 'no_statement', 'Nothing was paid, or the closing transaction is unknown.')
+    return statement
+  }
+
+  /**
+   * Closes every session whose funder started a close, before the funder can
+   * take back earned money. Also retries closes that failed or were interrupted.
+   */
+  async settleStartedCloses(): Promise<void> {
+    const { store, chain, log } = this.#deps
+    const sessions = store.unfinishedSessions()
+    const open = sessions.filter(({ status }) => status === 'open').map(({ session }) => session)
+    const started = new Set(await chain.findStartedCloses(open.map(({ channelId }) => channelId)))
+    const due = sessions.filter(
+      ({ status, session }) => status === 'closing' || started.has(session.channelId),
+    )
+    for (const { session } of due) {
+      try {
+        await this.close(session.id)
+        log(`Closed session ${session.id}`)
+      } catch (error) {
+        log(`Could not close session ${session.id}: ${describe(error)}`)
+      }
+    }
+  }
+
+  /** Stops all running answers. */
+  stop(): void {
+    for (const live of this.#live.values()) this.#stopAnswer(live)
+  }
+
+  #checkTerms(info: ChannelInfo): void {
+    const { config, recipient } = this.#deps
+    const refuse = (code: string, message: string) => new ApiError(422, code, message)
+    if (info.recipient !== recipient) throw refuse('wrong_recipient', `The recipient must be ${recipient}.`)
+    if (info.asset !== config.CHANNEL_ASSET) throw refuse('wrong_asset', `The token must be ${config.CHANNEL_ASSET}.`)
+    if (info.closeStarted || info.withdrawnBase > 0n) throw refuse('channel_used', 'Open a new channel.')
+    if (info.depositedBase <= 0n) throw refuse('no_deposit', 'The channel is empty.')
+    if (info.depositedBase > config.MAX_DEPOSIT_BASE) {
+      throw refuse('deposit_too_large', `The largest deposit is ${config.MAX_DEPOSIT_BASE}.`)
+    }
+    if (info.refundWaitLedgers < config.MIN_REFUND_WAIT_LEDGERS) {
+      throw refuse('refund_wait_too_short', `The refund wait must be at least ${config.MIN_REFUND_WAIT_LEDGERS} ledgers.`)
+    }
+  }
+
+  async #prepareOffer(
+    { session }: SessionRecord,
+    live: Live,
+    generation: Generation,
+  ): Promise<Live['offer']> {
+    const { config, store, log } = this.#deps
+    let pieces: string[]
+    try {
+      pieces = await generation.read(session.chunkUnits)
+    } catch (error) {
+      this.#stopAnswer(live)
+      log(`Model failed in session ${session.id}: ${describe(error)}`)
+      throw new ApiError(502, 'model_failed', 'The model stopped answering. You were not charged.')
+    }
+    if (pieces.length === 0) {
+      this.#stopAnswer(live)
+      return null
+    }
+    // Finish any payment a crash interrupted, before its chunk record is replaced.
+    await this.#recordPayment(session)
+    const text = pieces.join('')
+    const previous = store.latestVoucher(session.id)
+    const priceBase = chunkPrice(pieces.length, session.priceList.pricePer1kUnitsBase)
+    const cumulativeBase = (previous?.cumulativeBase ?? 0n) + priceBase
+    if (cumulativeBase > session.depositBase || cumulativeBase > config.MAX_SESSION_SPEND_BASE) {
+      this.#stopAnswer(live)
+      throw new ApiError(403, 'spend_limit', 'The next chunk would pass the deposit or session limit.')
+    }
+    const chunk: Chunk = {
+      seq: (previous?.seq ?? 0) + 1,
+      units: pieces.length,
+      textSha256: createHash('sha256').update(text).digest('hex'),
+      priceBase,
+      cumulativeBase,
+    }
+    store.savePricedChunk(session.id, chunk)
+    live.offer = { chunk, text }
+    return live.offer
+  }
+
+  /**
+   * Copies the SDK's latest accepted voucher into our records before its text
+   * is released. Called again later, it repairs a crash between the two writes.
+   */
+  async #recordPayment(session: StatementSession): Promise<void> {
+    const { store } = this.#deps
+    const latest = await getLatestCommitment({ store: this.#sdkStore, channel: session.channelId })
+    if (!latest || latest.amount === (store.latestVoucher(session.id)?.cumulativeBase ?? 0n)) return
+    const chunk = store.unpaidChunk(session.id)
+    if (chunk?.cumulativeBase !== latest.amount) {
+      throw new Error(`Session ${session.id} has a voucher that matches no chunk`)
+    }
+    store.saveVoucher(session.id, {
+      seq: chunk.seq,
+      cumulativeBase: latest.amount,
+      signatureHex: Buffer.from(latest.signature).toString('hex'),
+      receivedAt: new Date().toISOString(),
+    })
+  }
+
+  #buildStatement(id: string): Statement | null {
+    const { store } = this.#deps
+    const { session, closedTx, closedAt } = this.#requireSession(id)
+    const vouchers = store.vouchers(id)
+    if (vouchers.length === 0 || !closedTx || !closedAt) return null
+    const chunks = store.paidChunks(id)
+    return buildStatement({ session, chunks, vouchers, closeTxHash: closedTx, generatedAt: closedAt })
+  }
+
+  #requireSession(id: string): SessionRecord {
+    const record = this.#deps.store.getSession(id)
+    if (!record) throw new ApiError(404, 'no_session', 'There is no such session.')
+    return record
+  }
+
+  #requireOpen(id: string): SessionRecord {
+    const record = this.#requireSession(id)
+    if (record.status !== 'open') throw new ApiError(409, 'session_closed', 'This session is closed.')
+    return record
+  }
+
+  #getLive(id: string): Live {
+    const existing = this.#live.get(id)
+    if (existing) return existing
+    const { config } = this.#deps
+    const live: Live = {
+      paywall: createPaywall({
+        session: this.#requireSession(id).session,
+        store: this.#sdkStore,
+        challengeSecret: config.MPP_SECRET_KEY,
+        rpcUrl: config.STELLAR_RPC_URL,
+      }),
+      generation: null,
+      offer: null,
+      idleTimer: undefined,
+      unpaidStarts: 0,
+    }
+    this.#live.set(id, live)
+    return live
+  }
+
+  #restartIdleTimer(live: Live): void {
+    clearTimeout(live.idleTimer)
+    live.idleTimer = setTimeout(() => this.#stopAnswer(live), this.#deps.config.CHUNK_TIMEOUT_MS)
+    live.idleTimer.unref()
+  }
+
+  #stopAnswer(live: Live): void {
+    clearTimeout(live.idleTimer)
+    live.generation?.stop()
+    live.generation = null
+    live.offer = null
+  }
+
+  /** Runs one task at a time per session, so two requests cannot pay for the same chunk. */
+  #withLock<T>(id: string, task: () => Promise<T>): Promise<T> {
+    const result = (this.#locks.get(id) ?? Promise.resolve()).then(task)
+    const settled = result.then(
+      () => undefined,
+      () => undefined,
+    )
+    this.#locks.set(id, settled)
+    void settled.then(() => {
+      if (this.#locks.get(id) === settled) this.#locks.delete(id)
+    })
+    return result
+  }
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : 'unknown error'
+}

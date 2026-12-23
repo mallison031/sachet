@@ -1,0 +1,168 @@
+import type { AddressInfo } from 'node:net'
+import { commitmentBytes, type CloseRecord } from '@sachet/core'
+import { stellar } from '@stellar/mpp/channel/client'
+import { Keypair, StrKey, rpc, xdr } from '@stellar/stellar-sdk'
+import { Mppx } from 'mppx/client'
+import { vi } from 'vitest'
+import { CHANNEL_WASM_HASH, type Chain, type ChannelInfo, type CloseRequest } from './channel.js'
+import { loadConfig } from './config.js'
+import { createApp } from './server.js'
+import { SessionService, type Dependencies } from './sessions.js'
+import { GatewayStore } from './store.js'
+import type { Upstream } from './upstream.js'
+
+export const channelId = StrKey.encodeContract(Buffer.alloc(32, 7))
+export const buyer = Keypair.random()
+export const CLOSE_TX = 'cc'.repeat(32)
+const signer = Keypair.random()
+
+export const sign = (amount: bigint, key = buyer) =>
+  Buffer.from(key.sign(commitmentBytes(channelId, amount))).toString('hex')
+
+export const registration = {
+  channelId,
+  openedTx: 'aa'.repeat(32),
+  zeroSignatureHex: sign(0n),
+}
+
+/** A chain that exists only in memory. */
+export class FakeChain implements Chain {
+  info: ChannelInfo
+  closes: CloseRequest[] = []
+  closeStarted = false
+  failNextClose = false
+
+  constructor(asset: string) {
+    this.info = {
+      wasmHash: CHANNEL_WASM_HASH,
+      commitmentPubkey: Buffer.from(buyer.rawPublicKey()).toString('hex'),
+      funder: Keypair.random().publicKey(),
+      recipient: signer.publicKey(),
+      asset,
+      depositedBase: 1000n,
+      withdrawnBase: 0n,
+      refundWaitLedgers: 17_280,
+      closeStarted: false,
+    }
+  }
+
+  readChannel = async (id: string) => (id === channelId ? this.info : null)
+  isDeployment = async (txHash: string) => txHash === registration.openedTx
+  findStartedCloses = async (ids: string[]) => (this.closeStarted ? ids : [])
+  closeChannel = async (request: CloseRequest) => {
+    if (this.failNextClose) {
+      this.failNextClose = false
+      throw new Error('network down')
+    }
+    this.closes.push(request)
+    return CLOSE_TX
+  }
+
+  /** What Horizon would report for the last close. */
+  closeRecord(): CloseRecord {
+    const { amountBase, signatureHex } = this.closes.at(-1) as CloseRequest
+    const { recipient, funder, asset, depositedBase } = this.info
+    return {
+      successful: true,
+      channelId,
+      amountBase,
+      signatureHex,
+      transfers: [
+        { from: channelId, to: recipient, asset, amountBase },
+        { from: channelId, to: funder, asset, amountBase: depositedBase - amountBase },
+      ],
+    }
+  }
+}
+
+/** A model that answers with the given pieces. */
+export const fixedModel = (pieces: string[]): Upstream =>
+  async function* () {
+    yield* pieces
+  }
+
+/** Fakes the one chain read the payment SDK makes: the channel's commitment key. */
+export function stubCommitmentKeyRead(): void {
+  const storage = [
+    {
+      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('CommitmentKey')]),
+      val: xdr.ScVal.scvBytes(buyer.rawPublicKey()),
+    },
+  ]
+  const val = {
+    type: 'contractData',
+    contractData: { val: { type: 'scvContractInstance', instance: { storage } } },
+  }
+  vi.spyOn(rpc.Server.prototype, 'getLedgerEntries').mockResolvedValue({
+    entries: [{ val }],
+    latestLedger: 1,
+  } as unknown as rpc.Api.GetLedgerEntriesResponse)
+}
+
+export interface GatewayOptions {
+  env?: Record<string, string>
+  upstream?: Upstream
+  chain?: FakeChain
+  path?: string
+}
+
+/** Starts a real HTTP gateway. Prices are 1 base unit per piece, 4 pieces per chunk. */
+export async function startGateway(options: GatewayOptions = {}) {
+  const config = loadConfig({
+    GATEWAY_SIGNER_SECRET: signer.secret(),
+    MPP_SECRET_KEY: 'test-only-value-that-is-long-enough',
+    UPSTREAM_MODEL: 'fake',
+    CHUNK_UNITS: '4',
+    PRICE_PER_1K_UNITS_BASE: '1000',
+    ...options.env,
+  })
+  const store = new GatewayStore(options.path ?? ':memory:')
+  const chain = options.chain ?? new FakeChain(config.CHANNEL_ASSET)
+  const logs: string[] = []
+  const deps: Dependencies = {
+    config,
+    store,
+    chain,
+    upstream: options.upstream ?? fixedModel(['a', 'b', 'c', 'd', 'e', 'f']),
+    recipient: signer.publicKey(),
+    log: (message) => logs.push(message),
+  }
+  const sessions = new SessionService(deps)
+  const server = createApp(deps, sessions).listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
+
+  const payer = Mppx.create({
+    polyfill: false,
+    maxPaymentRetries: 1,
+    methods: [
+      stellar.channel({ commitmentKey: buyer, allowedChannels: [channelId], network: 'stellar:testnet' }),
+    ],
+  })
+  const post = (path: string, body: unknown = {}) =>
+    fetch(`${url}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  return {
+    chain,
+    store,
+    sessions,
+    logs,
+    url,
+    post,
+    payer,
+    register: async () => ((await (await post('/sessions', registration)).json()) as { id: string }).id,
+    say: (id: string, content = 'hello') =>
+      post(`/sessions/${id}/chat`, { messages: [{ role: 'user', content }] }),
+    buy: (id: string) => payer.fetch(`${url}/sessions/${id}/chunk`, { method: 'POST' }),
+    stop: async () => {
+      sessions.stop()
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+      store.close()
+    },
+  }
+}
