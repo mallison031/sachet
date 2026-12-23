@@ -19,6 +19,8 @@ All three statements passed the verifier.
 - The buyer started closing alone. The gateway noticed, closed first in `48758c1ced72ed2bf03f7c7036bc9caece1676ab1ff140a14fb4055cfffb1106` and kept the 3,200 stroops it had earned.
 - With no gateway involved, the buyer took a whole deposit back in `135e4d0f90696160253067212cc55e43bc44615e514f66750f052a8556c3ba36`. After the network fee, 9,993,379 of 10,000,000 stroops came back.
 
+Outage test in the web app: the gateway was stopped after a paid answer, and the buyer started recovery from the page. When the gateway came back, it closed the session in `614fb47443777a7f8393d2209ca0f9d63a10eb28c6a665c054c612f23e2d23f6`, and the browser verified the bill.
+
 ## Verified statement, 23 Dec 2026
 
 Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.

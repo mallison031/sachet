@@ -241,5 +241,5 @@ async function readJson(response: Response): Promise<unknown> {
   if (response.ok) return body
   const known = errorSchema.safeParse(body)
   if (known.success) throw new GatewayError(known.data.code, known.data.message)
-  throw new GatewayError('unreachable', `The gateway answered with status ${response.status}.`)
+  throw new GatewayError('unreachable', 'The gateway is not answering. Try again in a minute.')
 }
