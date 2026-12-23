@@ -1,0 +1,205 @@
+# ARCHITECTURE: Sachet
+
+Read `ARCHITECTURE_ESSENTIALS.md` first. This file is the detail. Items marked VERIFY must be proven by experiment or the official docs before you rely on them.
+
+## 1. Goals and non-goals
+
+Goals: a working pay-per-token chat on Stellar testnet using the official MPP channel intent, with integer-exact billing and a statement anyone can verify.
+
+Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, real fiat handling.
+
+## 2. Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | TypeScript (strict), Node 22 or newer | The official SDK is JavaScript. One language across gateway, web and CLI. |
+| Package manager | pnpm workspaces | Simple monorepo. |
+| Gateway | Express | Matches the official channel guide, so fewer surprises. |
+| Payments | `@stellar/mpp` (channel subpaths), `mppx`, `@stellar/stellar-sdk` | Official. `@stellar/mpp` 0.7.1 needs stellar-sdk 15, which upstream reports cannot read Protocol 30 ledger headers. Testnet runs Protocol 30. The fix is merged upstream but not released as of 23 Dec 2026. Version choice is open. |
+| Channel contract | Official `one-way-channel` Soroban contract, vendored unmodified | Do not write a new contract. |
+| Contract tooling | stellar-cli (version matching the contract's SDK) | Build and deploy the vendored contract. VERIFY. |
+| Persistence | SQLite with `better-sqlite3` | The server must keep the highest voucher across restarts. |
+| Web | React and Vite | Fast to build and run. |
+| Upstream model | Any OpenAI-compatible endpoint. Default: a small local model through Ollama. Hosted option behind a hard spending cap. | Judges can run it for free. |
+| Tests | Vitest | Pricing and voucher logic. |
+| Lint and format | ESLint and Prettier | Consistent code. |
+| CI | GitHub Actions | lint, typecheck, test. |
+| Optional | Remotion in `video/` | Demo video, kept out of the build. |
+
+## 3. System overview
+
+```
+ Browser or CLI                    Gateway                         Stellar testnet
+ --------------                    -------                         ---------------
+ funder wallet (testnet) ---open--> deploy channel via contract ---> one-way-channel
+ commitment keypair (ed25519)                                         (deposit locked)
+
+ send prompt ------------------->  start upstream generation (paused)
+ <------ 402 for chunk 1 --------  price(chunk) in USDC base units
+ sign voucher (cumulative) ------>  verify signature, store highest
+ <------ chunk 1 text + receipt -  release N units
+ ...repeat per chunk...
+
+ close ------------------------->  close(highest amount, signature) --> transfer to server,
+ <------ statement + tx hash ----                                       refund remainder
+```
+
+## 4. Packages (pnpm workspace)
+
+| Package | Responsibility |
+|---|---|
+| `packages/core` | Types, pricing math, statement building, statement verification. No network code except an injected RPC reader. |
+| `apps/gateway` | Express server, upstream model adapter, voucher store, session lifecycle, close. |
+| `apps/web` | Chat UI, session controls, live meter, statement download. |
+| `packages/cli` | Agent command line client and the `verify` command. |
+| `contracts/one-way-channel` | Vendored official contract, with license and a `VENDORED.md` giving source and commit. Unmodified. |
+
+## 5. The payment loop
+
+Design A (P0): every chunk is one ordinary paid request through the SDK's 402 flow.
+
+1. Client sends the prompt to `POST /v1/sessions/:id/chat`. The server starts the upstream stream but reads it lazily and holds the cursor.
+2. Client requests the next chunk from `POST /v1/sessions/:id/chunk`. The server answers 402 with the chunk price as the amount.
+3. The SDK on the client signs a new cumulative commitment and retries. The server verifies and stores it.
+4. The server returns the next N units of text and a receipt.
+5. Repeat until the model finishes, the client closes, or the deposit is exhausted.
+
+Design B (fallback if latency is too high): one SSE stream with vouchers sent through a separate endpoint. Only build this if the spike shows Design A is too slow. It needs a custom voucher format, so avoid it if possible.
+
+Chunk size is a setting (default 16 units). Larger chunks reduce round trips and raise the worst-case loss for either side. Measure and report.
+
+Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway must watch for a started close and close with its highest voucher before then. The buyer risks at most one paid chunk that is not delivered.
+
+Idle rule: if a chunk is not requested within a timeout (default 30 seconds), the server aborts the upstream stream and keeps the session open for close.
+
+## 6. Money math
+
+- All amounts are `bigint` in the channel asset's base units. No floats anywhere in billing.
+- `price_per_1k_units` is stored in base units per 1,000 units.
+- Chunk price = ceil(units_in_chunk x price_per_1k_units / 1000). Round up per chunk. Document this in the README.
+- Cumulative amount in a voucher = sum of chunk prices so far. The server accepts a voucher only if it equals the expected cumulative amount exactly. It rejects lower, equal-but-replayed and higher values. The SDK alone accepts a voucher above the expected amount, so the gateway needs its own exact-match check.
+- Display conversion to naira is `display only`: a static rate with a date, formatted to two decimals, never used for billing.
+
+## 7. Data models
+
+```ts
+type Session = {
+  id: string;                 // uuid
+  channelId: string;          // C... contract address
+  funder: string;             // G... address
+  recipient: string;          // server G... address
+  commitmentPubkey: string;   // 64-char hex ed25519
+  asset: string;              // token contract address or "native"
+  depositBase: bigint;
+  priceList: PriceList;
+  chunkUnits: number;
+  status: "open" | "closing" | "closed" | "failed";
+  openedTx?: string;
+  closedTx?: string;
+  createdAt: string;          // RFC 3339
+};
+
+type PriceList = {
+  model: string;
+  pricePer1kUnitsBase: bigint;
+  unitDefinition: string;     // e.g. "one streamed delta from the upstream model"
+  ngnPerUsd?: { rate: string; asOf: string; note: "indicative" };
+};
+
+type Chunk = {
+  sessionId: string;
+  seq: number;
+  units: number;
+  textSha256: string;         // hash of the delivered text
+  priceBase: bigint;
+  cumulativeBase: bigint;
+};
+
+type Voucher = {
+  sessionId: string;
+  seq: number;                // matches Chunk.seq
+  cumulativeBase: bigint;
+  signatureHex: string;
+  receivedAt: string;
+};
+
+type Statement = {
+  schemaVersion: 1;
+  session: Session;
+  chunks: Chunk[];
+  vouchers: Voucher[];
+  totals: { units: number; paidBase: bigint; refundedBase: bigint };
+  close: { txHash: string; ledger?: number };
+  generatedAt: string;
+};
+```
+
+In statement JSON, every `bigint` is written as a decimal string, because JSON cannot hold `bigint` values.
+
+SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always keeps the highest voucher per session, plus the full history. Write the voucher before releasing the chunk it pays for.
+
+## 8. Statement verification
+
+`sachet verify statement.json` does the following:
+
+1. Check the schema version and that sequence numbers are contiguous.
+2. Recompute each chunk price from its units and the price list. Compare.
+3. Recompute cumulative totals. Compare with each voucher.
+4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. Compare them with `prepare_commitment` once in a live test.
+5. Read the closing transaction through RPC. The public testnet RPC keeps about 7 days of history (120,960 ledgers, checked 23 Dec 2026), so this step stops working for older sessions. Check that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
+6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch.
+
+P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
+
+What the statement cannot prove: that the right model produced the text, or that the delivered text was good. Say so in the README.
+
+## 9. Gateway API
+
+| Route | Purpose |
+|---|---|
+| `POST /v1/sessions` | Register a session after the client has funded a channel. Returns the price list and settings. |
+| `POST /v1/sessions/:id/chat` | Submit a prompt and begin the paused generation. |
+| `POST /v1/sessions/:id/chunk` | Paid request that returns the next chunk. Uses the MPP 402 flow. |
+| `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement. |
+| `GET /v1/sessions/:id/statement` | Statement JSON. |
+| `GET /healthz` | Liveness. |
+| `POST /v1/chat/completions` | P1: OpenAI-compatible wrapper for agents, backed by the same session. |
+
+Errors use a typed JSON body `{ code, message }`. No stack traces in responses.
+
+## 10. Channel setup
+
+1. Deploy the vendored contract directly with the repo's script, with the commitment public key, the recipient (gateway account), the asset, the deposit and the refund waiting period (in ledgers). No factory is required: the contract has a constructor, and the SDK's own end to end script deploys it directly.
+2. The funder is a testnet account. P1 adds a passkey smart account for the funder. The commitment key must be ed25519, so a passkey cannot sign vouchers directly. Use a separate session key held in the browser for vouchers.
+3. Close is submitted by the gateway, using its own funded testnet account as fee payer. Use the SDK's server-side `close()` with the highest voucher. The client close credential must be strictly above the last voucher, so it cannot close at the same amount.
+
+Refund path if the recipient never closes: the funder calls `close_start`, waits the refund waiting period, then calls `refund`. This is read from the contract source and not yet tried on testnet.
+
+## 11. Security and privacy
+
+- Testnet only. Never mainnet funds in this project.
+- No secrets in the repo. Keys come from environment variables or a local `.env` that is gitignored. Provide `.env.example`.
+- The commitment secret never leaves the client.
+- Prompts are sent to the configured upstream model. State clearly in the README who sees them. The default local model sends nothing outside the machine.
+- Rate limits and caps: maximum deposit, maximum units per request, maximum prompt length, maximum session spend, request timeouts.
+- Do not log prompt text by default.
+
+## 12. Testing strategy
+
+- Unit tests: pricing and rounding (including edge cases), voucher acceptance rules (lower, equal, replay, exact), statement build and verify, tamper detection.
+- Integration tests against a mocked upstream model and a mocked channel adapter.
+- Live testnet tests are marked and skipped in CI. Run them by hand and paste real results into `docs/EVIDENCE.md`.
+- A load check: one session with at least 200 chunks to measure latency and confirm no drift.
+
+## 13. Decisions log
+
+| Decision | Alternatives rejected | Reason |
+|---|---|---|
+| Official MPP channel intent and contract | Custom channel contract | Less risk, and the rules reward working product. |
+| Per-chunk requests through the SDK (Design A) | Custom SSE voucher protocol first | Use the SDK as designed. Switch only if measured latency forces it. |
+| Verifiable statement as the differentiator | Provider marketplace | Marketplace faces OpenRouter and the token-count trust problem. |
+| Integer math and round-up per chunk | Floats or per-token rounding | Exactness and simple verification. |
+| SQLite persistence | In-memory store (the guide's example) | A restart must not lose the highest voucher. |
+| Local model default | Hosted model | Judges can run it free. |
+| Express | Hono | Matches the official guide. |
+| Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |

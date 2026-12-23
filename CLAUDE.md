@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+Read `AGENTS.md` first. It is the source of truth. This file adds Claude Code specifics only.
+
+## Orientation
+- Product: Sachet, pay-per-token AI chat over Stellar MPP channels, with a verifiable statement.
+- Start every session with `ARCHITECTURE_ESSENTIALS.md`. Open `ARCHITECTURE.md` only for the section you need.
+- Check `project_structure.md` before creating files.
+
+## Commands
+Planned. None of these work until `package.json` and the scripts exist.
+```
+pnpm install
+pnpm check            lint, typecheck and tests
+pnpm test             unit and integration tests
+pnpm dev:gateway      run the gateway with the local model
+pnpm dev:web          run the web app
+pnpm spike            Day 1 spike on testnet (spends testnet funds, ask first)
+pnpm verify <file>    verify a statement
+```
+
+## How to work
+- Use plan mode for changes that touch more than one package or alter the payment loop. Keep plans short.
+- Prefer small diffs. Do not reformat files you are not changing.
+- Run `pnpm check` before saying a task is done, and report the result honestly.
+- If a test fails and you cannot fix it quickly, say so. Never weaken or delete a test to pass.
+- Never run the spike, deploy scripts or any command that spends testnet funds unless asked.
+- Never read, write or print secret keys.
+- For any SDK or contract fact, read the SDK source or the official docs. Do not rely on memory.
+
+## Verification habit
+After any pricing change, run the pricing tests and the load check. After any statement change, verify a good statement and a tampered one and report both results.
+
+## Style reminders
+- No em dashes in any written output.
+- Mark guesses as guesses. Doc comments on exported functions.
