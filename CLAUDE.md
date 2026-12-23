@@ -8,14 +8,16 @@ Read `AGENTS.md` first. It is the source of truth. This file adds Claude Code sp
 - Check `project_structure.md` before creating files.
 
 ## Commands
-Planned. None of these work until `package.json` and the scripts exist.
+Working now: `install`, `check`, `test`, `build:contract` and `spike`. The rest are planned.
 ```
 pnpm install
 pnpm check            lint, typecheck and tests
 pnpm test             unit and integration tests
 pnpm dev:gateway      run the gateway with the local model
 pnpm dev:web          run the web app
-pnpm spike            Day 1 spike on testnet (spends testnet funds, ask first)
+pnpm build:contract   build the vendored contract (needs stellar CLI and Rust)
+pnpm spike            Day 1 spike, dry run (sends nothing)
+pnpm spike --live     real testnet run (spends testnet funds, ask first)
 pnpm verify <file>    verify a statement
 ```
 

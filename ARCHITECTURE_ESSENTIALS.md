@@ -8,9 +8,9 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - It is the SECOND option. Bellcheck is first. Build only one.
 
 ## Stack
-- TypeScript strict, Node 22+, pnpm workspaces.
+- TypeScript strict, Node 22.23.4+, pnpm workspaces.
 - Express gateway. React and Vite web. SQLite (`better-sqlite3`). Vitest.
-- `@stellar/mpp`, `mppx`, `@stellar/stellar-sdk`.
+- `@stellar/mpp` pinned to unreleased commit `59a6c8d`, `mppx` 0.13, `@stellar/stellar-sdk` 17.
 - Upstream model: OpenAI-compatible. Default local (Ollama). Hosted only with a hard cap.
 
 ## Packages
@@ -43,7 +43,6 @@ Answered from source, still to be proven on testnet:
 - If the server never closes, the funder uses `close_start`, waits, then `refund`.
 
 Still open:
-- Which `@stellar/mpp` version to use. See `ARCHITECTURE.md` section 2.
 - What one streamed delta means for the chosen model.
 
 ## Scope guard

@@ -1,6 +1,6 @@
 # Project structure
 
-This is the target layout. As of 23 Dec 2026 only the planning docs and `.env.example` exist.
+This is the target layout. So far the docs, root config, `contracts/` and the spike in `scripts/` exist. `apps/`, `packages/` and `docs/` do not.
 
 ```
 sachet/
@@ -15,6 +15,9 @@ sachet/
 ├── package.json                 Workspace root and scripts
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
+├── tsconfig.json                Root type check for scripts
+├── eslint.config.mjs
+├── vitest.config.ts
 ├── .gitignore
 ├── .env.example                 Variable names and safe defaults, no secrets
 ├── .github/workflows/ci.yml     lint, typecheck, test
@@ -52,6 +55,8 @@ sachet/
 │   └── one-way-channel/         Vendored, unmodified. See VENDORED.md
 ├── scripts/
 │   ├── spike.ts                 Day 1 spike: open, 3 vouchers, close, measure latency
+│   ├── paid-chunks.ts           Spike's paid-chunk server and payer, with tests
+│   ├── testnet.ts               Spike's testnet transactions
 │   ├── deploy-channel.sh        Direct channel deploy
 │   └── demo.sh                  End to end demo on testnet
 ├── docs/

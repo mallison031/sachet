@@ -12,10 +12,10 @@ Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, r
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language | TypeScript (strict), Node 22 or newer | The official SDK is JavaScript. One language across gateway, web and CLI. |
+| Language | TypeScript (strict), Node 22.23.4 or newer | The official SDK is JavaScript. One language across gateway, web and CLI. |
 | Package manager | pnpm workspaces | Simple monorepo. |
 | Gateway | Express | Matches the official channel guide, so fewer surprises. |
-| Payments | `@stellar/mpp` (channel subpaths), `mppx`, `@stellar/stellar-sdk` | Official. `@stellar/mpp` 0.7.1 needs stellar-sdk 15, which upstream reports cannot read Protocol 30 ledger headers. Testnet runs Protocol 30. The fix is merged upstream but not released as of 23 Dec 2026. Version choice is open. |
+| Payments | `@stellar/mpp` (channel subpaths), `mppx`, `@stellar/stellar-sdk` | Official. `@stellar/mpp` 0.7.1 needs stellar-sdk 15, which upstream reports cannot read Protocol 30 ledger headers. Testnet runs Protocol 30. We pin unreleased upstream commit `59a6c8d`, which has the fix, with stellar-sdk 17 and mppx 0.13. |
 | Channel contract | Official `one-way-channel` Soroban contract, vendored unmodified | Do not write a new contract. |
 | Contract tooling | stellar-cli (version matching the contract's SDK) | Build and deploy the vendored contract. VERIFY. |
 | Persistence | SQLite with `better-sqlite3` | The server must keep the highest voucher across restarts. |
@@ -171,7 +171,7 @@ Errors use a typed JSON body `{ code, message }`. No stack traces in responses.
 
 1. Deploy the vendored contract directly with the repo's script, with the commitment public key, the recipient (gateway account), the asset, the deposit and the refund waiting period (in ledgers). No factory is required: the contract has a constructor, and the SDK's own end to end script deploys it directly.
 2. The funder is a testnet account. P1 adds a passkey smart account for the funder. The commitment key must be ed25519, so a passkey cannot sign vouchers directly. Use a separate session key held in the browser for vouchers.
-3. Close is submitted by the gateway, using its own funded testnet account as fee payer. Use the SDK's server-side `close()` with the highest voucher. The client close credential must be strictly above the last voucher, so it cannot close at the same amount.
+3. Close is submitted by the gateway, using its own funded testnet account as fee payer. Use the SDK's `closeWithLatestCommitment()`, which closes with the highest stored voucher. The client close credential must be strictly above the last voucher, so it cannot close at the same amount.
 
 Refund path if the recipient never closes: the funder calls `close_start`, waits the refund waiting period, then calls `refund`. This is read from the contract source and not yet tried on testnet.
 
@@ -195,6 +195,7 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 
 | Decision | Alternatives rejected | Reason |
 |---|---|---|
+| Pin `@stellar/mpp` to commit `59a6c8d` (23 Dec 2026) | Published 0.7.1, waiting for a release | 0.7.1 depends on an SDK that upstream reports fails on Protocol 30. Move to a release when one ships. |
 | Official MPP channel intent and contract | Custom channel contract | Less risk, and the rules reward working product. |
 | Per-chunk requests through the SDK (Design A) | Custom SSE voucher protocol first | Use the SDK as designed. Switch only if measured latency forces it. |
 | Verifiable statement as the differentiator | Provider marketplace | Marketplace faces OpenRouter and the token-count trust problem. |
