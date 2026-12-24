@@ -12,6 +12,13 @@ interface Props {
   onChange: (saved: Saved) => void
 }
 
+/** Says a wait in whole minutes or hours. */
+function formatWait(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000))
+  const [count, unit] = minutes % 60 === 0 ? [minutes / 60, 'hour'] : [minutes, 'minute']
+  return `${count} ${unit}${count === 1 ? '' : 's'}`
+}
+
 /** The conversation, with the payment strip beside it. */
 export function Chat({ saved, info, onChange }: Props) {
   const [draft, setDraft] = useState('')
@@ -93,7 +100,7 @@ export function Chat({ saved, info, onChange }: Props) {
       <main>
         <div className="turns" aria-live="polite">
           {turns.length === 0 && (
-            <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.</p>
+            <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.{info?.idleCloseMs && ` If you leave, the session closes after ${formatWait(info.idleCloseMs)} without a payment and your change goes back to your test wallet.`}</p>
           )}
           {turns.map((turn, index) =>
             turn.role === 'user' ? (

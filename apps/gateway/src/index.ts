@@ -28,12 +28,15 @@ const server = createApp(deps, sessions).listen(config.PORT, '127.0.0.1', () => 
 })
 
 let stopping = false
-/** Checks for started closes, then waits and checks again. Runs at once to finish interrupted closes. */
+/** Closes started and idle sessions, then waits and checks again. Runs at once to finish interrupted closes. */
 async function watchCloses(): Promise<void> {
   while (!stopping) {
     await sessions
       .settleStartedCloses()
       .catch((error: unknown) => deps.log(`Close check failed: ${error instanceof Error ? error.message : 'unknown'}`))
+    await sessions
+      .closeIdleSessions()
+      .catch((error: unknown) => deps.log(`Idle check failed: ${error instanceof Error ? error.message : 'unknown'}`))
     await new Promise((resolve) => setTimeout(resolve, config.CLOSE_CHECK_MS).unref())
   }
 }

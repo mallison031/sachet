@@ -50,6 +50,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       maxPromptChars: config.MAX_PROMPT_CHARS,
       maxUnitsPerRequest: config.MAX_UNITS_PER_REQUEST,
       chunkUnits: config.CHUNK_UNITS,
+      idleCloseMs: config.IDLE_CLOSE_MS,
       model: config.UPSTREAM_MODEL,
       pricePer1kUnitsBase: `${config.PRICE_PER_1K_UNITS_BASE}`,
       // Display only. Never used for billing.

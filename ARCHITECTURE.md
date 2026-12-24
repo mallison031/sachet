@@ -70,7 +70,7 @@ Chunk size is a setting (default 16 units). Larger chunks reduce round trips and
 
 Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered.
 
-Idle rule: if a chunk is not requested within a timeout (default 30 seconds), the server aborts the upstream stream and keeps the session open for close.
+Idle rule: if a chunk is not requested within a timeout (default 30 seconds), the server aborts the upstream stream and keeps the session open for close. After `IDLE_CLOSE_MS` without a payment (default one hour) and with no answer in progress, the gateway closes the session with its highest voucher, or at zero if nothing was paid. It checks again under the session lock, so it never closes on a buyer who has just asked.
 
 ## 6. Money math
 

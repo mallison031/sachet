@@ -30,6 +30,8 @@ const infoSchema = z.object({
   model: z.string(),
   pricePer1kUnitsBase: base,
   naira: z.object({ perToken: z.string(), asOf: z.string() }).nullable(),
+  /** How long a session stays open without a payment. Older gateways do not say. */
+  idleCloseMs: z.number().int().positive().optional(),
 })
 const sessionSchema = z.object({
   id: z.string(),

@@ -182,32 +182,35 @@ export class SessionService {
   close(id: string): Promise<CloseResult> {
     // Do not wait for a slow model.
     this.#live.get(id)?.generation?.stop()
-    return this.#withLock(id, async () => {
-      const { store, chain, log } = this.#deps
-      const record = this.#requireSession(id)
-      if (record.status !== 'closed') {
-        const live = this.#live.get(id)
-        if (live) this.#stopAnswer(live)
-        this.#live.delete(id)
-        store.markClosing(id)
-        await this.#recordPayment(record.session)
-        const highest = store.latestVoucher(id)
-        const closedTx = await chain
-          .closeChannel({
-            channelId: record.session.channelId,
-            amountBase: highest?.cumulativeBase ?? 0n,
-            signatureHex: highest?.signatureHex ?? record.zeroSignatureHex,
-            store: this.#sdkStore,
-          })
-          .catch((error: unknown) => {
-            log(`Close failed in session ${id}: ${describe(error)}`)
-            throw new ApiError(502, 'close_pending', 'The close did not finish. It will be retried.')
-          })
-        store.markClosed(id, closedTx, new Date().toISOString())
-      }
-      const { closedTx } = this.#requireSession(id)
-      return { closedTx, statement: this.#buildStatement(id) }
-    })
+    return this.#withLock(id, () => this.#closeLocked(id))
+  }
+
+  /** Does the work of a close. Call it only while holding the session's lock. */
+  async #closeLocked(id: string): Promise<CloseResult> {
+    const { store, chain, log } = this.#deps
+    const record = this.#requireSession(id)
+    if (record.status !== 'closed') {
+      const live = this.#live.get(id)
+      if (live) this.#stopAnswer(live)
+      this.#live.delete(id)
+      store.markClosing(id)
+      await this.#recordPayment(record.session)
+      const highest = store.latestVoucher(id)
+      const closedTx = await chain
+        .closeChannel({
+          channelId: record.session.channelId,
+          amountBase: highest?.cumulativeBase ?? 0n,
+          signatureHex: highest?.signatureHex ?? record.zeroSignatureHex,
+          store: this.#sdkStore,
+        })
+        .catch((error: unknown) => {
+          log(`Close failed in session ${id}: ${describe(error)}`)
+          throw new ApiError(502, 'close_pending', 'The close did not finish. It will be retried.')
+        })
+      store.markClosed(id, closedTx, new Date().toISOString())
+    }
+    const { closedTx } = this.#requireSession(id)
+    return { closedTx, statement: this.#buildStatement(id) }
   }
 
   /** Returns the bill of a closed session. */
@@ -241,9 +244,37 @@ export class SessionService {
     }
   }
 
+  /**
+   * Closes sessions that have had no payment for a while, so the gateway collects
+   * what it earned and the buyer's change goes back. Never cuts off an answer.
+   */
+  async closeIdleSessions(): Promise<void> {
+    const { store, log } = this.#deps
+    const idle = store.unfinishedSessions().filter((record) => this.#isIdle(record))
+    for (const { session } of idle) {
+      try {
+        const closed = await this.#withLock(session.id, async () => {
+          // The buyer may have come back while this waited for the lock.
+          if (this.#live.get(session.id)?.generation || !this.#isIdle(this.#requireSession(session.id))) return false
+          await this.#closeLocked(session.id)
+          return true
+        })
+        if (closed) log(`Closed idle session ${session.id}`)
+      } catch (error) {
+        log(`Could not close idle session ${session.id}: ${describe(error)}`)
+      }
+    }
+  }
+
   /** Stops all running answers. */
   stop(): void {
     for (const live of this.#live.values()) this.#stopAnswer(live)
+  }
+
+  #isIdle({ session, status }: SessionRecord): boolean {
+    const { config, store } = this.#deps
+    const lastActive = store.latestVoucher(session.id)?.receivedAt ?? session.createdAt
+    return status === 'open' && Date.now() - Date.parse(lastActive) >= config.IDLE_CLOSE_MS
   }
 
   #checkTerms(info: ChannelInfo): void {
@@ -338,7 +369,7 @@ export class SessionService {
 
   #requireOpen(id: string): SessionRecord {
     const record = this.#requireSession(id)
-    if (record.status !== 'open') throw new ApiError(409, 'session_closed', 'This session is closed.')
+    if (record.status !== 'open') throw new ApiError(409, 'session_closed', 'This session has closed. Close it here to see your bill.')
     return record
   }
 

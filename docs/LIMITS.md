@@ -12,6 +12,8 @@
 - **Buyer, if the opening transaction times out:** the app may not learn the channel's address, and that test deposit is stuck.
 - **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
 - **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
+- **Gateway, on a small abandoned session:** the closing fee, which can be more than the session earned. In two live runs on 24 Dec 2026 the fee was 22,697 stroops and each session had earned 3,200.
+- **Buyer, if registration never finished:** the gateway does not know about the channel, so it cannot close it. The buyer must take the deposit back.
 
 ## Security
 - The channel contract has not been audited.

@@ -39,6 +39,7 @@ const schema = z
     CHUNK_TIMEOUT_MS: whole(30_000),
     MIN_REFUND_WAIT_LEDGERS: whole(720),
     CLOSE_CHECK_MS: whole(15_000),
+    IDLE_CLOSE_MS: whole(3_600_000),
     DATABASE_PATH: z.string().min(1).default('sachet.db'),
     PORT: whole(8787),
   })

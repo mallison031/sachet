@@ -228,6 +228,79 @@ describe('failures', () => {
   })
 })
 
+describe('abandoned sessions', () => {
+  const HOUR = 3_600_000
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }))
+  afterEach(() => void vi.useRealTimers())
+  const wait = (ms: number) => vi.setSystemTime(Date.now() + ms)
+  /** Buys one whole answer, 6 base units. */
+  const buyAnswer = async (gateway: Gateway, id: string) => {
+    await gateway.say(id)
+    for (let done = false; !done; ) {
+      done = ((await (await gateway.buy(id)).json()) as { done: boolean }).done
+    }
+  }
+
+  it('closes at the highest voucher, and the buyer can still get the bill', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await buyAnswer(gateway, id)
+    wait(HOUR)
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 6n }])
+    expect(await read(await gateway.say(id))).toMatchObject({ code: 'session_closed' })
+
+    const closed = await gateway.post(`/sessions/${id}/close`)
+    const { statement } = (await closed.json()) as { statement: unknown }
+    const report = await verifyStatement(parseStatement(JSON.stringify(statement)), async () => gateway.chain.closeRecord())
+    expect(report.ok).toBe(true)
+    expect(gateway.chain.closes).toHaveLength(1)
+  })
+
+  it('refunds a session that was never used', async () => {
+    const gateway = await start()
+    await gateway.register()
+    wait(HOUR)
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 0n }])
+  })
+
+  it('counts from the last payment, not from registration', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    wait(HOUR - 1000)
+    await buyAnswer(gateway, id)
+    wait(HOUR - 1000)
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toHaveLength(0)
+    wait(1000)
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toHaveLength(1)
+  })
+
+  it('does not cut off a buyer who asks while the check is running', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    wait(HOUR)
+    const asked = gateway.sessions.chat(id, [{ role: 'user', content: 'hi' }])
+    await Promise.all([asked, gateway.sessions.closeIdleSessions()])
+    expect(gateway.chain.closes).toHaveLength(0)
+    expect(await read(await gateway.buy(id))).toMatchObject({ text: 'abcd' })
+  })
+
+  it('retries a failed close and closes only once', async () => {
+    const gateway = await start()
+    await gateway.register()
+    wait(HOUR)
+    gateway.chain.failNextClose = true
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toHaveLength(0)
+    await gateway.sessions.settleStartedCloses()
+    await gateway.sessions.closeIdleSessions()
+    expect(gateway.chain.closes).toHaveLength(1)
+  })
+})
+
 describe('restarts', () => {
   let folder: string
   beforeEach(async () => void (folder = await mkdtemp(join(tmpdir(), 'sachet-gateway-'))))
@@ -248,6 +321,20 @@ describe('restarts', () => {
     expect(await read(response)).toMatchObject({ seq: 2, paidBase: '8' })
     await second.post(`/sessions/${id}/close`)
     expect(first.chain.closes).toMatchObject([{ amountBase: 8n }])
+  })
+
+  it('still closes an abandoned session after a restart', async () => {
+    const path = join(folder, 'gateway.db')
+    const first = await start({ path })
+    const id = await first.register()
+    await first.say(id)
+    await first.buy(id)
+    await running.splice(0)[0]?.stop()
+
+    const second = await start({ path, chain: first.chain, env: { IDLE_CLOSE_MS: '1' } })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await second.sessions.closeIdleSessions()
+    expect(first.chain.closes).toMatchObject([{ amountBase: 4n }])
   })
 
   it('recovers a voucher when a crash hits between accepting and recording it', async () => {
