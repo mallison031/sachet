@@ -55,6 +55,7 @@ sachet/
 │   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
+│   │       ├── received.ts      Compare a statement with what the buyer got
 │   │       ├── verify.ts        Verify statements
 │   │       ├── html.ts          Printable statement
 │   │       ├── money.ts         Amounts for display

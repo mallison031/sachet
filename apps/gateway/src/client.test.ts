@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runChat } from '@sachet/cli/chat'
 import { createBuyer, fitHistory, registerChannel, type PaidChunk } from '@sachet/cli/client'
-import { parseStatement, verifyStatement } from '@sachet/core'
+import { checkReceived, parseStatement, verifyStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
@@ -32,6 +32,7 @@ it('buys an answer and closes with a statement that verifies', async () => {
   const { statement } = await buyer.close()
   const report = await verifyStatement(statement!, async () => gateway.chain.closeRecord())
   expect(report.ok).toBe(true)
+  expect(checkReceived(statement!, chunks).problems).toEqual([])
 })
 
 it('refuses to sign for more than the agreed price', async () => {
@@ -73,6 +74,7 @@ it('chats in the terminal, retries a failed close and saves the statement', asyn
   await rm(folder, { recursive: true })
   expect(output.match(/abcdef/g)).toHaveLength(2)
   expect(output).toContain('You paid 0.0000012 XLM')
+  expect(output).not.toContain('does not match')
   expect((await verifyStatement(statement, async () => gateway.chain.closeRecord())).ok).toBe(true)
 })
 
@@ -108,6 +110,33 @@ describe('a dishonest gateway', () => {
     })
     const answer = createBuyer(gateway.root, session, t.buyer).ask([{ role: 'user', content: 'hi' }])
     await answer.next()
+    await expect(answer.next()).rejects.toMatchObject({ code: 'wrong_charge' })
+  })
+
+  it('is caught when it bills for text it did not send', async () => {
+    tamper('/chunk', (body) => {
+      if (body['seq'] === 2) body['text'] = 'eX'
+    })
+    const buyer = createBuyer(gateway.root, await register(1000n), t.buyer)
+    const chunks: PaidChunk[] = []
+    for await (const chunk of buyer.ask([{ role: 'user', content: 'hi' }])) chunks.push(chunk)
+    const { statement } = await buyer.close()
+    expect((await verifyStatement(statement!, async () => gateway.chain.closeRecord())).ok).toBe(true)
+    expect(checkReceived(statement!, chunks).problems).toEqual(['Piece 2 is billed for different text'])
+  })
+
+  it('is caught when it sends an unpaid piece at the last price', async () => {
+    const session = await register(1000n)
+    const real = globalThis.fetch
+    let free = false
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (!free || !url.endsWith('/chunk')) return real(input, init)
+      return Response.json({ done: false, seq: 2, units: 4, text: 'free', paidBase: '8' })
+    })
+    const answer = createBuyer(gateway.root, session, t.buyer).ask([{ role: 'user', content: 'hi' }])
+    await answer.next()
+    free = true
     await expect(answer.next()).rejects.toMatchObject({ code: 'wrong_charge' })
   })
 

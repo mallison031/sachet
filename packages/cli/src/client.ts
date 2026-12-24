@@ -202,6 +202,8 @@ export function createBuyer(
     async *ask(messages) {
       await post(`${path}/chat`, { messages })
       for (;;) {
+        // A piece sent without a payment request must not pass as paid for at the last price.
+        asked = 0n
         const response = await mppx.fetch(`${path}/chunk`, { method: 'POST' })
         const chunk = chunkSchema.parse(await readJson(response))
         if (chunk.done) return

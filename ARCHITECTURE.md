@@ -144,6 +144,8 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
 6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
 
+The buyer's own apps add one more check, `checkReceived` in `packages/core`: each billed piece must have the same units, price and SHA-256 as the piece that arrived. It needs the delivered text, which statements leave out, so `sachet verify` cannot run it.
+
 P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
 
 What the statement cannot prove: that the unit counts are honest, that the price list was the one shown to the buyer, that the right model produced the text, or that the delivered text was good. Say so in the README.

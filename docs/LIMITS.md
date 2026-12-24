@@ -3,7 +3,8 @@
 ## What the bill cannot prove
 - Which model answered. The name comes from the gateway.
 - That pieces were counted honestly. The buyer sees the text and unit count of every payment, so padding is visible but not prevented.
-- What was said. Statements contain no prompt or answer text.
+- What was said. Statements contain no prompt or answer text, only a fingerprint of each piece. The web app and terminal chat compare those with the text that arrived. `pnpm verify` cannot, because it only has the file.
+- Why a piece is missing. If the connection drops after a payment, the bill lists a piece that never arrived. An honest gateway and a dishonest one look the same here.
 
 ## Who can lose what
 - **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk.

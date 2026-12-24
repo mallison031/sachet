@@ -1,5 +1,6 @@
 import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
+  checkReceived,
   formatNaira,
   formatTokens,
   renderStatementHtml,
@@ -7,7 +8,7 @@ import {
   verifyStatement,
   type VerificationReport,
 } from '@sachet/core'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { explain, type Saved } from './session.js'
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/'
@@ -32,6 +33,19 @@ export function StatementView({ saved, naira, onRestart }: Props) {
   }, [statement])
   useEffect(check, [check])
 
+  const received = useMemo(
+    () => statement && checkReceived(statement, saved.turns.flatMap((turn) => (turn.role === 'assistant' ? turn.chunks : []))),
+    [statement, saved.turns],
+  )
+  const arrived = received?.problems.length === 0
+  const verdict = !report
+    ? 'Checking the bill against Stellar'
+    : !report.ok
+      ? 'Do not trust this bill'
+      : arrived
+        ? 'This bill matches Stellar’s records and what you received'
+        : 'This bill does not match what you received'
+
   const amount = (value: bigint) => (
     <>
       <strong>{formatTokens(value)} XLM</strong>
@@ -50,10 +64,10 @@ export function StatementView({ saved, naira, onRestart }: Props) {
           </dl>
 
           <section>
-            <h2>{report ? (report.ok ? 'This bill matches Stellar’s records' : 'Do not trust this bill') : 'Checking the bill against Stellar'}</h2>
-            {report && (
+            <h2>{verdict}</h2>
+            {report && received && (
               <ul className="checks">
-                {report.checks.map(({ name, problems }) => (
+                {[...report.checks, received].map(({ name, problems }) => (
                   <li key={name} data-ok={problems.length === 0}>
                     {name}
                     {problems.map((problem) => <small key={problem}>{problem}</small>)}
@@ -66,7 +80,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
                 {failure} <button type="button" className="quiet" onClick={check}>Check again</button>
               </p>
             )}
-            <p>The check ran in your browser, not on the gateway. It covers prices, payments and signatures. It cannot prove which model answered or that pieces were counted honestly.</p>
+            <p>The check ran in your browser, not on the gateway. It covers prices, payments, signatures and the text you received. It cannot prove which model answered or that the text was split into pieces fairly.</p>
           </section>
 
           <div className="actions">

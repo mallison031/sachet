@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
-import { formatNaira, formatTokens, serializeStatement } from '@sachet/core'
-import { fitHistory, type Buyer, type GatewayInfo, type Message } from './client.js'
+import { checkReceived, formatNaira, formatTokens, serializeStatement } from '@sachet/core'
+import { fitHistory, type Buyer, type GatewayInfo, type Message, type PaidChunk } from './client.js'
 
 const CLOSE_ATTEMPTS = 3
 
@@ -20,6 +20,7 @@ export async function runChat(
   io: ChatIo,
 ): Promise<void> {
   const messages: Message[] = []
+  const received: PaidChunk[] = []
   const money = (amount: bigint) =>
     `${formatTokens(amount)} XLM${info.naira ? `, about ${formatNaira(amount, info.naira.perToken)}` : ''}`
 
@@ -32,6 +33,7 @@ export async function runChat(
     let paid = 0n
     try {
       for await (const chunk of buyer.ask(fitHistory(messages, info.maxPromptChars))) {
+        received.push(chunk)
         io.write(chunk.text)
         answer += chunk.text
         paid = chunk.paidBase
@@ -49,6 +51,8 @@ export async function runChat(
   await writeFile(io.statementPath, serializeStatement(statement))
   io.write(`You paid ${money(statement.totals.paidBase)}\n`)
   io.write(`You got back ${money(statement.totals.refundedBase)}\n`)
+  const { problems } = checkReceived(statement, received)
+  if (problems.length > 0) io.write(`This bill does not match what arrived:\n${problems.map((line) => `  ${line}\n`).join('')}`)
   io.write(`Closed in ${closedTx}\nCheck the bill with: pnpm verify ${io.statementPath}\n`)
 }
 

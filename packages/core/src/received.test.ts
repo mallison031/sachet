@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { expect, it } from 'vitest'
+import { checkReceived, type ReceivedChunk } from './received.js'
+import { parseStatement } from './statement.js'
+
+const sample = parseStatement(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
+const received: ReceivedChunk[] = sample.chunks.map(({ seq, units, priceBase }) => ({
+  seq,
+  units,
+  priceBase,
+  text: `piece ${seq} ẹ̀kọ́ 🙂`,
+}))
+const statement = {
+  ...sample,
+  chunks: sample.chunks.map((chunk, index) => ({
+    ...chunk,
+    textSha256: createHash('sha256').update(received[index]!.text).digest('hex'),
+  })),
+}
+const last = received.at(-1)!
+const others = received.slice(0, -1)
+
+it('accepts a bill for exactly what arrived', () => {
+  expect(checkReceived(statement, received).problems).toEqual([])
+})
+
+it.each([
+  ['different text', [...others, { ...last, text: 'other' }], 'different text'],
+  ['a different unit count', [...others, { ...last, units: last.units + 1 }], 'units'],
+  ['a different price', [...others, { ...last, priceBase: last.priceBase + 1n }], 'the price was'],
+  ['a piece that never arrived', others, 'never arrived'],
+  ['a missing line', [...received, { ...last, seq: last.seq + 1 }], 'not on the bill'],
+])('finds %s', (_name, chunks, problem) => {
+  const { problems } = checkReceived(statement, chunks)
+  expect(problems).toHaveLength(1)
+  expect(problems[0]).toContain(problem)
+})
