@@ -29,6 +29,11 @@ const schema = z
     UPSTREAM_TIMEOUT_MS: whole(60_000),
     HOSTED_UNIT_CAP: z.coerce.number().int().positive().optional(),
     PRICE_PER_1K_UNITS_BASE: base(100_000n),
+    OPENING_FEE_BASE: z
+      .string()
+      .regex(/^(0|[1-9]\d*)$/, 'must be a whole number of base units')
+      .transform(BigInt)
+      .default(25_000n),
     NGN_PER_TOKEN: z.string().regex(/^\d+(\.\d+)?$/).optional(),
     NGN_RATE_DATE: z.iso.date().optional(),
     CHUNK_UNITS: whole(16),

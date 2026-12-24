@@ -100,6 +100,60 @@ it('stops paying in the middle of an answer and still closes', async () => {
   expect(gateway.chain.closes).toMatchObject([{ amountBase: 4n }])
 })
 
+describe('the opening charge', () => {
+  beforeEach(async () => {
+    await gateway.stop()
+    gateway = await t.startGateway({ env: { OPENING_FEE_BASE: '25' } })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const open = (openingFeeBase: bigint) =>
+    registerChannel(gateway.root, { pricePer1kUnitsBase: 1000n, openingFeeBase }, t.buyer, t.channelId, t.registration.openedTx)
+  const hi = [{ role: 'user' as const, content: 'hi' }]
+
+  it('is paid once, and the bill matches what arrived', async () => {
+    const buyer = createBuyer(gateway.root, await open(25n), t.buyer)
+    const chunks: PaidChunk[] = []
+    for await (const chunk of buyer.ask(hi)) chunks.push(chunk)
+    for await (const chunk of buyer.ask(hi)) chunks.push(chunk)
+    expect(chunks.map(({ priceBase }) => priceBase)).toEqual([29n, 2n, 4n, 2n])
+    const { statement } = await buyer.close()
+    expect(checkReceived(statement!, chunks).problems).toEqual([])
+  })
+
+  it('is refused when it is higher than advertised', async () => {
+    await expect(open(24n)).rejects.toMatchObject({ code: 'price_changed' })
+  })
+
+  it('cannot be asked for again on a later payment', async () => {
+    const session = await open(25n)
+    const answer = createBuyer(gateway.root, session, t.buyer).ask(hi)
+    await answer.next()
+    const real = gateway.store.getSession.bind(gateway.store)
+    vi.spyOn(gateway.store, 'getSession').mockImplementation((id) => {
+      const record = real(id)
+      if (record) record.session.priceList.pricePer1kUnitsBase = 10_000n
+      return record
+    })
+    await expect(answer.next()).rejects.toMatchObject({ code: 'overpriced' })
+    expect(gateway.store.latestVoucher(session.id)).toMatchObject({ seq: 1, cumulativeBase: 29n })
+  })
+
+  it('is not doubled when the first payment is lost on the way', async () => {
+    const real = globalThis.fetch
+    let lose = true
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (lose && new Request(input, init).headers.has('authorization')) {
+        lose = false
+        throw new TypeError('connection lost')
+      }
+      return real(input, init)
+    })
+    const buyer = createBuyer(gateway.root, await open(25n), t.buyer)
+    await expect(buyer.ask(hi).next()).rejects.toThrow('connection lost')
+    expect((await buyer.ask(hi).next()).value).toMatchObject({ seq: 1, priceBase: 29n, paidBase: 29n })
+  })
+})
+
 describe('a dishonest gateway', () => {
   /** Changes the gateway's successful answers on their way to the buyer. */
   const tamper = (path: string, change: (body: Record<string, unknown>) => void) => {

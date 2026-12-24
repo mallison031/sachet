@@ -191,7 +191,10 @@ function toSession(row: unknown): SessionRecord | null {
   const { details, status, zero_signature, closed_tx, closed_at } = row as SessionRow
   const session = JSON.parse(details) as StatementSession
   session.depositBase = BigInt(session.depositBase)
-  session.priceList.pricePer1kUnitsBase = BigInt(session.priceList.pricePer1kUnitsBase)
+  const { priceList } = session
+  priceList.pricePer1kUnitsBase = BigInt(priceList.pricePer1kUnitsBase)
+  // Sessions opened before there was an opening charge do not have one.
+  if (priceList.openingFeeBase !== undefined) priceList.openingFeeBase = BigInt(priceList.openingFeeBase)
   return { session, status, zeroSignatureHex: zero_signature, closedTx: closed_tx, closedAt: closed_at }
 }
 

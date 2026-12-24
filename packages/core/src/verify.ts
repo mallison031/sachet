@@ -1,5 +1,5 @@
 import { isVoucherSignatureValid } from './commitment.js'
-import { checkVoucherAmount, chunkPrice } from './pricing.js'
+import { checkVoucherAmount, paymentPrice } from './pricing.js'
 import type { CloseReader, CloseRecord, Statement, Transfer } from './types.js'
 
 /** One line of the verification report. */
@@ -50,7 +50,7 @@ function checkSequence({ chunks, vouchers }: Statement): string[] {
 
 function checkPrices({ session, chunks }: Statement): string[] {
   return chunks.flatMap((chunk) => {
-    const expected = chunkPrice(chunk.units, session.priceList.pricePer1kUnitsBase)
+    const expected = paymentPrice(chunk.seq === 1, chunk.units, session.priceList)
     const problems: string[] = []
     if (chunk.units > session.chunkUnits) {
       problems.push(`Chunk ${chunk.seq} has more than ${session.chunkUnits} units`)

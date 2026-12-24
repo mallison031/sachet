@@ -92,6 +92,7 @@ export function Chat({ saved, info, onChange }: Props) {
       <Meter
         chunks={chunks}
         depositBase={session?.depositBase ?? 0n}
+        openingFeeBase={session?.openingFeeBase ?? 0n}
         naira={info?.naira ?? null}
         selected={selected}
         onSelect={setSelected}

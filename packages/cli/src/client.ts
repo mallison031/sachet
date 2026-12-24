@@ -1,7 +1,7 @@
 import {
   CHANNEL_WASM_HASH,
-  chunkPrice,
   commitmentBytes,
+  paymentPrice,
   statementSchema,
   type Statement,
 } from '@sachet/core'
@@ -29,6 +29,7 @@ const infoSchema = z.object({
   chunkUnits: z.number().int().positive(),
   model: z.string(),
   pricePer1kUnitsBase: base,
+  openingFeeBase: base.optional(),
   naira: z.object({ perToken: z.string(), asOf: z.string() }).nullable(),
   /** How long a session stays open without a payment. Older gateways do not say. */
   idleCloseMs: z.number().int().positive().optional(),
@@ -37,7 +38,7 @@ const sessionSchema = z.object({
   id: z.string(),
   depositBase: base,
   chunkUnits: z.number().int().positive(),
-  priceList: z.object({ model: z.string(), pricePer1kUnitsBase: base }),
+  priceList: z.object({ model: z.string(), pricePer1kUnitsBase: base, openingFeeBase: base.optional() }),
 })
 const chunkSchema = z.union([
   z.object({ done: z.literal(true) }),
@@ -50,6 +51,8 @@ const chunkSchema = z.union([
   }),
 ])
 const closeSchema = z.object({ closedTx: z.string().nullable(), statement: statementSchema.nullable() })
+/** Matches a payment request made before anything was paid. */
+const nothingPaid = z.object({ methodDetails: z.object({ cumulativeAmount: z.literal('0') }) })
 const errorSchema = z.object({ code: z.string(), message: z.string() })
 
 /** What a gateway offers. */
@@ -63,6 +66,8 @@ export interface OpenSession {
   depositBase: bigint
   chunkUnits: number
   pricePer1kUnitsBase: bigint
+  /** Added once, to the first payment. Missing means none. */
+  openingFeeBase?: bigint | undefined
   model: string
 }
 
@@ -130,7 +135,7 @@ export async function openSession(
 /** Registers a funded channel. Calling it again returns the same session. */
 export async function registerChannel(
   url: string,
-  info: Pick<GatewayInfo, 'pricePer1kUnitsBase'>,
+  info: Pick<GatewayInfo, 'pricePer1kUnitsBase' | 'openingFeeBase'>,
   commitmentKey: Keypair,
   channelId: string,
   openedTx: string,
@@ -138,12 +143,12 @@ export async function registerChannel(
   const zeroSignatureHex = Buffer.from(commitmentKey.sign(commitmentBytes(channelId, 0n))).toString('hex')
   const body = { channelId, openedTx, zeroSignatureHex }
   const session = sessionSchema.parse(await post(`${url}/v1/sessions`, body))
-  const { pricePer1kUnitsBase, model } = session.priceList
-  if (pricePer1kUnitsBase > info.pricePer1kUnitsBase) {
+  const { pricePer1kUnitsBase, openingFeeBase, model } = session.priceList
+  if (pricePer1kUnitsBase > info.pricePer1kUnitsBase || (openingFeeBase ?? 0n) > (info.openingFeeBase ?? 0n)) {
     throw new GatewayError('price_changed', 'The gateway raised its price after you opened the channel.')
   }
   const { id, depositBase, chunkUnits } = session
-  return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, model }
+  return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model }
 }
 
 /** Drops the oldest messages until the rest fit the gateway's limits. Always keeps the last one. */
@@ -167,7 +172,7 @@ export interface Buyer {
 
 /**
  * Creates the paying side of a session. It never signs for more than the
- * agreed price of a full chunk. Keep `store` between runs, it holds the total signed so far.
+ * agreed price of a full chunk, plus the opening charge on the first payment. Keep `store` between runs, it holds the total signed so far.
  */
 export function createBuyer(
   url: string,
@@ -176,8 +181,8 @@ export function createBuyer(
   store: Store.Store = Store.memory(),
 ): Buyer {
   const path = `${url}/v1/sessions/${session.id}`
-  const mostPerChunk = chunkPrice(session.chunkUnits, session.pricePer1kUnitsBase)
   let asked = 0n
+  let isFirst = false
   let paid: bigint | null = null
   const mppx = Mppx.create({
     polyfill: false,
@@ -192,7 +197,10 @@ export function createBuyer(
     ],
     onChallenge: async (challenge, { createCredential }) => {
       const amount = base.parse(challenge.request['amount'])
-      if (amount > mostPerChunk) {
+      // The SDK signs from the lower of the gateway's total and its own. So when the gateway says
+      // zero, the signed total cannot pass one chunk and one opening charge, however often it asks.
+      isFirst = nothingPaid.safeParse(challenge.request).success
+      if (amount > paymentPrice(isFirst, session.chunkUnits, session)) {
         throw new GatewayError('overpriced', 'The gateway asked for more than the agreed price.')
       }
       asked = amount
@@ -210,7 +218,7 @@ export function createBuyer(
         const chunk = chunkSchema.parse(await readJson(response))
         if (chunk.done) return
         const { seq, units, text, paidBase } = chunk
-        const priceBase = chunkPrice(units, session.pricePer1kUnitsBase)
+        const priceBase = paymentPrice(isFirst, units, session)
         // After a restart the earlier total is unknown, so the first chunk only checks its own price.
         const totalIsWrong = paid !== null && paidBase !== paid + priceBase
         if (asked !== priceBase || text === '' || totalIsWrong) {

@@ -7,12 +7,12 @@
 - Why a piece is missing. If the connection drops after a payment, the bill lists a piece that never arrived. An honest gateway and a dishonest one look the same here.
 
 ## Who can lose what
-- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk.
+- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment.
 - **Buyer, if the gateway disappears:** nothing beyond what was signed, after a wait of about an hour. The web app has a button for this. The terminal client keeps its test keys only in memory, so it cannot recover a deposit after it exits. It closes the session when you press Ctrl+C or close the window. If it is killed outright or loses its connection, the gateway closes the session after an hour, but the change goes to a wallet whose key is gone.
 - **Buyer, if the opening transaction times out:** the app may not learn the channel's address, and that test deposit is stuck.
 - **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
 - **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
-- **Gateway, on a small abandoned session:** the closing fee, which can be more than the session earned. In two live runs on 24 Dec 2026 the fee was 22,697 stroops and each session had earned 3,200.
+- **Gateway, on a session with no payments:** the closing fee. It was 22,697 stroops in three live runs on 24 Dec 2026. Sessions with at least one payment cover it with a 25,000 stroop opening charge, unless network fees rise above that.
 - **Buyer, if registration never finished:** the gateway does not know about the channel, so it cannot close it. The buyer must take the deposit back.
 
 ## Security

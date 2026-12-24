@@ -77,6 +77,7 @@ Idle rule: if a chunk is not requested within a timeout (default 30 seconds), th
 - All amounts are `bigint` in the channel asset's base units. No floats anywhere in billing.
 - `price_per_1k_units` is stored in base units per 1,000 units.
 - Chunk price = ceil(units_in_chunk x price_per_1k_units / 1000). Round up per chunk. Document this in the README.
+- The first payment in a session also carries a flat opening charge, `OPENING_FEE_BASE`, default 25,000. It covers the network fee for closing the channel, which was 22,697 stroops on 24 Dec 2026. It is fixed when the session is registered. A session with no payments is not charged.
 - Cumulative amount in a voucher = sum of chunk prices so far. The server accepts a voucher only if it equals the expected cumulative amount exactly. It rejects lower, equal-but-replayed and higher values. The SDK alone accepts a voucher above the expected amount, so the gateway needs its own exact-match check.
 - Display conversion to naira is `display only`: a static rate with a date, formatted to two decimals, never used for billing.
 
@@ -102,6 +103,7 @@ type Session = {
 type PriceList = {
   model: string;
   pricePer1kUnitsBase: bigint;
+  openingFeeBase?: bigint; // missing on sessions from before 24 Dec 2026, means zero
   unitDefinition: string;     // e.g. "one streamed delta from the upstream model"
   ngnPerUsd?: { rate: string; asOf: string; note: "indicative" };
 };
@@ -138,7 +140,7 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 `sachet verify statement.json` does the following:
 
 1. Check the schema version and that sequence numbers are contiguous.
-2. Recompute each chunk price from its units and the price list. Compare.
+2. Recompute each chunk price from its units and the price list, with the opening charge on the first chunk only. Compare.
 3. Recompute cumulative totals. Compare with each voucher.
 4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
 5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
@@ -180,7 +182,7 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 - Testnet only. Never mainnet funds in this project.
 - No secrets in the repo. Keys come from environment variables or a local `.env` that is gitignored. Provide `.env.example`.
 - The commitment secret never leaves the client.
-- The client signs at most the agreed price of one full chunk at a time. It stops if a price does not match the pieces it received, or if a bill is for another session.
+- The client signs at most the agreed price of one full chunk at a time. It allows the opening charge on top only when the gateway says nothing has been paid yet. The SDK signs from the lower of the gateway's total and its own, so a gateway that lies about this gains nothing. It stops if a price does not match the pieces it received, or if a bill is for another session.
 - Prompts are sent to the configured upstream model. State clearly in the README who sees them. The default local model sends nothing outside the machine.
 - Rate limits and caps: maximum deposit, maximum units per request, maximum prompt length, maximum session spend, request timeouts.
 - Do not log prompt text by default.

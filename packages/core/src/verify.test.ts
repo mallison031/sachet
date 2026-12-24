@@ -1,7 +1,7 @@
 import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
 import { commitmentBytes } from './commitment.js'
-import { chunkPrice } from './pricing.js'
+import { paymentPrice } from './pricing.js'
 import { buildStatement, parseStatement, serializeStatement } from './statement.js'
 import type { CloseRecord, Statement } from './types.js'
 import { verifyStatement } from './verify.js'
@@ -18,10 +18,11 @@ const sign = (amount: bigint) =>
   Buffer.from(signer.sign(commitmentBytes(channelId, amount))).toString('hex')
 
 /** A valid statement: full chunks followed by one short chunk. */
-function makeStatement(fullChunks = 2): Statement {
+function makeStatement(fullChunks = 2, openingFeeBase?: bigint): Statement {
+  const priceList = { model: 'test', pricePer1kUnitsBase: PRICE_PER_1K, openingFeeBase, unitDefinition: 'one piece' }
   let total = 0n
   const chunks = [...Array<number>(fullChunks).fill(16), 5].map((units, index) => {
-    const priceBase = chunkPrice(units, PRICE_PER_1K)
+    const priceBase = paymentPrice(index === 0, units, priceList)
     total += priceBase
     return { seq: index + 1, units, textSha256: 'ab'.repeat(32), priceBase, cumulativeBase: total }
   })
@@ -34,7 +35,7 @@ function makeStatement(fullChunks = 2): Statement {
       commitmentPubkey: Buffer.from(signer.rawPublicKey()).toString('hex'),
       asset,
       depositBase: 1_000_000n,
-      priceList: { model: 'test', pricePer1kUnitsBase: PRICE_PER_1K, unitDefinition: 'one piece' },
+      priceList,
       chunkUnits: 16,
       openedTx: '11'.repeat(32),
       createdAt: at,
@@ -122,5 +123,37 @@ describe('parseStatement', () => {
     expect(() => parseStatement(JSON.stringify({ ...json, extra: 1 }))).toThrow()
     json.totals.paidBase = '1.5'
     expect(() => parseStatement(JSON.stringify(json))).toThrow()
+  })
+})
+
+describe('an opening charge', () => {
+  const good = makeStatement(2, 25_000n)
+
+  it('is accepted once, on the first payment', async () => {
+    const report = await verifyStatement(parseStatement(serializeStatement(good)), async () => closeFor(good))
+    expect(report.ok).toBe(true)
+    expect(good.totals.paidBase).toBe(25_000n + makeStatement().totals.paidBase)
+  })
+
+  it.each([undefined, 0n, 24_999n, 50_000n])('is caught when the price list says %s', async (openingFeeBase) => {
+    const bad = structuredClone(good)
+    bad.session.priceList.openingFeeBase = openingFeeBase
+    expect((await verifyStatement(bad, async () => closeFor(good))).ok).toBe(false)
+  })
+
+  it('is caught when it is taken again', async () => {
+    let total = 0n
+    const bad = structuredClone(good)
+    bad.chunks[1]!.priceBase += 25_000n
+    bad.chunks.forEach((chunk, index) => {
+      total += chunk.priceBase
+      chunk.cumulativeBase = total
+      Object.assign(bad.vouchers[index]!, { cumulativeBase: total, signatureHex: sign(total) })
+    })
+    Object.assign(bad.totals, { paidBase: total, refundedBase: 1_000_000n - total })
+    const report = await verifyStatement(bad, async () => closeFor(bad))
+    expect(report.checks.filter(({ problems }) => problems.length > 0)).toMatchObject([
+      { name: 'Chunk prices match the price list', problems: ['Chunk 2 costs 25025, expected 25'] },
+    ])
   })
 })

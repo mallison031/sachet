@@ -16,6 +16,8 @@ const count = z.number().int().positive()
 const priceListSchema = z.strictObject({
   model: z.string().min(1),
   pricePer1kUnitsBase: baseUnits,
+  /** Added once, to the first payment. Older statements have none. */
+  openingFeeBase: baseUnits.optional(),
   unitDefinition: z.string().min(1),
 })
 

@@ -20,6 +20,9 @@ export function renderStatementHtml(statement: Statement): string {
     ['Deposit', `${formatTokens(session.depositBase)} tokens`],
     ['Model', session.priceList.model],
     ['Price per 1,000 units', `${formatTokens(session.priceList.pricePer1kUnitsBase)} tokens`],
+    ...(session.priceList.openingFeeBase
+      ? [['Opening charge, in the first payment', `${formatTokens(session.priceList.openingFeeBase)} tokens`] as [string, string]]
+      : []),
     ['One unit', session.priceList.unitDefinition],
     ['Units', String(totals.units)],
     ['Token contract', session.asset],

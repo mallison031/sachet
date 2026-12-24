@@ -5,13 +5,14 @@ import { useEffect, useRef } from 'react'
 interface Props {
   chunks: PaidChunk[]
   depositBase: bigint
+  openingFeeBase: bigint
   naira: { perToken: string; asOf: string } | null
   selected: number | null
   onSelect: (seq: number | null) => void
 }
 
 /** The hanging strip: one sachet for each payment, with the running total on top. */
-export function Meter({ chunks, depositBase, naira, selected, onSelect }: Props) {
+export function Meter({ chunks, depositBase, openingFeeBase, naira, selected, onSelect }: Props) {
   const strip = useRef<HTMLOListElement>(null)
   const paid = chunks.at(-1)?.paidBase ?? 0n
   useEffect(() => {
@@ -40,11 +41,11 @@ export function Meter({ chunks, depositBase, naira, selected, onSelect }: Props)
               type="button"
               className="packet"
               aria-pressed={selected === seq}
-              aria-label={`Payment ${seq}, ${formatTokens(priceBase)} XLM for ${units} pieces. Show its text.`}
+              aria-label={`Payment ${seq}, ${formatTokens(priceBase)} XLM for ${units} pieces. ${seq === 1 && openingFeeBase > 0n ? `Includes the ${formatTokens(openingFeeBase)} XLM opening charge. ` : ''}Show its text.`}
               onClick={() => onSelect(selected === seq ? null : seq)}
             >
               <span>{formatTokens(priceBase)}</span>
-              <small>{units} {units === 1 ? 'piece' : 'pieces'}</small>
+              <small>{units} {units === 1 ? 'piece' : 'pieces'}{seq === 1 && openingFeeBase > 0n && ' + fee'}</small>
             </button>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { formatTokens } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { runChat } from './chat.js'
 import { createBuyer, openSession, readGatewayInfo } from './client.js'
@@ -37,6 +38,9 @@ async function chat(): Promise<void> {
   // The terminal window may be gone while the session is still closing.
   process.stdout.on('error', () => undefined)
   console.log('Opening a session with 1 test XLM. This takes a few seconds.')
+  if (info.openingFeeBase) {
+    console.log(`Your first payment includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar.`)
+  }
   const commitmentKey = Keypair.random()
   const funder = await createFundedAccount()
   const session = await openSession(url, info, { funder, commitmentKey }, DEPOSIT)

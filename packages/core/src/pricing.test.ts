@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkVoucherAmount, chunkPrice, splitDeposit } from './pricing.js'
+import { checkVoucherAmount, chunkPrice, paymentPrice, splitDeposit } from './pricing.js'
 
 describe('chunkPrice', () => {
   it.each([
@@ -28,6 +28,27 @@ describe('chunkPrice', () => {
     let total = 0n
     for (let index = 0; index < 200; index++) total += chunkPrice(16, 1501n)
     expect(total).toBe(200n * 25n)
+  })
+})
+
+describe('paymentPrice', () => {
+  const prices = { pricePer1kUnitsBase: 1501n, openingFeeBase: 25_000n }
+
+  it('adds the opening charge to the first payment only', () => {
+    expect(paymentPrice(true, 16, prices)).toBe(25_025n)
+    expect(paymentPrice(false, 16, prices)).toBe(25n)
+  })
+
+  it('treats a missing or zero charge as none', () => {
+    expect(paymentPrice(true, 16, { pricePer1kUnitsBase: 1501n })).toBe(25n)
+    expect(paymentPrice(true, 16, { ...prices, openingFeeBase: 0n })).toBe(25n)
+    expect(() => paymentPrice(true, 16, { ...prices, openingFeeBase: -1n })).toThrow(RangeError)
+  })
+
+  it('does not drift over 200 payments', () => {
+    let total = 0n
+    for (let index = 0; index < 200; index++) total += paymentPrice(index === 0, 16, prices)
+    expect(total).toBe(25_000n + 200n * 25n)
   })
 })
 

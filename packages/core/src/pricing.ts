@@ -17,6 +17,19 @@ export function chunkPrice(units: number, pricePer1kUnitsBase: bigint): bigint {
   return (BigInt(units) * pricePer1kUnitsBase + UNITS_PER_PRICE - 1n) / UNITS_PER_PRICE
 }
 
+/** What a session costs. A missing opening charge means none. */
+export interface Prices {
+  pricePer1kUnitsBase: bigint
+  openingFeeBase?: bigint | undefined
+}
+
+/** Price of one payment. The first one in a session also carries the opening charge. */
+export function paymentPrice(isFirst: boolean, units: number, prices: Prices): bigint {
+  const openingFeeBase = prices.openingFeeBase ?? 0n
+  if (openingFeeBase < 0n) throw new RangeError('opening charge must not be negative')
+  return chunkPrice(units, prices.pricePer1kUnitsBase) + (isFirst ? openingFeeBase : 0n)
+}
+
 /** Accepts a voucher only when it equals the previous total plus the chunk price. */
 export function checkVoucherAmount(
   amountBase: bigint,

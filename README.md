@@ -92,6 +92,7 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
+- The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
 - The bill proves prices, payments and signatures. It **cannot** prove which model answered or that pieces were counted honestly.
 - A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.

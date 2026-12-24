@@ -45,6 +45,12 @@ Stand-in model, 10,000,000 stroops deposited in each, 3,200 paid and 9,996,800 r
 
 After the idle close, the buyer asked again, was told the session had closed, and still got the bill. The answer had only two pieces and the second was already under way when Ctrl+C was pressed, so this run shows the close but not an answer being cut short. A test covers that.
 
+## A session with the opening charge, 24 Dec 2026
+
+Terminal chat with the stand-in model, 10,000,000 stroops deposited, on channel `CBNYUKERFIVMBZ7JB5C7HZQ35JZ6PBJNOFGFW2U2PN2FPR3GX34TN5L5`. The two payments were 26,600 (1,600 plus the 25,000 charge) and 1,600. It closed in `d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6`, and the statement passed the verifier.
+
+The gateway earned 28,200 stroops and paid a 22,697 closing fee, so it kept 5,503. The two sessions earlier that day, before the charge existed, each earned 3,200 and lost money on the same fee.
+
 ## Verified statement, 23 Dec 2026
 
 Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.

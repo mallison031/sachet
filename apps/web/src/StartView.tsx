@@ -71,7 +71,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened }: Props)
       <div className="small-print">
         {info && (
           <p>
-            {formatTokens(info.pricePer1kUnitsBase)} XLM buys 1,000 pieces, roughly 1,000 short words. Answers come from {info.model}.
+            {formatTokens(info.pricePer1kUnitsBase)} XLM buys 1,000 pieces, roughly 1,000 short words. {info.openingFeeBase ? `Your first payment also includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar. ` : ''}Answers come from {info.model}.
           </p>
         )}
         <p>This runs on Stellar’s test network with free test money. The keys are made in this browser and stay here.</p>

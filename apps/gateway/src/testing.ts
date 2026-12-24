@@ -106,7 +106,7 @@ export interface GatewayOptions {
   path?: string
 }
 
-/** Starts a real HTTP gateway. Prices are 1 base unit per piece, 4 pieces per chunk. */
+/** Starts a real HTTP gateway. Prices are 1 base unit per piece, 4 pieces per chunk, no opening charge. */
 export async function startGateway(options: GatewayOptions = {}) {
   const config = loadConfig({
     GATEWAY_SIGNER_SECRET: signer.secret(),
@@ -114,6 +114,7 @@ export async function startGateway(options: GatewayOptions = {}) {
     UPSTREAM_MODEL: 'fake',
     CHUNK_UNITS: '4',
     PRICE_PER_1K_UNITS_BASE: '1000',
+    OPENING_FEE_BASE: '0',
     ...options.env,
   })
   const store = new GatewayStore(options.path ?? ':memory:')

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import {
   buildStatement,
   checkVoucherAmount,
-  chunkPrice,
+  paymentPrice,
   isVoucherSignatureValid,
   type Chunk,
   type Statement,
@@ -95,6 +95,7 @@ export class SessionService {
       priceList: {
         model: config.UPSTREAM_MODEL,
         pricePer1kUnitsBase: config.PRICE_PER_1K_UNITS_BASE,
+        openingFeeBase: config.OPENING_FEE_BASE,
         unitDefinition: 'one streamed piece of text from the model',
       },
       chunkUnits: config.CHUNK_UNITS,
@@ -314,7 +315,7 @@ export class SessionService {
     await this.#recordPayment(session)
     const text = pieces.join('')
     const previous = store.latestVoucher(session.id)
-    const priceBase = chunkPrice(pieces.length, session.priceList.pricePer1kUnitsBase)
+    const priceBase = paymentPrice(!previous, pieces.length, session.priceList)
     const cumulativeBase = (previous?.cumulativeBase ?? 0n) + priceBase
     if (cumulativeBase > session.depositBase || cumulativeBase > config.MAX_SESSION_SPEND_BASE) {
       this.#stopAnswer(live)

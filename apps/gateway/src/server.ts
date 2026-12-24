@@ -53,6 +53,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       idleCloseMs: config.IDLE_CLOSE_MS,
       model: config.UPSTREAM_MODEL,
       pricePer1kUnitsBase: `${config.PRICE_PER_1K_UNITS_BASE}`,
+      openingFeeBase: `${config.OPENING_FEE_BASE}`,
       // Display only. Never used for billing.
       naira:
         config.NGN_PER_TOKEN && config.NGN_RATE_DATE
@@ -71,6 +72,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       priceList: {
         ...session.priceList,
         pricePer1kUnitsBase: `${session.priceList.pricePer1kUnitsBase}`,
+        openingFeeBase: `${session.priceList.openingFeeBase ?? 0n}`,
       },
     })
   })

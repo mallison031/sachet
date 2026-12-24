@@ -228,6 +228,40 @@ describe('failures', () => {
   })
 })
 
+describe('the opening charge', () => {
+  const env = { OPENING_FEE_BASE: '25' }
+
+  it('is in the first payment and never again', async () => {
+    const gateway = await start({ env })
+    const id = await gateway.register()
+    await gateway.say(id)
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 1, units: 4, paidBase: '29' })
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 2, units: 2, paidBase: '31' })
+    await gateway.say(id)
+    expect(await read(await gateway.buy(id))).toMatchObject({ seq: 3, paidBase: '35' })
+    const closed = await gateway.post(`/sessions/${id}/close`)
+    const { statement } = (await closed.json()) as { statement: unknown }
+    const report = await verifyStatement(parseStatement(JSON.stringify(statement)), async () => gateway.chain.closeRecord())
+    expect(report.ok).toBe(true)
+  })
+
+  it('is not taken when nothing was bought', async () => {
+    const gateway = await start({ env })
+    await gateway.post(`/sessions/${await gateway.register()}/close`)
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 0n }])
+  })
+
+  it('does not apply to sessions opened before it existed', async () => {
+    const other = await start()
+    const { session } = other.store.getSession(await other.register())!
+    delete session.priceList.openingFeeBase
+    const gateway = await start({ env })
+    gateway.store.addSession(session, t.registration.zeroSignatureHex)
+    await gateway.say(session.id)
+    expect(await read(await gateway.buy(session.id))).toMatchObject({ seq: 1, paidBase: '4' })
+  })
+})
+
 describe('abandoned sessions', () => {
   const HOUR = 3_600_000
   beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }))
@@ -321,6 +355,21 @@ describe('restarts', () => {
     expect(await read(response)).toMatchObject({ seq: 2, paidBase: '8' })
     await second.post(`/sessions/${id}/close`)
     expect(first.chain.closes).toMatchObject([{ amountBase: 8n }])
+  })
+
+  it('does not take the opening charge again after a restart', async () => {
+    const path = join(folder, 'gateway.db')
+    const env = { OPENING_FEE_BASE: '25' }
+    const first = await start({ path, env })
+    const id = await first.register()
+    await first.say(id)
+    await first.buy(id)
+    await running.splice(0)[0]?.stop()
+
+    const second = await start({ path, env, chain: first.chain })
+    await second.say(id)
+    const response = await first.payer.fetch(`${second.url}/sessions/${id}/chunk`, { method: 'POST' })
+    expect(await read(response)).toMatchObject({ seq: 2, paidBase: '33' })
   })
 
   it('still closes an abandoned session after a restart', async () => {
