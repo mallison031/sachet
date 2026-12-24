@@ -51,7 +51,7 @@ Do not build: a provider marketplace, routing, reputation, bonding, on-chain dis
 ## Testing standards
 - Unit tests for pricing edge cases (zero, one unit, exact multiples, rounding up), voucher acceptance (exact, lower, replay, higher) and statement tamper detection.
 - Mock the upstream model and channel in integration tests.
-- Live testnet tests are marked and skipped in CI. Run them only when the human asks.
+- Live testnet checks are scripts behind a `--live` flag (`pnpm e2e`, `pnpm recovery-check`, `pnpm spike`). CI does not run them. Run them only when the human asks.
 
 ## Network and money safety
 - Testnet only. Never mainnet.

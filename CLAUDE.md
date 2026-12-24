@@ -28,7 +28,7 @@ pnpm verify <file>    verify a statement
 ```
 
 ## How to work
-- Use plan mode for changes that touch more than one package or alter the payment loop. Keep plans short.
+- Use plan mode for changes that alter the payment loop, because mistakes there move funds. For other changes that touch more than one package, state a short plan and carry on.
 - Prefer small diffs. Do not reformat files you are not changing.
 - Run `pnpm check` before saying a task is done, and report the result honestly.
 - If a test fails and you cannot fix it quickly, say so. Never weaken or delete a test to pass.
@@ -37,7 +37,7 @@ pnpm verify <file>    verify a statement
 - For any SDK or contract fact, read the SDK source or the official docs. Do not rely on memory.
 
 ## Verification habit
-After any pricing change, run the pricing tests and the load check. After any statement change, verify a good statement and a tampered one and report both results.
+After any pricing change, run the pricing tests, which include the 200-chunk drift check. After any statement change, verify a good statement and a tampered one and report both results.
 
 ## Style reminders
 - No em dashes in any written output.
