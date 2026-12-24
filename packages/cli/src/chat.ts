@@ -11,6 +11,8 @@ export interface ChatIo {
   /** Writes text without a line break. */
   write: (text: string) => void
   statementPath: string
+  /** Ends the chat early. The piece being paid for still arrives, then the session closes. */
+  signal?: AbortSignal
 }
 
 /** Runs a paid conversation, then closes the session and saves its statement. */
@@ -24,7 +26,7 @@ export async function runChat(
   const money = (amount: bigint) =>
     `${formatTokens(amount)} XLM${info.naira ? `, about ${formatNaira(amount, info.naira.perToken)}` : ''}`
 
-  for (;;) {
+  while (!io.signal?.aborted) {
     const content = (await io.question())?.trim()
     if (content === undefined || content === '/close') break
     if (content === '') continue
@@ -37,6 +39,7 @@ export async function runChat(
         io.write(chunk.text)
         answer += chunk.text
         paid = chunk.paidBase
+        if (io.signal?.aborted) break
       }
       if (paid > 0n) io.write(`\n[paid so far: ${money(paid)}]\n`)
     } catch (error) {

@@ -51,7 +51,7 @@ pnpm chat
 pnpm verify sachet-statement.json
 ```
 
-`pnpm chat` also accepts piped questions, so scripts and agents can use it. To check a real bill without running anything else, use `pnpm verify docs/sample-statement.json`.
+Type `/close` or press Ctrl+C to finish. Both close the session and return your change. `pnpm chat` also accepts piped questions, so scripts and agents can use it. To check a real bill without running anything else, use `pnpm verify docs/sample-statement.json`.
 
 ## How it works
 

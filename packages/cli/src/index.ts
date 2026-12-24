@@ -1,8 +1,8 @@
-import { createInterface } from 'node:readline'
 import { Keypair } from '@stellar/stellar-sdk'
 import { runChat } from './chat.js'
 import { createBuyer, openSession, readGatewayInfo } from './client.js'
 import { readCloseFromHorizon } from './horizon.js'
+import { openPrompt, stopGently } from './terminal.js'
 import { assertTestnet, createFundedAccount } from './testnet.js'
 import { EXIT, runVerify } from './verify.js'
 
@@ -29,26 +29,25 @@ async function chat(): Promise<void> {
   const url = process.env['GATEWAY_URL'] ?? 'http://localhost:8787'
   const info = await readGatewayInfo(url)
   await assertTestnet()
+  const stopping = new AbortController()
+  const interrupt = stopGently(() => {
+    console.log('\nClosing first, so you get your change. Press Ctrl+C again to quit without it.')
+    stopping.abort()
+  })
+  // The terminal window may be gone while the session is still closing.
+  process.stdout.on('error', () => undefined)
   console.log('Opening a session with 1 test XLM. This takes a few seconds.')
   const commitmentKey = Keypair.random()
   const funder = await createFundedAccount()
   const session = await openSession(url, info, { funder, commitmentKey }, DEPOSIT)
   console.log(`Channel ${session.channelId}\nAsk a question. Type /close to finish.`)
 
-  const input = createInterface({ input: process.stdin, output: process.stdout, prompt: '> ' })
-  let ended = false
-  input.on('close', () => (ended = true))
-  input.on('SIGINT', () => input.close())
-  const lines = input[Symbol.asyncIterator]()
+  const prompt = openPrompt(stopping.signal, interrupt)
   await runChat(createBuyer(url, session, commitmentKey), info, {
-    question: async () => {
-      // Piped input can end while answers are still arriving.
-      if (!ended) input.prompt()
-      const { value, done } = (await lines.next()) as IteratorResult<string, undefined>
-      return done ? null : value
-    },
+    question: prompt.question,
     write: (text) => void process.stdout.write(text),
     statementPath: STATEMENT_PATH,
+    signal: stopping.signal,
   })
-  input.close()
+  prompt.close()
 }

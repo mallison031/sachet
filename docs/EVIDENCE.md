@@ -34,6 +34,17 @@ All three statements passed the verifier.
 
 Outage test in the web app: the gateway was stopped after a paid answer, and the buyer started recovery from the page. When the gateway came back, it closed the session in `614fb47443777a7f8393d2209ca0f9d63a10eb28c6a665c054c612f23e2d23f6`, and the browser verified the bill.
 
+## Sessions that close themselves, 24 Dec 2026
+
+Stand-in model, 10,000,000 stroops deposited in each, 3,200 paid and 9,996,800 returned. Both statements passed the verifier.
+
+| Session | Channel | Close |
+|---|---|---|
+| Left idle. The gateway closed it, with the limit set to 20 seconds for the test | `CB6H6OGAMCBTJRM4XXR7BI6RJLGNYRCSJ36Z64IYSDSMIHWRSKCZS23N` | `dd8968e1335f2f0ab0fd77bfaed34bc9adfa08c842a9e808d09f3b0be20640f3` |
+| Terminal chat, Ctrl+C pressed during the answer | `CCFCOZSLNYN75KXXFDHLJL4D57K6MMWBCJDG66ND23ARWQI73FQC46X3` | `712b490c5a2adf3adf011fa2b7b43229f5ef5d30f6372af8447b1360ddf73eeb` |
+
+After the idle close, the buyer asked again, was told the session had closed, and still got the bill. The answer had only two pieces and the second was already under way when Ctrl+C was pressed, so this run shows the close but not an answer being cut short. A test covers that.
+
 ## Verified statement, 23 Dec 2026
 
 Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.

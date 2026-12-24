@@ -78,6 +78,28 @@ it('chats in the terminal, retries a failed close and saves the statement', asyn
   expect((await verifyStatement(statement, async () => gateway.chain.closeRecord())).ok).toBe(true)
 })
 
+it('stops paying in the middle of an answer and still closes', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'sachet-chat-'))
+  const stopping = new AbortController()
+  let output = ''
+  await runChat(
+    createBuyer(gateway.root, await register(1000n), t.buyer),
+    { maxPromptChars: 8000, naira: null },
+    {
+      question: async () => 'hi',
+      write: (text) => {
+        output += text
+        if (text === 'abcd') stopping.abort()
+      },
+      statementPath: join(folder, 'statement.json'),
+      signal: stopping.signal,
+    },
+  )
+  await rm(folder, { recursive: true })
+  expect(output).not.toContain('ef\n')
+  expect(gateway.chain.closes).toMatchObject([{ amountBase: 4n }])
+})
+
 describe('a dishonest gateway', () => {
   /** Changes the gateway's successful answers on their way to the buyer. */
   const tamper = (path: string, change: (body: Record<string, unknown>) => void) => {

@@ -67,6 +67,7 @@ sachet/
 │           ├── client.ts        Buyer's side of a session, shared with the web app
 │           ├── testnet.ts       Testnet accounts, channels and recovery
 │           ├── horizon.ts       Reads closing transactions from testnet Horizon
+│           ├── terminal.ts      Prompt, and closing the session before quitting
 │           └── verify.ts        verify command
 ├── contracts/
 │   ├── channel.wasm             Built from the contract below
