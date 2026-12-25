@@ -43,10 +43,10 @@
 - The gateway does not store or log prompts or answers. The model server may.
 
 ## Using your own AI app
-- It has been run live once, with requests from `curl`. No particular app has been tested.
+- It has been run live twice, with requests from `curl`. No particular app has been tested.
 - `pnpm proxy` takes text chat only. It refuses tools and images, and ignores settings such as temperature.
 - A `max_tokens` limit from the app stops at the end of the chunk that reaches it, so up to 15 extra pieces may arrive and be paid for.
-- After an idle hour it opens another session by itself. If the gateway changed its offer, or an opening fails, it stops and asks for a restart. This is covered by tests, and has not been run live.
+- After an idle hour it opens another session by itself. If the gateway changed its offer, or an opening fails, it stops and asks for a restart. Reopening has been run live once, with the idle limit shortened to 20 seconds. The two stops are covered by tests only.
 - Some apps send extra requests, such as one to name the chat. Those are paid for too.
 - Its keys are in memory only, as in the terminal chat. If it is killed outright, the change goes to a wallet whose key is gone.
 

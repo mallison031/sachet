@@ -78,6 +78,21 @@ Channel `CCJQK3F7SRAJ4MEPGQ6J6KWX53YJDAAPZBYBOXLZ7ATCQFU5RPTFCF55`:
 
 The answers were 19 and 32 pieces, so 5,100 stroops plus the 25,000 opening charge. The second stopped at the limit the request set. The closing fee was 22,697 stroops and opening cost 149,115. The bill passed `pnpm verify`, and a copy with a changed total failed.
 
+## The proxy carries on after an idle close, 25 Dec 2026
+
+The gateway ran with its idle limit set to 20 seconds for the test. We sent one request with `curl`, waited until the gateway closed the idle session, then sent another. Answers came from Qwen 2.5 0.5B. The second session deposited exactly what the first returned.
+
+| | First session | Second session |
+|---|---|---|
+| Channel | `CAFPG4LC4FAPQITVK6HBD4DEJIPCV3LZLF7DCJLTPFI44RTCRV2PSSK3` | `CBU5Q4V6ASTESC762DO62KWYSKRBAVKVXLMSWCSOCPHGHFRT5P4EDWVK` |
+| Open | `8cbef53e3e4ecf1ec7aeca09807b1148201fdb5e1f3b5d35bdb606bdfcb0ad73` | `837d66861f95e7295347691dd6fd3fdeef2dbb9f447c43da2d44b20901299cc4` |
+| Close | `8f17ce2cc75692e2a988adf8d7e0cb38ad547bec0e2f320e16b299f26587e26c` | `6c220e761000b9e21c26671ace63d3a9a995f58ca06f1176778d8f4b371e3034` |
+| Deposit in stroops | 10,000,000 | 9,972,400 |
+| Paid | 27,600 for 26 pieces and the opening charge | 27,500 for 25 pieces and the opening charge |
+| Returned | 9,972,400 | 9,944,900 |
+
+Both bills passed `pnpm verify`. A copy of the second with a changed total failed.
+
 ## A deposit from a connected wallet, 25 Dec 2026
 
 The project's owner paid from their own Albedo wallet in the web app, with answers from the stand-in model. This is not user testing.
