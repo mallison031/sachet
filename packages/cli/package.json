@@ -16,6 +16,7 @@
     "./client": "./src/client.ts",
     "./horizon": "./src/horizon.ts",
     "./proxy": "./src/proxy.ts",
+    "./renew": "./src/renew.ts",
     "./testnet": "./src/testnet.ts"
   }
 }

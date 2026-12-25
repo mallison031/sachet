@@ -21,9 +21,9 @@
 - The channel contract has not been audited.
 - Browser keys are in local storage. This is only acceptable for test money.
 - The session ID is the only credential for a session. Anyone who has it can read the statement or close the session, but cannot spend the deposit.
-- The gateway listens on this computer only. `pnpm start --public` prepares it for a tunnel, which adds HTTPS. New sessions and questions are limited to 60 a minute for each visitor, and open sessions to 200. We have not run it through a tunnel yet.
+- The gateway listens on this computer only. `pnpm start --public` prepares it for a tunnel, which adds HTTPS. New sessions and questions are limited to 60 a minute for each visitor, and open sessions to 200. A deposit must cover the first full payment, which is 0.00266 XLM at the current price. That stops empty sessions, but someone could still fill all 200 places cheaply. We have not run it through a tunnel yet.
 - `TRUSTED_PROXIES` must match what is in front of the gateway. If it is too high, a visitor can pretend to be many people and dodge the rate limit.
-- `pnpm proxy` listens on this computer only and needs a key it makes at each start. Any program that has the key can spend the deposit, and no more than that.
+- `pnpm proxy` listens on this computer only and needs a key it makes at each start. Any program that has the key can spend the deposit, and no more than that. This covers all the sessions it opens after idle hours, but not Stellar's network fees.
 
 ## Wallets
 - The web app connects to Varial (was Freighter) and Albedo. Both are covered by tests with pretend wallets. Albedo has also paid for one full live session. Varial has not been used for real yet.
@@ -46,6 +46,7 @@
 - It has been run live once, with requests from `curl`. No particular app has been tested.
 - `pnpm proxy` takes text chat only. It refuses tools and images, and ignores settings such as temperature.
 - A `max_tokens` limit from the app stops at the end of the chunk that reaches it, so up to 15 extra pieces may arrive and be paid for.
+- After an idle hour it opens another session by itself. If the gateway changed its offer, or an opening fails, it stops and asks for a restart. This is covered by tests, and has not been run live.
 - Some apps send extra requests, such as one to name the chat. Those are paid for too.
 - Its keys are in memory only, as in the terminal chat. If it is killed outright, the change goes to a wallet whose key is gone.
 

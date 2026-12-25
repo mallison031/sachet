@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net'
-import { createBuyer, registerChannel, type PaidChunk } from '@sachet/cli/client'
+import { createBuyer, registerChannel, type Buyer, type PaidChunk } from '@sachet/cli/client'
 import { createProxy } from '@sachet/cli/proxy'
 import { checkReceived, verifyStatement } from '@sachet/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -23,7 +23,15 @@ async function setup(options: t.GatewayOptions = {}) {
   const session = await registerChannel(gateway.root, t.TERMS, t.buyer, t.channelId, t.registration.openedTx)
   const buyer = createBuyer(gateway.root, session, t.buyer)
   const paid: PaidChunk[] = []
-  const proxy = createProxy({ buyer, info: { model: 'fake', maxPromptChars: 100 }, apiKey: KEY, onPaid: (chunk) => paid.push(chunk) })
+  const recording: Pick<Buyer, 'ask'> = {
+    async *ask(messages) {
+      for await (const chunk of buyer.ask(messages)) {
+        paid.push(chunk)
+        yield chunk
+      }
+    },
+  }
+  const proxy = createProxy({ buyer: recording, info: { model: 'fake', maxPromptChars: 100 }, apiKey: KEY })
   await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve))
   stop = () => {
     proxy.closeAllConnections()
@@ -86,12 +94,13 @@ it('answers requests one after the other, so none is cut off', async () => {
 
 it('says so when the deposit runs out, then still answers the next request', async () => {
   const chain = new t.FakeChain('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC')
-  chain.info.depositedBase = 3n
+  chain.info.depositedBase = 5n
   const { ask, paid } = await setup({ chain })
   for (const attempt of [1, 2]) {
     const response = await ask({ messages: HELLO })
     expect([attempt, response.status]).toEqual([attempt, 402])
     expect(await response.json()).toMatchObject({ error: { code: 'spend_limit' } })
   }
-  expect(paid).toEqual([])
+  // The deposit covers the first piece and not the second.
+  expect(paid).toHaveLength(1)
 })

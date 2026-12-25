@@ -99,6 +99,11 @@ a { color: var(--print); font-weight: 600; }
 .deposits strong { font-size: 1.25rem; font-stretch: 78%; }
 .deposits input:checked + span { background: var(--white); color: var(--print); box-shadow: none; }
 .deposits input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.payers { margin-bottom: 0.6rem; }
+.payers strong { font-size: 1.0625rem; }
+.payers small { line-height: 1.3; }
+.connected { font-weight: 600; }
+.approval { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-weight: 600; }
 .pack .notice { background: none; color: var(--white); padding: 0; min-height: 1.55em; font-weight: 600; }
 .small-print { display: grid; gap: 0.9rem; font-size: 0.9375rem; padding-bottom: 1rem; }
 
@@ -161,7 +166,7 @@ textarea {
 .meter dl { display: grid; gap: 1rem; padding: 1.25rem 1.5rem; }
 .meter dt { font-weight: 600; }
 .meter dd { font-size: 1.5rem; line-height: 1.15; font-stretch: 78%; font-weight: 750; font-variant-numeric: tabular-nums; }
-.meter dd.naira { font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; line-height: 1.5; }
+.meter dd small { display: block; font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; line-height: 1.5; }
 .meter ol { overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 1.5rem 1.5rem; }
 .meter li { width: 100%; }
 .meter li + li { margin-top: -1px; }
@@ -203,6 +208,7 @@ textarea {
 .checks li::before { content: '✓'; position: absolute; left: 0; font-weight: 800; color: var(--print); }
 .checks li[data-ok='false'] { color: var(--stop); font-weight: 600; }
 .checks li[data-ok='false']::before { content: '✕'; color: var(--stop); }
+.checks li[data-note]::before { content: '?'; }
 .checks small { display: block; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 

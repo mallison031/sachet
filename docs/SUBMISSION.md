@@ -41,6 +41,6 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 
 **Live page, nothing to install (see a real bill pass and a forged one fail):** https://mallison031.github.io/sachet/
 
-**Demo video (downloads, 6 MB, 48 seconds, app screens use sample data, made before wallets could be connected):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
+**Demo video (downloads, 6 MB, 48 seconds, app screens use sample data):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
 
 **Repository:** https://github.com/mallison031/sachet

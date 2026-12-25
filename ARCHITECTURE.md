@@ -166,7 +166,7 @@ What the statement cannot prove: that the unit counts are honest, the prices whe
 | `GET /healthz` | Liveness. |
 | `GET /` | The built web app, only when `WEB_DIR` is set. |
 
-The OpenAI-compatible route is not on the gateway. `pnpm proxy` offers it on the buyer's own computer, because the buyer's key signs the payments and must not leave it.
+The OpenAI-compatible route is not on the gateway. `pnpm proxy` offers it on the buyer's own computer, because the buyer's key signs the payments and must not leave it. When the gateway closes an idle session, the proxy opens the next one with only the unspent money, so one deposit caps all of them.
 
 The session id is the only credential on these routes, so clients must keep it private.
 

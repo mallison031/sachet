@@ -36,6 +36,11 @@ export function paymentPrice(isFirst: boolean, units: number, prices: Prices): b
   return chunkPrice(units, prices.pricePer1kUnitsBase) + (isFirst ? openingFeeBase : 0n)
 }
 
+/** Smallest useful deposit: it covers one full chunk and the opening charge. */
+export function minimumDeposit(chunkUnits: number, prices: Prices): bigint {
+  return paymentPrice(true, chunkUnits, prices)
+}
+
 /** Accepts a voucher only when it equals the previous total plus the chunk price. */
 export function checkVoucherAmount(
   amountBase: bigint,

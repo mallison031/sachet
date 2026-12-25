@@ -4,6 +4,7 @@ import {
   checkVoucherAmount,
   paymentPrice,
   isTermsSignatureValid,
+  minimumDeposit,
   isVoucherSignatureValid,
   UNIT_DEFINITION,
   type Chunk,
@@ -297,6 +298,11 @@ export class SessionService {
     if (info.asset !== config.CHANNEL_ASSET) throw refuse('wrong_asset', `The token must be ${config.CHANNEL_ASSET}.`)
     if (info.closeStarted || info.withdrawnBase > 0n) throw refuse('channel_used', 'Open a new channel.')
     if (info.depositedBase <= 0n) throw refuse('no_deposit', 'The channel is empty.')
+    const minimumBase = minimumDeposit(config.CHUNK_UNITS, {
+      pricePer1kUnitsBase: config.PRICE_PER_1K_UNITS_BASE,
+      openingFeeBase: config.OPENING_FEE_BASE,
+    })
+    if (info.depositedBase < minimumBase) throw refuse('deposit_too_small', `The smallest deposit is ${minimumBase}.`)
     if (info.depositedBase > config.MAX_DEPOSIT_BASE) {
       throw refuse('deposit_too_large', `The largest deposit is ${config.MAX_DEPOSIT_BASE}.`)
     }

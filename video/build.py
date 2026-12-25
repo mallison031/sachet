@@ -60,27 +60,33 @@ mask:var(--t) 50% 0/43px 21.5px repeat-x,linear-gradient(#000 0 0) 0 50%/100% ca
       tl.to("#hook-flood",{clipPath:"inset(0px 0px 0px 0px)",duration:.45,ease:"power3.inOut"},5.55);''')
 
 # 2. The real first screen.
-start = '''<main class="start"><div class="pack"><h1>Sachet</h1><p class="pitch">AI by the piece. Put down a small deposit, pay for each piece of the answer as it arrives, and take back what you don’t use.</p><fieldset><legend>Your deposit</legend><div class="deposits"><label><input type="radio" checked><span><strong>1 XLM</strong><small>about ₦159.50</small></span></label><label><input type="radio"><span><strong>2 XLM</strong><small>about ₦319.00</small></span></label><label><input type="radio"><span><strong>5 XLM</strong><small>about ₦797.50</small></span></label></div></fieldset><button type="button" id="open-btn">Open a sachet</button><p class="notice"></p></div><div class="small-print"><p>0.01 XLM buys 1,000 pieces, roughly 1,000 short words. Your first payment also includes 0.0025 XLM for closing the session on Stellar. Answers come from stand-in.</p><p>This runs on Stellar’s test network with free test money. The keys are made in this browser and stay here.</p><p>Naira amounts are a guide only, using the rate on 2026-12-23.</p></div></main>'''
+def choice(name, options):
+    return ''.join(f'<label><input type="radio" name="{name}"{" checked" if i == 0 else ""}><span><strong>{a}</strong><small>{b}</small></span></label>' for i, (a, b) in enumerate(options))
+amounts = choice('deposit', [('about ₦159.49', '1 XLM'), ('about ₦318.98', '2 XLM'), ('about ₦797.45', '5 XLM')])
+payers = choice('payer', [('Free test wallet', 'Made for you in this browser'), ('Varial', 'Browser extension, was Freighter'), ('Albedo', 'Opens a window, nothing to install')])
+start = f'''<main class="start"><div class="pack"><h1>Sachet</h1><p class="pitch">AI for the days you need it, with no monthly plan. Put down a small deposit, pay for each piece of the answer as it arrives, and take back what you don’t use.</p><fieldset><legend>Your deposit</legend><div class="deposits">{amounts}</div></fieldset><fieldset><legend>Pay from</legend><div class="deposits payers">{payers}</div></fieldset><button type="button" id="open-btn">Open a sachet</button><p class="notice"></p></div><div class="small-print"><div><button type="button" class="quiet">Check a bill</button></div><p>1,000 pieces, roughly 1,000 short words, cost about ₦1.59 (0.01 XLM). Your first payment also includes about ₦0.40 (0.0025 XLM) for closing the session on Stellar. Answers come from stand-in.</p><p>This runs on Stellar’s test network with free test money. The keys are made in this browser and stay here.</p><p>Naira amounts are a guide only, using the rate on 2026-12-23.</p></div></main>'''
 scene('open', '.open-ui{width:1600px;zoom:1.2}.open-ui .start{min-height:750px;padding:0}', f'''
-<div class="band"><div class="say" id="open-say">Put down a small deposit</div><div class="sample">Sample data, waits shortened</div></div>
+<div class="band"><div class="say" id="open-say">Put down a small deposit</div><div class="say" id="open-say-1">Your own wallet, or a free test one</div><div class="sample">Sample data, waits shortened</div></div>
 <div class="view"><div class="cam" id="open-cam"><div class="open-ui">{start}</div></div></div>{CURSOR % "open-cur"}''', '''
       tl.fromTo("#open-say",{opacity:0},{opacity:1,duration:.2},0);
+      tl.to("#open-say",{opacity:0,duration:.15},2.2);
+      tl.fromTo("#open-say-1",{opacity:0},{opacity:1,duration:.15},2.4);
       tl.fromTo("#open-cam",{y:900},{y:0,duration:.6,ease:"expo.out"},0);
-      tl.fromTo("#open-cam",{scale:1},{scale:1.5,x:-80,transformOrigin:"730px 792px",duration:.8,ease:"power2.inOut",immediateRender:false},1.7);
+      tl.fromTo("#open-cam",{scale:1},{scale:1.5,x:-80,y:-190,transformOrigin:"730px 792px",duration:.8,ease:"power2.inOut",immediateRender:false},1.7);
       tl.fromTo("#open-cur",{x:1960,y:1000},{x:OPENX,y:OPENY,duration:.9,ease:"power3.inOut"},2.6);
       tl.fromTo("#open-btn",{scale:1},{scale:.97,duration:.07,yoyo:true,repeat:1},3.6);
       tl.set("#open-btn",{textContent:"Getting free test money…",opacity:.6},3.72);
       tl.set("#open-btn",{textContent:"Locking your deposit on Stellar…"},4.6);
-      tl.set("#open-btn",{textContent:"Connecting to the gateway…"},5.6);'''.replace('OPENX', '665').replace('OPENY', '800'))
+      tl.set("#open-btn",{textContent:"Connecting to the gateway…"},5.6);'''.replace('OPENX', '665').replace('OPENY', '885'))
 
 # 3. The real chat, with the meter filling up.
 texts = ['Keep them in the shade, in one layer, with the stem side down so they do', ' not bruise. Wash them only when you are ready to sell, because wet skin rots faster.', ' Check them every morning and take out any soft ones before they spoil the rest.', ' Sell the ripest first, and leave the firm green ones to ripen for tomorrow.']
 prices = [('0.00266', '16 pieces + fee'), ('0.00016', '16 pieces'), ('0.00016', '16 pieces'), ('0.00014', '14 pieces')]
-totals = [('0.00266', '₦0.42', '0.99734', '₦159.08'), ('0.00282', '₦0.45', '0.99718', '₦159.05'), ('0.00298', '₦0.48', '0.99702', '₦159.02'), ('0.00312', '₦0.50', '0.99688', '₦159.00')]
+totals = [('0.00266', '₦0.42', '0.99734', '₦159.07'), ('0.00282', '₦0.45', '0.99718', '₦159.04'), ('0.00298', '₦0.48', '0.99702', '₦159.01'), ('0.00312', '₦0.50', '0.99688', '₦158.99')]
 question = 'How do I keep tomatoes fresh longer at my stall?'
 spans = ''.join(f'<span id="ans-{i}">{t}</span>' for i, t in enumerate(texts))
 packs = ''.join(f'<li id="pk-{i}"><button type="button" class="packet" id="pkb-{i}"><span>{p}</span><small>{u}</small></button></li>' for i, (p, u) in enumerate(prices))
-chat = f'''<div class="chat"><header><h1>Sachet</h1><button type="button" class="quiet" id="close-btn">Close and get my change</button></header><aside class="meter"><dl><div><dt>Paid</dt><dd id="m-paid">0 XLM</dd><dd class="naira" id="m-paid-n">about ₦0.00</dd></div><div><dt>Still yours</dt><dd id="m-left">1 XLM</dd><dd class="naira" id="m-left-n">about ₦159.50</dd></div></dl><ol>{packs}</ol></aside><main><div class="turns"><p class="question" id="ask-q">{question}</p><p class="answer" id="ask-a">{spans}<span class="waiting" id="ask-w">Paying for the next piece…</span></p></div><form><label>Your question</label><div class="box" id="ask-box"></div><button type="button" id="ask-btn">Ask</button></form></main></div>'''
+chat = f'''<div class="chat"><header><h1>Sachet</h1><button type="button" class="quiet" id="close-btn">Close and get my change</button></header><aside class="meter"><dl><div><dt>Paid</dt><dd><strong id="m-paid-n">about ₦0.00</strong><small id="m-paid">0 XLM</small></dd></div><div><dt>Still yours</dt><dd><strong id="m-left-n">about ₦159.49</strong><small id="m-left">1 XLM</small></dd></div></dl><ol>{packs}</ol></aside><main><div class="turns"><p class="question" id="ask-q">{question}</p><p class="answer" id="ask-a">{spans}<span class="waiting" id="ask-w">Paying for the next piece…</span></p></div><form><label>Your question</label><div class="box" id="ask-box"></div><button type="button" id="ask-btn">Ask</button></form></main></div>'''
 AT = [4.3, 6.1, 9.4, 11.0]
 js = '''
       tl.fromTo("#chat-say-0",{opacity:0},{opacity:1,duration:.2},0);
@@ -128,11 +134,11 @@ scene('chat', '''.chat-ui{width:1280px;height:600px;zoom:1.5}#chat-cam{transform
 <div class="view"><div class="cam" id="chat-cam"><div class="chat-ui">{chat}</div></div></div>{CURSOR % "chat-cur"}''', js)
 
 # 4. The real bill.
-checks = ['Chunks and vouchers are complete and in order', 'Chunk prices match the price list', 'Vouchers match the running total', 'Voucher signatures are valid', 'Totals add up', 'Closing transaction matches the chain', 'The bill lists exactly what arrived']
+checks = ['Chunks and vouchers are complete and in order', 'Chunk prices match the price list', 'The buyer signed this price list', 'Vouchers match the running total', 'Voucher signatures are valid', 'Totals add up', 'Closing transaction matches the chain', 'The bill lists exactly what arrived']
 items = ''.join(f'<li id="ck-{i}">{c}</li>' for i, c in enumerate(checks))
 scene('bill', '.bill-ui{width:1200px;zoom:1.6}.bill-ui .receipt{margin:1.2rem auto;min-width:42rem}#bill-cam{transform-origin:50% 0}.verdict{position:relative;height:3.2rem;width:36rem}.verdict h2{position:absolute;left:0;top:0;width:36rem}', f'''
 <div class="band"><div class="say" id="bill-say-0">Your change comes back</div><div class="say" id="bill-say-1">Your browser checks the bill</div><div class="sample">Sample data</div></div>
-<div class="view"><div class="cam" id="bill-cam"><div class="bill-ui"><main class="receipt"><h1>Your change is back</h1><dl><div><dt>You paid</dt><dd><strong>0.00312 XLM</strong><small>about ₦0.50</small></dd></div><div><dt>You got back</dt><dd><strong>0.99688 XLM</strong><small>about ₦159.00</small></dd></div></dl><section><div class="verdict"><h2 id="v-0">Checking the bill against Stellar</h2><h2 id="v-1">This bill matches Stellar’s records and what you received</h2></div><ul class="checks">{items}</ul></section></main></div></div></div>''', '''
+<div class="view"><div class="cam" id="bill-cam"><div class="bill-ui"><main class="receipt"><h1>Your change is back</h1><dl><div><dt>You paid</dt><dd><strong>about ₦0.50</strong><small>0.00312 XLM</small></dd></div><div><dt>You got back</dt><dd><strong>about ₦158.99</strong><small>0.99688 XLM</small></dd></div></dl><section><div class="verdict"><h2 id="v-0">Checking the bill against Stellar</h2><h2 id="v-1">This bill matches Stellar’s records and what you received</h2></div><ul class="checks">{items}</ul></section></main></div></div></div>''', '''
       tl.fromTo("#bill-say-0",{opacity:0},{opacity:1,duration:.15},0);
       tl.fromTo("#bill-cam",{y:900},{y:0,duration:.7,ease:"power3.out"},0);
       tl.to("#bill-cam",{y:-330,duration:.8,ease:"power2.inOut"},2.7);
@@ -147,10 +153,10 @@ scene('proof', '''.proof{position:absolute;inset:0;background:#1438c9;color:#fff
 .proof .row{position:absolute;left:110px;font-size:44px;font-weight:600;line-height:1.2}
 .proof .num{font-size:130px;font-stretch:70%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#ffd21e}
 .proof .tx{position:absolute;left:110px;top:800px;font-size:40px;line-height:1.35;font-weight:500;width:1700px}''', '''
-<div class="proof"><div class="head" id="pr-h">A real session on Stellar’s test network, 24 December 2026</div>
-<div class="row" id="pr-1" style="top:460px">Paid for a short chat<div class="num">0.00282 XLM</div></div>
-<div class="row" id="pr-2" style="top:460px;left:1000px">Came back<div class="num">0.99718 XLM</div></div>
-<div class="tx" id="pr-3">Closing transaction d14e35a8…225f33a6<br>Test money only. The full record is in the project’s evidence file.</div></div>''', '''
+<div class="proof"><div class="head" id="pr-h">A real session on Stellar’s test network, 25 December 2026</div>
+<div class="row" id="pr-1" style="top:460px">Paid for one short answer<div class="num">0.00268 XLM</div></div>
+<div class="row" id="pr-2" style="top:460px;left:1000px">Came back<div class="num">0.99732 XLM</div></div>
+<div class="tx" id="pr-3">Closing transaction 7c0be00e…a4554266<br>Test money only. The full record is in the project’s evidence file.</div></div>''', '''
       tl.fromTo("#pr-h",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.6,ease:"power3.out"},.05);
       tl.fromTo("#pr-1",{opacity:0},{opacity:1,duration:.15},1.0);
       tl.fromTo("#pr-2",{opacity:0},{opacity:1,duration:.15},1.9);
@@ -162,7 +168,7 @@ scene('end', '''.end{position:absolute;inset:0;background:#ffd21e}
 .endpack .mark{font-size:260px;line-height:.85;font-stretch:62%;font-weight:850;letter-spacing:-.02em}
 .endpack .tag{font-size:58px;line-height:1.1;margin-top:34px;font-weight:600}
 .repo{position:absolute;left:0;width:1920px;top:800px;text-align:center;font-size:64px;font-stretch:78%;font-weight:750}''', '''
-<div class="end"><div class="pack endpack" id="end-pack"><div class="mark">Sachet</div><div class="tag">AI by the piece</div></div><div class="repo" id="end-repo">github.com/mallison031/sachet</div></div>''', '''
+<div class="end"><div class="pack endpack" id="end-pack"><div class="mark">Sachet</div><div class="tag">AI for the days you need it</div></div><div class="repo" id="end-repo">github.com/mallison031/sachet</div></div>''', '''
       tl.fromTo("#end-pack",{y:-900},{y:0,duration:.7,ease:"back.out(1.1)"},0);
       tl.fromTo("#end-repo",{opacity:0},{opacity:1,duration:.2},.8);''')
 

@@ -37,6 +37,7 @@ sachet/
 │   │       ├── local-model.ts   Finds a model in Ollama for `pnpm start`, with tests
 │   │       ├── errors.ts        Errors that are safe to show
 │   │       ├── proxy.test.ts    The proxy from packages/cli against a real gateway
+│   │       ├── renew.test.ts    Opening again after an idle close
 │   │       ├── public.test.ts   Serving the web app, and limits for visitors
 │   │       ├── testing.ts       Fake chain and model for tests
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
@@ -79,6 +80,7 @@ sachet/
 │           ├── index.ts         Entry
 │           ├── chat.ts          Terminal chat
 │           ├── proxy.ts         Lets AI apps buy answers from a session
+│           ├── renew.ts         Opens the next session after an idle close, within one deposit
 │           ├── client.ts        Buyer's side of a session, shared with the web app
 │           ├── testnet.ts       Testnet accounts, channels, wallet signing and recovery, with tests
 │           ├── horizon.ts       Reads closing transactions from testnet Horizon

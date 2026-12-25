@@ -1,6 +1,6 @@
 # Sachet
 
-![Sachet's chat screen. Each payment for the answer hangs in a strip on the right.](docs/web-app.jpg)
+![Sachet's chat screen. Each payment for the answer hangs in a strip on the right. Sample data.](docs/web-app.jpg)
 
 [Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (6 MB). Its app screens use sample data.
 
@@ -94,6 +94,8 @@ pnpm proxy
 ```
 
 It opens a session with 1 test XLM and prints an address, a key and a model name to enter in your app. The app cannot spend more than that deposit. Press Ctrl+C to close, get the change and save the bill.
+
+The gateway closes a session after an hour without a payment. The next question then saves that bill and opens another session with only the money that was left. Each session has its own opening charge and its own bill file.
 
 It handles text chat only, with no tools or images, and answers one request at a time. One live session on testnet sold two answers this way, and its bill verifies. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Those requests came from `curl`, so no particular app has been tested yet.
 

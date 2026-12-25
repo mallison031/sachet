@@ -109,6 +109,7 @@ describe('registration', () => {
     ['channel_used', { closeStarted: true }],
     ['channel_used', { withdrawnBase: 1n }],
     ['no_deposit', { depositedBase: 0n }],
+    ['deposit_too_small', { depositedBase: 3n }],
     ['deposit_too_large', { depositedBase: 10n ** 12n }],
     ['refund_wait_too_short', { refundWaitLedgers: 5 }],
   ])('refuses a channel with %s', async (code, change) => {

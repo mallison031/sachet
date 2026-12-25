@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import { GatewayError, type Buyer, type GatewayInfo, type Message, type PaidChunk } from './client.js'
+import { GatewayError, type Buyer, type GatewayInfo, type Message } from './client.js'
 
 const MAX_BODY_BYTES = 256 * 1024
 
@@ -37,8 +37,6 @@ export interface ProxyOptions {
   info: Pick<GatewayInfo, 'model' | 'maxPromptChars'>
   /** Apps must send this. Without it, any web page open on this computer could spend the deposit. */
   apiKey: string
-  /** Called for every piece paid for. */
-  onPaid: (chunk: PaidChunk) => void
 }
 
 /**
@@ -57,7 +55,7 @@ export function createProxy(options: ProxyOptions): Server {
 }
 
 async function handle(
-  { buyer, info, apiKey, onPaid }: ProxyOptions,
+  { buyer, info, apiKey }: ProxyOptions,
   request: IncomingMessage,
   response: ServerResponse,
   inTurn: (work: () => Promise<void>) => Promise<void>,
@@ -85,7 +83,6 @@ async function handle(
     let pieces = 0
     let finish = 'stop'
     for await (const chunk of buyer.ask(messages)) {
-      onPaid(chunk)
       text += chunk.text
       pieces += chunk.units
       if (stream) {

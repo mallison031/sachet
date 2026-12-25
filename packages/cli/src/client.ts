@@ -2,6 +2,7 @@ import {
   CHANNEL_WASM_HASH,
   commitmentBytes,
   MAX_CHUNK_UNITS,
+  minimumDeposit,
   paymentPrice,
   statementSchema,
   termsBytes,
@@ -130,6 +131,9 @@ export async function openSession(
   onDeployed: (channelId: string, openedTx: string) => void = () => undefined,
   onSigned?: (transactionXdr: string) => void,
 ): Promise<OpenSession> {
+  if (depositBase < minimumDeposit(info.chunkUnits, info)) {
+    throw new GatewayError('deposit_too_small', 'This deposit is too small to buy anything here.')
+  }
   const { channel: channelId, openHash: openedTx } = await deployChannel({
     wasmHash: Buffer.from(CHANNEL_WASM_HASH, 'hex'),
     funder: keys.funder,

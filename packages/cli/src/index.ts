@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto'
-import { formatTokens } from '@sachet/core'
+import { formatTokens, minimumDeposit } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { finishSession, runChat } from './chat.js'
-import { createBuyer, openSession, readGatewayInfo, type PaidChunk } from './client.js'
+import { createBuyer, openSession, readGatewayInfo } from './client.js'
 import { readCloseFromHorizon } from './horizon.js'
 import { createProxy } from './proxy.js'
+import { createRenewingBuyer, requireSameOffer } from './renew.js'
 import { openPrompt, stopGently } from './terminal.js'
 import { assertTestnet, createFundedAccount } from './testnet.js'
 import { EXIT, runVerify } from './verify.js'
@@ -44,12 +45,20 @@ async function start() {
   if (info.openingFeeBase) {
     console.log(`Your first payment includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar.`)
   }
-  const commitmentKey = Keypair.random()
   const funder = await createFundedAccount()
-  const session = await openSession(url, info, { funder, commitmentKey }, DEPOSIT)
-  console.log(`Channel ${session.channelId}`)
+  const open = async (depositBase: bigint) => {
+    const commitmentKey = Keypair.random()
+    const session = await openSession(url, info, { funder, commitmentKey }, depositBase)
+    console.log(`Channel ${session.channelId}`)
+    return createBuyer(url, session, commitmentKey)
+  }
+  const buyer = await open(DEPOSIT)
   const io = { write: (text: string) => void process.stdout.write(text), statementPath: STATEMENT_PATH }
-  return { info, buyer: createBuyer(url, session, commitmentKey), signal: stopping.signal, interrupt, io }
+  const reopen = async (depositBase: bigint) => {
+    requireSameOffer(info, await readGatewayInfo(url))
+    return open(depositBase)
+  }
+  return { info, buyer, reopen, signal: stopping.signal, interrupt, io }
 }
 
 /** Chats until /close or end of input. */
@@ -61,12 +70,26 @@ async function chat(): Promise<void> {
   prompt.close()
 }
 
-/** Sells answers to AI apps on this computer until Ctrl+C, paying from one session. */
+/** Sells answers to AI apps on this computer until Ctrl+C, never spending more than one deposit. */
 async function proxy(): Promise<void> {
-  const { info, buyer, signal, io } = await start()
-  const received: PaidChunk[] = []
+  const { info, buyer: first, reopen, signal, io } = await start()
+  let bills = 0
+  const buyer = createRenewingBuyer({
+    buyer: first,
+    depositBase: DEPOSIT,
+    minimumBase: minimumDeposit(info.chunkUnits, info),
+    open: (leftBase) => {
+      console.log(`The gateway closed the idle session. Opening another with the ${formatTokens(leftBase)} XLM that was left.`)
+      return reopen(leftBase)
+    },
+    finish: (closing, received) => {
+      bills++
+      const statementPath = bills === 1 ? STATEMENT_PATH : STATEMENT_PATH.replace('.json', `-${bills}.json`)
+      return finishSession(closing, received, info, { ...io, statementPath })
+    },
+  })
   const apiKey = `sachet-${randomBytes(16).toString('hex')}`
-  const server = createProxy({ buyer, info, apiKey, onPaid: (chunk) => received.push(chunk) })
+  const server = createProxy({ buyer, info, apiKey })
   try {
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject)
@@ -81,6 +104,6 @@ Your app cannot spend more than the 1 test XLM deposit. Press Ctrl+C to finish a
   } finally {
     server.closeAllConnections()
     server.close()
-    await finishSession(buyer, received, info, io)
+    await buyer.stop()
   }
 }
