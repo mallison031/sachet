@@ -1,26 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {
-      "name": "web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "dev:web"
-      ],
-      "port": 5173
-    },
-    {
-      "name": "sachet-live",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "PORT=8791",
-        "GATEWAY_URL=http://127.0.0.1:8791",
-        "pnpm",
-        "-s",
-        "start"
-      ],
-      "port": 5173,
-      "url": "http://127.0.0.1:5173"
-    }
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:web"], "port": 5173 }
   ]
 }
