@@ -1,0 +1,25 @@
+<template>
+  <style>
+#root{position:absolute;inset:0;overflow:hidden}
+.end{position:absolute;inset:0;background:#ffd21e}
+.endpack{position:absolute;left:460px;top:150px;width:1000px;height:560px;--tooth:50px!important;background:#1438c9;color:#fff;display:grid;place-content:center;text-align:center;padding:0!important}
+.endpack .mark{font-size:260px;line-height:.85;font-stretch:62%;font-weight:850;letter-spacing:-.02em}
+.endpack .tag{font-size:58px;line-height:1.1;margin-top:34px;font-weight:600}
+.repo{position:absolute;left:0;width:1920px;top:800px;text-align:center;font-size:64px;font-stretch:78%;font-weight:750}
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <div class="stage">
+
+<div class="end"><div class="pack endpack" id="end-pack"><div class="mark">Sachet</div><div class="tag">AI by the piece</div></div><div class="repo" id="end-repo">github.com/mallison031/sachet</div></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#end-pack",{y:-900},{y:0,duration:.7,ease:"back.out(1.1)"},0);
+      tl.fromTo("#end-repo",{opacity:0},{opacity:1,duration:.2},.8);
+      window.__timelines["end"] = tl;
+    })();
+  </script>
+</template>

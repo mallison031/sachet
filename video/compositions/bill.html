@@ -1,0 +1,27 @@
+<template>
+  <style>
+#root{position:absolute;inset:0;overflow:hidden}
+.bill-ui{width:1200px;zoom:1.6}.bill-ui .receipt{margin:1.2rem auto;min-width:42rem}#bill-cam{transform-origin:50% 0}.verdict{position:relative;height:3.2rem;width:36rem}.verdict h2{position:absolute;left:0;top:0;width:36rem}
+  </style>
+  <div id="root" data-composition-id="bill" data-width="1920" data-height="1080">
+    <div class="stage">
+
+<div class="band"><div class="say" id="bill-say-0">Your change comes back</div><div class="say" id="bill-say-1">Your browser checks the bill</div><div class="sample">Sample data</div></div>
+<div class="view"><div class="cam" id="bill-cam"><div class="bill-ui"><main class="receipt"><h1>Your change is back</h1><dl><div><dt>You paid</dt><dd><strong>0.00312 XLM</strong><small>about ₦0.50</small></dd></div><div><dt>You got back</dt><dd><strong>0.99688 XLM</strong><small>about ₦159.00</small></dd></div></dl><section><div class="verdict"><h2 id="v-0">Checking the bill against Stellar</h2><h2 id="v-1">This bill matches Stellar’s records and what you received</h2></div><ul class="checks"><li id="ck-0">Chunks and vouchers are complete and in order</li><li id="ck-1">Chunk prices match the price list</li><li id="ck-2">Vouchers match the running total</li><li id="ck-3">Voucher signatures are valid</li><li id="ck-4">Totals add up</li><li id="ck-5">Closing transaction matches the chain</li><li id="ck-6">The bill lists exactly what arrived</li></ul></section></main></div></div></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#bill-say-0",{opacity:0},{opacity:1,duration:.15},0);
+      tl.fromTo("#bill-cam",{y:900},{y:0,duration:.7,ease:"power3.out"},0);
+      tl.to("#bill-cam",{y:-330,duration:.8,ease:"power2.inOut"},2.7);
+      tl.to("#bill-say-0",{opacity:0,duration:.15},2.7);
+      tl.fromTo("#bill-say-1",{opacity:0},{opacity:1,duration:.15},2.9);
+      tl.set("#v-1",{opacity:0},0); tl.set("#v-0",{opacity:0},3.8); tl.set("#v-1",{opacity:1},3.8);
+      tl.fromTo(".checks li",{opacity:0},{opacity:1,duration:.12,stagger:.1},3.8);
+      window.__timelines["bill"] = tl;
+    })();
+  </script>
+</template>

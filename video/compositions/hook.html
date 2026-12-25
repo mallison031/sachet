@@ -1,0 +1,34 @@
+<template>
+  <style>
+#root{position:absolute;inset:0;overflow:hidden}
+
+.hook{position:absolute;inset:0;background:#1438c9;color:#fff}
+.hook .line{position:absolute;left:110px;top:270px;width:1180px;font-size:190px;line-height:.92;font-stretch:62%;font-weight:850;letter-spacing:-.02em}
+.goods{position:absolute;right:130px;top:-20px;width:430px}
+.good{height:216px;margin-top:-2px;background:#d5e4f7;color:#1438c9;display:grid;place-items:center;font-size:84px;font-stretch:70%;font-weight:800;
+--t:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg);
+mask:var(--t) 50% 0/43px 21.5px repeat-x,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 42px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/43px 21.5px repeat-x}
+.good.ai{background:#ffd21e;color:#0b1b5c}
+.flood{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#ffd21e;z-index:4}
+
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div class="stage">
+<div class="hook"><div class="line" id="hook-a">In Nigeria, you can buy small, by the sachet.</div>
+<div class="line" id="hook-b">So why is AI sold by the month?</div><div class="goods"><div class="good" id="good-0"><b>Water</b></div><div class="good" id="good-1"><b>Milk</b></div><div class="good" id="good-2"><b>Coffee</b></div><div class="good" id="good-3"><b>Soap</b></div><div class="good ai" id="good-4"><b>AI?</b></div></div><div class="flood" id="hook-flood" data-layout-ignore></div></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#hook-a",{opacity:1},{opacity:0,duration:.18,ease:"power2.in"},2.9);
+      [0,1,2,3].forEach(i=>tl.fromTo("#good-"+i,{y:-1100},{y:0,duration:.5,ease:"power4.out"},.1+(3-i)*.28));
+      tl.fromTo("#good-4",{y:-1200,opacity:0},{y:0,opacity:1,duration:.5,ease:"back.out(1.2)"},3.15);
+      tl.fromTo("#hook-b",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.2,ease:"power2.out"},3.15);
+      tl.fromTo("#hook-flood",{clipPath:"inset(864px 130px 10px 1360px)",opacity:0},{opacity:1,duration:.05},5.55);
+      tl.to("#hook-flood",{clipPath:"inset(0px 0px 0px 0px)",duration:.45,ease:"power3.inOut"},5.55);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>
