@@ -29,7 +29,9 @@ When you finish, your browser checks the bill itself. It checks every price and 
 
 **What does not yet:** it is testnet only and uses test XLM. If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with one small model, Qwen 2.5 0.5B on Ollama. The bill cannot prove which model answered. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. Nobody outside the project has used it yet. Scripted buyers test it on a fake chain, but they are not real users.
 
-**Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. To see a real bill pass and a forged one fail without paying, open http://127.0.0.1:5173/#check-a-bill.
+**Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. The live page below only checks bills, because the chat needs the gateway.
+
+**Live page, nothing to install (see a real bill pass and a forged one fail):** https://mallison031.github.io/sachet/
 
 **Demo video (downloads, 6 MB, 48 seconds, app screens use sample data, made before wallets could be connected):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
 

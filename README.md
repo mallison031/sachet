@@ -12,7 +12,7 @@ When you finish, you get a bill you can check yourself. Your own browser or term
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
-**Try the main idea in ten seconds, without paying:** run it as below, open http://127.0.0.1:5173/#check-a-bill, and check a real bill and then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away.
+**Try the main idea now, with nothing to install:** open **https://mallison031.github.io/sachet/** and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, run Sachet as below.
 
 ## Who it is for
 
