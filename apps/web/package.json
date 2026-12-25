@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": {
+    "@albedo-link/intent": "0.12.0",
     "@fontsource-variable/archivo": "^5.3.0",
     "@sachet/cli": "workspace:*",
     "@sachet/core": "workspace:*",
     "@stellar/stellar-sdk": "^17.4.0",
+    "@stellar/varial-sdk": "7.0.0",
     "buffer": "^6.0.3",
     "mppx": "^0.13.4",
     "react": "^19.3.0",

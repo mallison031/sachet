@@ -172,7 +172,7 @@ Errors use a typed JSON body `{ code, message }`. No stack traces in responses.
 ## 10. Channel setup
 
 1. Deploy the vendored contract directly with the repo's script, with the commitment public key, the recipient (gateway account), the asset, the deposit and the refund waiting period (in ledgers). No factory is required: the contract has a constructor, and the SDK's own end to end script deploys it directly.
-2. The funder is a testnet account. P1 adds a passkey smart account for the funder. The commitment key must be ed25519, so a passkey cannot sign vouchers directly. Use a separate session key held in the browser for vouchers.
+2. The funder is a testnet account: either a throwaway key made in the browser, or the buyer's own wallet, which approves the opening transaction. The contract sends the remainder back to the funder, so change returns to that wallet. A wallet's answer is refused unless it is the exact transaction it was given, and the signed transaction is saved before sending so a reload cannot deposit twice. P1 adds a passkey smart account for the funder. The commitment key must be ed25519, so a passkey cannot sign vouchers directly. Use a separate session key held in the browser for vouchers.
 3. Close is submitted by the gateway, using its own funded testnet account as fee payer. Use the SDK's `closeWithLatestCommitment()`, which closes with the highest stored voucher. The client close credential must be strictly above the last voucher, so it cannot close at the same amount.
 
 Refund path if the recipient never closes: the funder calls `close_start`, waits the refund waiting period, then calls `refund`. Proven on testnet on 23 Dec 2026, see `docs/EVIDENCE.md`.

@@ -7,6 +7,7 @@ import {
   Networks,
   Operation,
   StrKey,
+  Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -17,6 +18,8 @@ import {
 const RPC_URL = 'https://soroban-testnet.stellar.org'
 const FRIENDBOT_URL = 'https://friendbot.stellar.org'
 const TIMEOUT_SECONDS = 60
+/** A person needs time to read and approve in their wallet. */
+const WALLET_TIMEOUT_SECONDS = 300
 const POLL_ATTEMPTS = 60
 
 /** Testnet RPC client. This module has no mainnet path. */
@@ -25,10 +28,17 @@ export const server = new rpc.Server(RPC_URL)
 /** Contract address of testnet's native XLM token. */
 export const NATIVE_TOKEN = Asset.native().contractId(Networks.TESTNET)
 
+/** Someone who can approve transactions without handing over a key, such as a wallet. */
+export interface Signer {
+  address: string
+  /** Takes a transaction as XDR and returns the same one with a signature. */
+  sign: (transactionXdr: string) => Promise<string>
+}
+
 /** What the spike needs to deploy one channel. Amounts are in stroops. */
 export interface ChannelParameters {
   wasmHash: Buffer
-  funder: Keypair
+  funder: Keypair | Signer
   recipient: string
   commitmentKey: Keypair
   depositBase: bigint
@@ -50,11 +60,16 @@ export async function createFundedAccount(): Promise<Keypair> {
 
 /** Funds an account from friendbot unless it already exists. */
 export async function fundIfMissing(address: string): Promise<void> {
+  if (!(await accountExists(address))) await fund(address)
+}
+
+/** Tells whether an account has been created on testnet. */
+export async function accountExists(address: string): Promise<boolean> {
   const key = xdr.LedgerKey.account(
     new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }),
   )
   const { entries } = await server.getLedgerEntries(key)
-  if (entries.length === 0) await fund(address)
+  return entries.length > 0
 }
 
 async function fund(address: string): Promise<void> {
@@ -67,21 +82,45 @@ export async function nativeBalance(address: string): Promise<bigint> {
   return BigInt((await server.getAccountEntry(address)).balance)
 }
 
-/** Simulates, signs and sends one operation, then waits for it to succeed. */
+/**
+ * Simulates, signs and sends one operation, then waits for it to succeed.
+ * Refuses to send if the signer returns a different transaction.
+ * `onSigned` runs before sending, so the caller can save what is about to happen.
+ */
 export async function submit(
   operation: xdr.Operation,
-  signer: Keypair,
+  signer: Keypair | Signer,
+  onSigned: (transactionXdr: string) => void = () => undefined,
 ): Promise<rpc.Api.GetSuccessfulTransactionResponse & { hash: string }> {
-  const account = await server.getAccount(signer.publicKey())
-  const prepared = await server.prepareTransaction(buildTransaction(account, operation))
-  prepared.sign(signer)
-  const sent = await server.sendTransaction(prepared)
+  const isKey = signer instanceof Keypair
+  const account = await server.getAccount(isKey ? signer.publicKey() : signer.address)
+  const timeout = isKey ? TIMEOUT_SECONDS : WALLET_TIMEOUT_SECONDS
+  const prepared = await server.prepareTransaction(buildTransaction(account, operation, timeout))
+  let transaction = prepared
+  if (isKey) prepared.sign(signer)
+  else transaction = readSigned(await signer.sign(prepared.toXDR()), prepared)
+  onSigned(transaction.toXDR())
+  const sent = await server.sendTransaction(transaction)
   if (sent.status !== 'PENDING') throw new Error(`Send failed: ${sent.status} ${sent.hash}`)
   const result = await server.pollTransaction(sent.hash, { attempts: POLL_ATTEMPTS })
   if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
     throw new Error(`Transaction ${sent.hash} ended as ${result.status}`)
   }
   return { ...result, hash: sent.hash }
+}
+
+function hashOf(transaction: Transaction): string {
+  return Buffer.from(transaction.hash()).toString('hex')
+}
+
+/** Reads what a wallet returned, and refuses anything but the transaction it was given. */
+function readSigned(signedXdr: string, expected: Transaction): Transaction {
+  const signed = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET)
+  if (!(signed instanceof Transaction) || hashOf(signed) !== hashOf(expected)) {
+    throw new Error('Your wallet returned a different transaction, so nothing was sent.')
+  }
+  if (signed.signatures.length === 0) throw new Error('Your wallet did not sign, so nothing was sent.')
+  return signed
 }
 
 /** Simulates an operation without sending it. */
@@ -95,15 +134,17 @@ export async function simulate(
 /** Deploys a channel from its constructor, without a factory. */
 export async function deployChannel(
   parameters: ChannelParameters,
+  onSigned?: (transactionXdr: string) => void,
 ): Promise<{ channel: string; openHash: string }> {
   const { funder, recipient, commitmentKey } = parameters
+  const from = new Address(funder instanceof Keypair ? funder.publicKey() : funder.address)
   const result = await submit(
     Operation.createCustomContract({
-      address: new Address(funder.publicKey()),
+      address: from,
       wasmHash: parameters.wasmHash,
       constructorArgs: [
         new Address(NATIVE_TOKEN).toScVal(),
-        new Address(funder.publicKey()).toScVal(),
+        from.toScVal(),
         xdr.ScVal.scvBytes(commitmentKey.rawPublicKey()),
         new Address(recipient).toScVal(),
         nativeToScVal(parameters.depositBase, { type: 'i128' }),
@@ -111,9 +152,38 @@ export async function deployChannel(
       ],
     }),
     funder,
+    onSigned,
   )
   if (!result.returnValue) throw new Error('Deploy returned no contract address')
   return { channel: Address.fromScVal(result.returnValue).toString(), openHash: result.hash }
+}
+
+/**
+ * Finds out what happened to a signed deployment, for when the page closed before it was known.
+ * Sends it again if it never arrived, which cannot deposit twice because it is the same transaction.
+ * Returns null once it is certain that it can never go through.
+ */
+export async function finishDeployment(
+  signedXdr: string,
+  pauseMs = 2000,
+): Promise<{ channel: string; openHash: string } | null> {
+  const transaction = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET) as Transaction
+  const openHash = hashOf(transaction)
+  const expiresAt = Number(transaction.timeBounds?.maxTime)
+  for (;;) {
+    const found = await server.getTransaction(openHash)
+    if (found.status === rpc.Api.GetTransactionStatus.FAILED) return null
+    if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      if (!found.returnValue) throw new Error('Deploy returned no contract address')
+      return { channel: Address.fromScVal(found.returnValue).toString(), openHash }
+    }
+    if (found.oldestLedgerCloseTime > expiresAt) {
+      throw new Error(`Stellar's server no longer remembers this deposit. Look up transaction ${openHash}.`)
+    }
+    if (found.latestLedgerCloseTime > expiresAt) return null
+    await server.sendTransaction(transaction)
+    await new Promise((resolve) => setTimeout(resolve, pauseMs))
+  }
 }
 
 /** Builds a call to a channel function that takes no arguments. */
@@ -130,15 +200,15 @@ export async function waitForLedger(sequence: number): Promise<void> {
   throw new Error(`Ledger ${sequence} was not reached in time`)
 }
 
-function buildTransaction(account: Account, operation: xdr.Operation) {
+function buildTransaction(account: Account, operation: xdr.Operation, timeoutSeconds = TIMEOUT_SECONDS) {
   return new TransactionBuilder(account, { fee: '1000', networkPassphrase: Networks.TESTNET })
     .addOperation(operation)
-    .setTimeout(TIMEOUT_SECONDS)
+    .setTimeout(timeoutSeconds)
     .build()
 }
 
 /** Starts a close without the gateway. Returns the ledger from which the deposit can be taken back. */
-export async function startRecovery(channel: string, funder: Keypair): Promise<number> {
+export async function startRecovery(channel: string, funder: Keypair | Signer): Promise<number> {
   const result = await submit(channelCall(channel, 'close_start'), funder)
   const wait = await simulate(new Contract(channel).call('refund_waiting_period'))
   if (!rpc.Api.isSimulationSuccess(wait) || !wait.result) throw new Error('Could not read the wait')
@@ -146,6 +216,6 @@ export async function startRecovery(channel: string, funder: Keypair): Promise<n
 }
 
 /** Takes back everything left in a channel once the wait is over. */
-export async function finishRecovery(channel: string, funder: Keypair): Promise<string> {
+export async function finishRecovery(channel: string, funder: Keypair | Signer): Promise<string> {
   return (await submit(channelCall(channel, 'refund'), funder)).hash
 }

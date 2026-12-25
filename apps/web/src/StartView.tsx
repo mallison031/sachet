@@ -1,10 +1,14 @@
 import type { GatewayInfo } from '@sachet/cli/client'
+import { fundIfMissing } from '@sachet/cli/testnet'
 import { formatNaira, formatTokens } from '@sachet/core'
 import { useState } from 'react'
+import { ApprovalPrompt, useApproval } from './approval.js'
 import { Recovery } from './Recovery.js'
-import { explain, open, type Saved } from './session.js'
+import { EmptyWallet, explain, isUnfinished, load, open, type Saved } from './session.js'
+import { connectWallet, prepareWallet, shortAddress, WALLETS, type WalletId, type WalletRef } from './wallet.js'
 
 const DEPOSITS = [10_000_000n, 20_000_000n, 50_000_000n]
+const WALLET_IDS = Object.keys(WALLETS) as WalletId[]
 
 interface Props {
   info: GatewayInfo | null
@@ -19,18 +23,50 @@ export function StartView({ info, problem, previous, onRetry, onOpened }: Props)
   const [deposit, setDeposit] = useState(DEPOSITS[0] as bigint)
   const [step, setStep] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const unfinished = previous?.deposit != null
+  const [choice, setChoice] = useState<WalletId | null>(null)
+  const [wallet, setWallet] = useState<WalletRef | null>(null)
+  const [isEmpty, setIsEmpty] = useState(false)
+  const { prompt, approve } = useApproval()
+  const unfinished = isUnfinished(previous)
+  const isConnected = choice === null || wallet?.id === choice
 
-  const start = async () => {
-    if (!info || step) return
+  const choose = (id: WalletId | null) => {
+    setChoice(id)
+    setWallet(null)
+    setIsEmpty(false)
     setFailure(null)
+    if (id) prepareWallet(id)
+  }
+
+  /** Runs one step at a time, and shows what went wrong. */
+  const run = async (label: string, work: () => Promise<void>) => {
+    setFailure(null)
+    setStep(label)
     try {
-      onOpened(await open(info, deposit, setStep, previous))
+      await work()
     } catch (error) {
       setFailure(explain(error))
+      setIsEmpty(error instanceof EmptyWallet)
+      // A deposit may have been sent before this failed. Without this, a second try would deposit twice.
+      const stored = load()
+      if (stored) onOpened(stored)
     } finally {
       setStep(null)
     }
+  }
+  const connect = (id: WalletId) =>
+    run(`Connecting to ${WALLETS[id].name}`, async () => {
+      setWallet(await approve(WALLETS[id].name, false, () => connectWallet(id)))
+    })
+  const fill = ({ address }: WalletRef) =>
+    run('Adding free test money', async () => {
+      await fundIfMissing(address)
+      setIsEmpty(false)
+    })
+
+  const start = async () => {
+    if (!info || step) return
+    await run('Starting', async () => onOpened(await open(info, deposit, setStep, previous, choice && wallet, approve)))
   }
 
   return (
@@ -55,17 +91,41 @@ export function StartView({ info, problem, previous, onRetry, onOpened }: Props)
             </div>
           </fieldset>
         )}
-        {unfinished && !step && <p>Your deposit is on Stellar, but the session did not finish opening.</p>}
+        {info && !unfinished && (
+          <fieldset disabled={step !== null}>
+            <legend>Pay from</legend>
+            <div className="deposits payers">
+              <label>
+                <input type="radio" name="payer" checked={choice === null} onChange={() => choose(null)} />
+                <span><strong>Free test wallet</strong><small>Made for you in this browser</small></span>
+              </label>
+              {WALLET_IDS.map((id) => (
+                <label key={id}>
+                  <input type="radio" name="payer" checked={choice === id} onChange={() => choose(id)} />
+                  <span><strong>{WALLETS[id].name}</strong><small>{WALLETS[id].about}</small></span>
+                </label>
+              ))}
+            </div>
+            {wallet && <p className="connected">Connected to {shortAddress(wallet.address)}</p>}
+          </fieldset>
+        )}
+        {unfinished && !step && <p>{previous?.deposit ? 'Your deposit is on Stellar, but the session did not finish opening.' : 'You approved a deposit, but this page closed before its result was known.'}</p>}
 
         {problem ? (
           <button type="button" onClick={onRetry}>Try to connect again</button>
+        ) : prompt ? (
+          <ApprovalPrompt prompt={prompt} />
+        ) : wallet && isEmpty && !step ? (
+          <button type="button" onClick={() => void fill(wallet)}>Add free test money to it</button>
+        ) : choice && !isConnected && !unfinished && !step ? (
+          <button type="button" onClick={() => void connect(choice)} disabled={!info}>Connect {WALLETS[choice].name}</button>
         ) : (
           <button type="button" onClick={() => void start()} disabled={!info || step !== null}>
             {step ? `${step}…` : unfinished ? 'Finish opening' : 'Open a sachet'}
           </button>
         )}
         <p className="notice" role="status">{problem ?? failure ?? ''}</p>
-        {previous && unfinished && !step && <Recovery saved={previous} onChange={onOpened} />}
+        {previous?.deposit && !step && <Recovery saved={previous} onChange={onOpened} />}
       </div>
 
       <div className="small-print">
@@ -74,7 +134,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened }: Props)
             {formatTokens(info.pricePer1kUnitsBase)} XLM buys 1,000 pieces, roughly 1,000 short words. {info.openingFeeBase ? `Your first payment also includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar. ` : ''}Answers come from {info.model}.
           </p>
         )}
-        <p>This runs on Stellar’s test network with free test money. The keys are made in this browser and stay here.</p>
+        <p>This runs on Stellar’s test network with free test money. {choice ? 'Your wallet pays the deposit and gets the change. A key made in this browser signs the small payments, and can never spend more than the deposit.' : 'The keys are made in this browser and stay here.'}</p>
         {info?.naira && <p>Naira amounts are a guide only, using the rate on {info.naira.asOf}.</p>}
       </div>
     </main>

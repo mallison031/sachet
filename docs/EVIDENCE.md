@@ -45,6 +45,19 @@ Stand-in model, 10,000,000 stroops deposited in each, 3,200 paid and 9,996,800 r
 
 After the idle close, the buyer asked again, was told the session had closed, and still got the bill. The answer had only two pieces and the second was already under way when Ctrl+C was pressed, so this run shows the close but not an answer being cut short. A test covers that.
 
+## A deposit from a connected wallet, 25 Dec 2026
+
+The project's owner paid from their own Albedo wallet in the web app, with answers from the stand-in model. This is not user testing.
+
+Channel `CAKY6QDYTPHM3PWWSWGDUWCEZ7FHPWZBV5ASYESJ4W3C7MSRUKKB6ELL`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited by the wallet | `bf08eda5bd9bbc72efd0de4e0fb3c615a619367095b786ddb1ed580f2d29de0f` |
+| Close, 28,200 paid and 9,971,800 returned to the same wallet | `5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db` |
+
+Two payments, 32 pieces, plus the 25,000 stroop opening charge. The gateway paid a closing fee of 22,697 stroops, and the wallet paid 149,115 to open. Horizon showed both transfers. The bill passed `pnpm verify`, and a changed copy failed.
+
 ## A session with the opening charge, 24 Dec 2026
 
 Terminal chat with the stand-in model, 10,000,000 stroops deposited, on channel `CBNYUKERFIVMBZ7JB5C7HZQ35JZ6PBJNOFGFW2U2PN2FPR3GX34TN5L5`. The two payments were 26,600 (1,600 plus the 25,000 charge) and 1,600. It closed in `d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6`, and the statement passed the verifier.

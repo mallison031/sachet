@@ -1,0 +1,132 @@
+import type { GatewayInfo } from '@sachet/cli/client'
+import { Keypair } from '@stellar/stellar-sdk'
+import { beforeEach, expect, test, vi } from 'vitest'
+import type { Approve } from './wallet.js'
+
+const items = vi.hoisted(() => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal('window', { location: { origin: 'http://sachet.test' } })
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => void stored.set(key, value),
+    removeItem: (key: string) => void stored.delete(key),
+  })
+  return stored
+})
+const testnet = vi.hoisted(() => ({
+  accountExists: vi.fn(),
+  nativeBalance: vi.fn(),
+  fundIfMissing: vi.fn(),
+  finishDeployment: vi.fn(),
+  finishRecovery: vi.fn(),
+  startRecovery: vi.fn(),
+  server: {},
+}))
+const client = vi.hoisted(() => ({ openSession: vi.fn(), registerChannel: vi.fn() }))
+vi.mock('@sachet/cli/testnet', () => testnet)
+vi.mock('@sachet/cli/client', () => ({ ...client, createBuyer: vi.fn(), GatewayError: class extends Error {} }))
+
+const { beginRecovery, EmptyWallet, isUnfinished, load, open, payerAddress } = await import('./session.js')
+
+const info = {} as GatewayInfo
+const wallet = { id: 'varial' as const, address: Keypair.random().publicKey() }
+const approve: Approve = (_wallet, _needsClick, ask) => ask()
+const DEPOSIT = 10_000_000n
+const session = { id: 's', channelId: 'C1', openedTx: 'tx' }
+const openWith = (payer: typeof wallet | null) => open(info, DEPOSIT, () => undefined, load(), payer, approve)
+
+type OpenArguments = Parameters<typeof import('@sachet/cli/client').openSession>
+
+beforeEach(() => {
+  items.clear()
+  vi.resetAllMocks()
+  testnet.accountExists.mockResolvedValue(true)
+  testnet.nativeBalance.mockResolvedValue(1_000_000_000n)
+  client.registerChannel.mockResolvedValue(session)
+  client.openSession.mockImplementation(async (...[, , , , onDeployed, onSigned]: OpenArguments) => {
+    onSigned?.('signed deposit')
+    onDeployed?.('C1', 'tx')
+    return session
+  })
+})
+
+test('a connected wallet pays, and no wallet secret is saved', async () => {
+  const saved = await openWith(wallet)
+  expect(client.openSession.mock.calls[0]?.[2]).toMatchObject({ funder: { address: wallet.address } })
+  expect(payerAddress(saved)).toBe(wallet.address)
+  expect(load()).toMatchObject({ funderSecret: null, wallet, pendingDeposit: null, deposit: { channelId: 'C1' } })
+  expect(testnet.fundIfMissing).not.toHaveBeenCalled()
+})
+
+test('the free test wallet still works', async () => {
+  const saved = await openWith(null)
+  expect(testnet.fundIfMissing).toHaveBeenCalledWith(payerAddress(saved))
+  expect(client.openSession.mock.calls[0]?.[2].funder).toBeInstanceOf(Keypair)
+})
+
+test('an empty or nearly empty wallet is stopped before anything is signed', async () => {
+  testnet.accountExists.mockResolvedValue(false)
+  await expect(openWith(wallet)).rejects.toBeInstanceOf(EmptyWallet)
+  testnet.accountExists.mockResolvedValue(true)
+  testnet.nativeBalance.mockResolvedValue(DEPOSIT)
+  await expect(openWith(wallet)).rejects.toThrow('at least 3 test XLM')
+  expect(client.openSession).not.toHaveBeenCalled()
+})
+
+test('after saying no, the buyer can pick another way to pay', async () => {
+  client.openSession.mockRejectedValueOnce(new Error('You said no'))
+  await expect(openWith(wallet)).rejects.toThrow('You said no')
+  expect(isUnfinished(load())).toBe(false)
+  expect((await openWith(null)).wallet).toBeNull()
+})
+
+test('a page that closed while sending finds its deposit instead of making a second one', async () => {
+  client.openSession.mockImplementationOnce(async (...[, , , , , onSigned]: OpenArguments) => {
+    onSigned?.('signed deposit')
+    throw new Error('connection lost')
+  })
+  await expect(openWith(wallet)).rejects.toThrow('connection lost')
+  expect(isUnfinished(load())).toBe(true)
+
+  testnet.finishDeployment.mockResolvedValue({ channel: 'C1', openHash: 'tx' })
+  const saved = await openWith(null)
+  expect(testnet.finishDeployment).toHaveBeenCalledWith('signed deposit')
+  expect(client.openSession).toHaveBeenCalledOnce()
+  expect(saved).toMatchObject({ wallet, deposit: { channelId: 'C1', openedTx: 'tx' }, session })
+})
+
+test('a deposit that can never go through lets the buyer start again', async () => {
+  client.openSession.mockImplementationOnce(async (...[, , , , , onSigned]: OpenArguments) => {
+    onSigned?.('signed deposit')
+    throw new Error('connection lost')
+  })
+  await expect(openWith(wallet)).rejects.toThrow('connection lost')
+  testnet.finishDeployment.mockResolvedValue(null)
+  await expect(openWith(wallet)).rejects.toThrow('start again')
+  expect(isUnfinished(load())).toBe(false)
+})
+
+test('sessions saved before wallets existed still open and recover', async () => {
+  const funder = Keypair.random()
+  items.set(
+    'sachet:session',
+    JSON.stringify({
+      funderSecret: funder.secret(),
+      commitmentSecret: Keypair.random().secret(),
+      deposit: { channelId: 'C1', openedTx: 'tx' },
+      session: null,
+      turns: [],
+      closed: null,
+      recoverFrom: null,
+    }),
+  )
+  const saved = await openWith(wallet)
+  expect(payerAddress(saved)).toBe(funder.publicKey())
+  await beginRecovery(saved, approve)
+  expect(testnet.startRecovery.mock.calls[0]?.[1]).toBeInstanceOf(Keypair)
+})
+
+test('a connected wallet approves taking the deposit back', async () => {
+  await beginRecovery(await openWith(wallet), approve)
+  expect(testnet.startRecovery).toHaveBeenCalledWith('C1', expect.objectContaining({ address: wallet.address }))
+})

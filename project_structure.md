@@ -47,7 +47,9 @@ sachet/
 │           ├── Recovery.tsx     Take the deposit back without the gateway
 │           ├── StatementView.tsx
 │           ├── Fallback.tsx     Shown if a screen crashes
-│           ├── session.ts       Keys, saved session, open and recover
+│           ├── session.ts       Keys, saved session, open and recover, with tests
+│           ├── wallet.ts        Connects Varial and Albedo, with tests
+│           ├── approval.tsx     Waits for the buyer to approve in their wallet
 │           └── styles.css
 ├── packages/
 │   ├── core/
@@ -66,7 +68,7 @@ sachet/
 │           ├── index.ts         Entry
 │           ├── chat.ts          Terminal chat
 │           ├── client.ts        Buyer's side of a session, shared with the web app
-│           ├── testnet.ts       Testnet accounts, channels and recovery
+│           ├── testnet.ts       Testnet accounts, channels, wallet signing and recovery, with tests
 │           ├── horizon.ts       Reads closing transactions from testnet Horizon
 │           ├── terminal.ts      Prompt, and closing the session before quitting
 │           └── verify.ts        verify command

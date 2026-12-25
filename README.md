@@ -44,6 +44,15 @@ UPSTREAM_MODEL=qwen2.5:0.5b
 
 A model on another machine also needs `HOSTED_UNIT_CAP`, a hard lifetime limit.
 
+### Pay from your own wallet
+
+The web app starts with a free test wallet, so you need nothing to try it. You can also pay the deposit from your own Stellar wallet, and the change goes straight back to it:
+
+- **Varial** (was Freighter), a browser extension. Switch it to Test Net first.
+- **Albedo**, which opens in a window. There is nothing to install.
+
+Your wallet approves the deposit once. After that, a key made in your browser signs the small payments. It can never spend more than the deposit. One full live session on testnet was paid from Albedo, and the change came back to it. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Varial has only been tested with a pretend wallet so far.
+
 ### Use the terminal
 
 With `pnpm start` running, open a second terminal:
@@ -57,7 +66,7 @@ Type `/close` or press Ctrl+C to finish. Both close the session and return your 
 
 ## How it works
 
-1. Your browser creates a test wallet and locks a deposit in a one-way payment channel on Stellar.
+1. Your own wallet, or a test wallet made in your browser, locks a deposit in a one-way payment channel on Stellar.
 2. The gateway reads the next piece of the answer from the model and asks for its price. It sends no text yet.
 3. Your browser signs a voucher for the new running total. This happens off chain, so it costs no network fee.
 4. The gateway checks and saves the voucher, then sends the text.

@@ -10,7 +10,7 @@ import type { Keypair } from '@stellar/stellar-sdk'
 import { Store } from 'mppx'
 import { Mppx } from 'mppx/client'
 import { z } from 'zod'
-import { deployChannel, NATIVE_TOKEN } from './testnet.js'
+import { deployChannel, NATIVE_TOKEN, type Signer } from './testnet.js'
 
 /** Longest refund wait a buyer accepts, about a day. */
 const MAX_REFUND_WAIT_LEDGERS = 17_280
@@ -112,13 +112,17 @@ export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   return info
 }
 
-/** Deposits into a new channel and registers it with the gateway. */
+/**
+ * Deposits into a new channel and registers it with the gateway.
+ * `onSigned` gets the signed deposit before it is sent, for `finishDeployment` after a crash.
+ */
 export async function openSession(
   url: string,
   info: GatewayInfo,
-  keys: { funder: Keypair; commitmentKey: Keypair },
+  keys: { funder: Keypair | Signer; commitmentKey: Keypair },
   depositBase: bigint,
   onDeployed: (channelId: string, openedTx: string) => void = () => undefined,
+  onSigned?: (transactionXdr: string) => void,
 ): Promise<OpenSession> {
   const { channel: channelId, openHash: openedTx } = await deployChannel({
     wasmHash: Buffer.from(CHANNEL_WASM_HASH, 'hex'),
@@ -127,7 +131,7 @@ export async function openSession(
     commitmentKey: keys.commitmentKey,
     depositBase,
     refundWaitingLedgers: info.minRefundWaitLedgers,
-  })
+  }, onSigned)
   onDeployed(channelId, openedTx)
   return registerChannel(url, info, keys.commitmentKey, channelId, openedTx)
 }

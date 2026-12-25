@@ -9,24 +9,40 @@ import {
   type OpenSession,
   type PaidChunk,
 } from '@sachet/cli/client'
-import { finishRecovery, fundIfMissing, server, startRecovery } from '@sachet/cli/testnet'
-import { parseStatement, serializeStatement, type Statement } from '@sachet/core'
+import {
+  accountExists,
+  finishDeployment,
+  finishRecovery,
+  fundIfMissing,
+  nativeBalance,
+  server,
+  startRecovery,
+  type Signer,
+} from '@sachet/cli/testnet'
+import { formatTokens, parseStatement, serializeStatement, type Statement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { Store } from 'mppx'
+import { walletSigner, type Approve, type WalletRef } from './wallet.js'
 
 /** The web app talks to the gateway on its own address. */
 export const GATEWAY = window.location.origin
 
 const KEY = 'sachet:session'
 const PAYER_PREFIX = 'sachet:payer:'
+/** Stellar keeps some XLM in every account, and the wallet also pays the network fee. */
+const KEEP_IN_WALLET = 20_000_000n
 
 /** One question or answer. Answers keep their paid pieces apart. */
 export type Turn = { role: 'user'; text: string } | { role: 'assistant'; chunks: PaidChunk[] }
 
 /** Everything about the current session. Saved in this browser so a reload loses nothing. */
 export interface Saved {
-  funderSecret: string
+  /** Key of the free test wallet, or null when the buyer connected their own. */
+  funderSecret: string | null
+  wallet: WalletRef | null
   commitmentSecret: string
+  /** The signed deposit, from just before it is sent until its result is known. */
+  pendingDeposit: string | null
   /** Set once the deposit is on chain, even if the gateway has not answered yet. */
   deposit: { channelId: string; openedTx: string } | null
   session: OpenSession | null
@@ -41,9 +57,11 @@ export function load(): Saved | null {
   const text = localStorage.getItem(KEY)
   if (!text) return null
   try {
-    const saved = JSON.parse(text, (_key, value: unknown) =>
+    const stored = JSON.parse(text, (_key, value: unknown) =>
       typeof value === 'string' && /^\d+n$/.test(value) ? BigInt(value.slice(0, -1)) : value,
     ) as Saved & { closed: { statement: string | null } | null }
+    // Sessions saved before wallets could be connected lack these two.
+    const saved = { ...stored, wallet: stored.wallet ?? null, pendingDeposit: stored.pendingDeposit ?? null }
     if (!saved.closed) return saved
     const { statement } = saved.closed
     return { ...saved, closed: { ...saved.closed, statement: statement ? parseStatement(statement) : null } }
@@ -73,16 +91,40 @@ export function forget(): void {
   }
 }
 
-/** Creates a test wallet, deposits and registers. Reports each step and saves after each one. */
+/** Tells whether money may already be on its way, so the same session must be finished first. */
+export function isUnfinished(saved: Saved | null): boolean {
+  return saved?.deposit != null || saved?.pendingDeposit != null
+}
+
+/** The account that paid the deposit and gets the change. */
+export function payerAddress({ wallet, funderSecret }: Saved): string {
+  if (wallet) return wallet.address
+  if (!funderSecret) throw new Error('This session has no wallet')
+  return Keypair.fromSecret(funderSecret).publicKey()
+}
+
+/** How to name the wallet the change goes to. */
+export function payerName({ wallet }: Saved): string {
+  return wallet ? 'your wallet' : 'your test wallet'
+}
+
+/**
+ * Deposits and registers. The deposit comes from `wallet`, or from a new test wallet
+ * when it is null. Reports each step and saves after each one.
+ */
 export async function open(
   info: GatewayInfo,
   depositBase: bigint,
   onStep: (step: string) => void,
   previous: Saved | null,
+  wallet: WalletRef | null,
+  approve: Approve,
 ): Promise<Saved> {
-  const saved: Saved = previous ?? {
-    funderSecret: Keypair.random().secret(),
+  const saved: Saved = previous && isUnfinished(previous) ? { ...previous } : {
+    funderSecret: wallet ? null : (previous?.funderSecret ?? Keypair.random().secret()),
+    wallet,
     commitmentSecret: Keypair.random().secret(),
+    pendingDeposit: null,
     deposit: null,
     session: null,
     turns: [],
@@ -90,24 +132,68 @@ export async function open(
     recoverFrom: null,
   }
   save(saved)
-  const funder = Keypair.fromSecret(saved.funderSecret)
   const commitmentKey = Keypair.fromSecret(saved.commitmentSecret)
+  if (saved.pendingDeposit && !saved.deposit) {
+    onStep('Looking for your deposit on Stellar')
+    const found = await finishDeployment(saved.pendingDeposit)
+    saved.pendingDeposit = null
+    if (found) saved.deposit = { channelId: found.channel, openedTx: found.openHash }
+    save(saved)
+    if (!found) {
+      throw new Error('Your deposit did not go through, so no deposit was taken. You can start again.')
+    }
+  }
   if (saved.deposit) {
     onStep('Connecting to the gateway')
     const { channelId, openedTx } = saved.deposit
     saved.session = await registerChannel(GATEWAY, info, commitmentKey, channelId, openedTx)
   } else {
-    onStep('Getting free test money')
-    await fundIfMissing(funder.publicKey())
-    onStep('Locking your deposit on Stellar')
-    saved.session = await openSession(GATEWAY, info, { funder, commitmentKey }, depositBase, (channelId, openedTx) => {
+    if (saved.wallet) {
+      onStep('Checking your wallet')
+      await requireFunds(saved.wallet.address, depositBase)
+      onStep('Preparing your deposit')
+    } else {
+      onStep('Getting free test money')
+      await fundIfMissing(payerAddress(saved))
+      onStep('Locking your deposit on Stellar')
+    }
+    const onDeployed = (channelId: string, openedTx: string) => {
       saved.deposit = { channelId, openedTx }
+      saved.pendingDeposit = null
       save(saved)
       onStep('Connecting to the gateway')
-    })
+    }
+    const onSigned = (transactionXdr: string) => {
+      saved.pendingDeposit = transactionXdr
+      save(saved)
+      onStep('Locking your deposit on Stellar')
+    }
+    const keys = { funder: signerFor(saved, approve), commitmentKey }
+    saved.session = await openSession(GATEWAY, info, keys, depositBase, onDeployed, onSigned)
   }
   save(saved)
   return { ...saved }
+}
+
+/** Thrown when a connected wallet has never been used on testnet. */
+export class EmptyWallet extends Error {
+  constructor() {
+    super('This wallet has no test money yet.')
+  }
+}
+
+async function requireFunds(address: string, depositBase: bigint): Promise<void> {
+  if (!(await accountExists(address))) throw new EmptyWallet()
+  const needed = depositBase + KEEP_IN_WALLET
+  if ((await nativeBalance(address)) < needed) {
+    throw new Error(`Your wallet needs at least ${formatTokens(needed)} test XLM for this deposit.`)
+  }
+}
+
+function signerFor(saved: Saved, approve: Approve): Keypair | Signer {
+  if (saved.wallet) return walletSigner(saved.wallet, approve)
+  if (!saved.funderSecret) throw new Error('This session has no wallet')
+  return Keypair.fromSecret(saved.funderSecret)
 }
 
 /** Creates the paying side of a saved session. */
@@ -128,16 +214,16 @@ export function toMessages(turns: Turn[]): Message[] {
 }
 
 /** Starts taking the deposit back without the gateway. */
-export async function beginRecovery(saved: Saved): Promise<number> {
+export async function beginRecovery(saved: Saved, approve: Approve): Promise<number> {
   if (!saved.deposit) throw new Error('There is no deposit')
-  return startRecovery(saved.deposit.channelId, Keypair.fromSecret(saved.funderSecret))
+  return startRecovery(saved.deposit.channelId, signerFor(saved, approve))
 }
 
 /** Finishes taking the deposit back. Returns null while the wait is not over. */
-export async function completeRecovery(saved: Saved): Promise<string | null> {
+export async function completeRecovery(saved: Saved, approve: Approve): Promise<string | null> {
   if (!saved.deposit || saved.recoverFrom === null) throw new Error('Recovery has not started')
   if ((await server.getLatestLedger()).sequence < saved.recoverFrom) return null
-  return finishRecovery(saved.deposit.channelId, Keypair.fromSecret(saved.funderSecret))
+  return finishRecovery(saved.deposit.channelId, signerFor(saved, approve))
 }
 
 /** Turns an error into something a person can act on. */

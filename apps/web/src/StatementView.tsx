@@ -9,7 +9,8 @@ import {
   type VerificationReport,
 } from '@sachet/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { explain, type Saved } from './session.js'
+import { explain, payerAddress, payerName, type Saved } from './session.js'
+import { shortAddress } from './wallet.js'
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/'
 
@@ -37,7 +38,12 @@ export function StatementView({ saved, naira, onRestart }: Props) {
     () => statement && checkReceived(statement, saved.turns.flatMap((turn) => (turn.role === 'assistant' ? turn.chunks : []))),
     [statement, saved.turns],
   )
-  const arrived = received?.problems.length === 0
+  const payer = payerAddress(saved)
+  const change = {
+    name: `The change went to ${payerName(saved)}, ${shortAddress(payer)}`,
+    problems: statement && statement.session.funder !== payer ? [`The bill names ${statement.session.funder}`] : [],
+  }
+  const arrived = received?.problems.length === 0 && change.problems.length === 0
   const verdict = !report
     ? 'Checking the bill against Stellar'
     : !report.ok
@@ -67,7 +73,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
             <h2>{verdict}</h2>
             {report && received && (
               <ul className="checks">
-                {[...report.checks, received].map(({ name, problems }) => (
+                {[...report.checks, received, change].map(({ name, problems }) => (
                   <li key={name} data-ok={problems.length === 0}>
                     {name}
                     {problems.map((problem) => <small key={problem}>{problem}</small>)}
@@ -89,7 +95,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
           </div>
         </>
       ) : (
-        <p>There is no bill for this session. Whatever was left in your deposit went back to your test wallet.</p>
+        <p>There is no bill for this session. Whatever was left in your deposit went back to {payerName(saved)}, {shortAddress(payer)}.</p>
       )}
       {txHash && <p><a href={`${EXPLORER}${txHash}`} target="_blank" rel="noreferrer">See the closing transaction</a></p>}
       <button type="button" className="quiet" onClick={onRestart}>Start a new session</button>

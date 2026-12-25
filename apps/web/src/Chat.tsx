@@ -2,7 +2,7 @@ import { fitHistory, type GatewayInfo, type PaidChunk } from '@sachet/cli/client
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Meter } from './Meter.js'
 import { Recovery } from './Recovery.js'
-import { buyerFor, explain, toMessages, type Saved, type Turn } from './session.js'
+import { buyerFor, explain, payerName, toMessages, type Saved, type Turn } from './session.js'
 
 const DEFAULT_PROMPT_CHARS = 8000
 
@@ -101,7 +101,7 @@ export function Chat({ saved, info, onChange }: Props) {
       <main>
         <div className="turns" aria-live="polite">
           {turns.length === 0 && (
-            <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.{info?.idleCloseMs && ` If you leave, the session closes after ${formatWait(info.idleCloseMs)} without a payment and your change goes back to your test wallet.`}</p>
+            <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.{info?.idleCloseMs && ` If you leave, the session closes after ${formatWait(info.idleCloseMs)} without a payment and your change goes back to ${payerName(saved)}.`}</p>
           )}
           {turns.map((turn, index) =>
             turn.role === 'user' ? (

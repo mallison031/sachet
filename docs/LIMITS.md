@@ -9,10 +9,10 @@
 ## Who can lose what
 - **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment.
 - **Buyer, if the gateway disappears:** nothing beyond what was signed, after a wait of about an hour. The web app has a button for this. The terminal client keeps its test keys only in memory, so it cannot recover a deposit after it exits. It closes the session when you press Ctrl+C or close the window. If it is killed outright or loses its connection, the gateway closes the session after an hour, but the change goes to a wallet whose key is gone.
-- **Buyer, if the opening transaction times out:** the app may not learn the channel's address, and that test deposit is stuck.
+- **Buyer, if the page closes while opening:** the web app saves the signed deposit before sending it, and finds it again when the page is reopened within about 7 days. After that, Stellar's public server may no longer remember it. The terminal client does not do this, so there the test deposit is stuck.
 - **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
 - **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
-- **Gateway, on a session with no payments:** the closing fee. It was 22,697 stroops in three live runs on 24 Dec 2026. Sessions with at least one payment cover it with a 25,000 stroop opening charge, unless network fees rise above that.
+- **Gateway, on a session with no payments:** the closing fee. It was 22,697 stroops in three live runs on 24 Dec 2026 and one on 25 Dec. Sessions with at least one payment cover it with a 25,000 stroop opening charge, unless network fees rise above that.
 - **Buyer, if registration never finished:** the gateway does not know about the channel, so it cannot close it. The buyer must take the deposit back.
 
 ## Security
@@ -20,6 +20,12 @@
 - Browser keys are in local storage. This is only acceptable for test money.
 - The session ID is the only credential for a session. Anyone who has it can read the statement or close the session, but cannot spend the deposit.
 - The gateway listens on this computer only. Putting it on the internet needs HTTPS and a limit on new sessions per visitor.
+
+## Wallets
+- The web app connects to Varial (was Freighter) and Albedo. Both are covered by tests with pretend wallets. Albedo has also paid for one full live session. Varial has not been used for real yet.
+- Other wallets are not supported. LOBSTR's extension does not let a site choose the test network. The xBull connector is published without a license. A library that covers many wallets at once brought in packages with known security problems on 25 Dec 2026.
+- Passkey wallets, which are contracts and not normal accounts, cannot pay the deposit.
+- Clearing the browser during a session loses the key for small payments, and the app forgets the channel. The gateway still closes the session after an hour, and a connected wallet still gets its change.
 
 ## Money
 - Testnet only. There is no mainnet setting.

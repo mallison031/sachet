@@ -88,6 +88,11 @@ a { color: var(--print); font-weight: 600; }
 .deposits strong { font-size: 1.25rem; font-stretch: 78%; }
 .deposits input:checked + span { background: var(--white); color: var(--print); box-shadow: none; }
 .deposits input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.payers { margin-bottom: 0.6rem; }
+.payers strong { font-size: 1.0625rem; }
+.payers small { line-height: 1.3; }
+.connected { font-weight: 600; }
+.approval { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-weight: 600; }
 .pack .notice { background: none; color: var(--white); padding: 0; min-height: 1.55em; font-weight: 600; }
 .small-print { display: grid; gap: 0.9rem; font-size: 0.9375rem; padding-bottom: 1rem; }
 
@@ -205,6 +210,7 @@ textarea {
 }
 @media (max-width: 44rem) {
   .pack { padding: 3.25rem 1.5rem 2.5rem; }
+  .deposits.payers { grid-template-columns: minmax(0, 1fr); }
   .chat { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'header' 'meter' 'main'; }
   .chat header { padding: 0.75rem 1rem; }
   .chat header h1 { font-size: 1.75rem; }
