@@ -23,8 +23,7 @@ export async function runChat(
 ): Promise<void> {
   const messages: Message[] = []
   const received: PaidChunk[] = []
-  const money = (amount: bigint) =>
-    `${formatTokens(amount)} XLM${info.naira ? `, about ${formatNaira(amount, info.naira.perToken)}` : ''}`
+  const money = moneyIn(info)
 
   while (!io.signal?.aborted) {
     const content = (await io.question())?.trim()
@@ -48,6 +47,17 @@ export async function runChat(
     if (answer) messages.push({ role: 'assistant', content: answer })
   }
 
+  await finishSession(buyer, received, info, io)
+}
+
+/** Closes the session, saves its statement and compares it with what arrived. */
+export async function finishSession(
+  buyer: Pick<Buyer, 'close'>,
+  received: PaidChunk[],
+  info: Pick<GatewayInfo, 'naira'>,
+  io: Pick<ChatIo, 'write' | 'statementPath'>,
+): Promise<void> {
+  const money = moneyIn(info)
   io.write('Closing on Stellar...\n')
   const { closedTx, statement } = await closeWithRetry(buyer)
   if (!statement) return io.write('Closed. Nothing was paid, so there is no statement.\n')
@@ -59,7 +69,10 @@ export async function runChat(
   io.write(`Closed in ${closedTx}\nCheck the bill with: pnpm verify ${io.statementPath}\n`)
 }
 
-async function closeWithRetry(buyer: Buyer): ReturnType<Buyer['close']> {
+const moneyIn = ({ naira }: Pick<GatewayInfo, 'naira'>) => (amount: bigint) =>
+  naira ? `about ${formatNaira(amount, naira.perToken)} (${formatTokens(amount)} XLM)` : `${formatTokens(amount)} XLM`
+
+async function closeWithRetry(buyer: Pick<Buyer, 'close'>): ReturnType<Buyer['close']> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await buyer.close()

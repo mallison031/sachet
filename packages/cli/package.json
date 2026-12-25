@@ -15,6 +15,7 @@
     "./chat": "./src/chat.ts",
     "./client": "./src/client.ts",
     "./horizon": "./src/horizon.ts",
+    "./proxy": "./src/proxy.ts",
     "./testnet": "./src/testnet.ts"
   }
 }

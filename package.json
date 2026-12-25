@@ -12,6 +12,7 @@
     "build:web": "pnpm --filter @sachet/web build",
     "dev:gateway": "tsx --env-file-if-exists=.env apps/gateway/src/index.ts",
     "chat": "tsx packages/cli/src/index.ts chat",
+    "proxy": "tsx packages/cli/src/index.ts proxy",
     "recovery-check": "tsx scripts/recovery-check.ts",
     "e2e": "tsx scripts/gateway-e2e.ts",
     "setup:testnet": "tsx scripts/setup.ts",
