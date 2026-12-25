@@ -20,11 +20,11 @@ Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, r
 | Contract tooling | stellar-cli (version matching the contract's SDK) | Build and deploy the vendored contract. VERIFY. |
 | Persistence | SQLite with `better-sqlite3` | The server must keep the highest voucher across restarts. |
 | Web | React and Vite | Fast to build and run. |
-| Upstream model | Any OpenAI-compatible endpoint. Default: a small local model through Ollama. Hosted option behind a hard spending cap. | Judges can run it for free. |
+| Upstream model | Any OpenAI-compatible endpoint. `pnpm start` uses a small local model when Ollama is running, else a stand-in that repeats fixed text. Hosted option behind a hard spending cap. | Judges can run it for free. |
 | Tests | Vitest | Pricing and voucher logic. |
-| Lint and format | ESLint and Prettier | Consistent code. |
+| Lint | ESLint | Consistent code. |
 | CI | GitHub Actions | lint, typecheck, test. |
-| Optional | Remotion in `video/` | Demo video, kept out of the build. |
+| Optional | HyperFrames in `video/` | Demo video, kept out of the build. |
 
 ## 3. System overview
 

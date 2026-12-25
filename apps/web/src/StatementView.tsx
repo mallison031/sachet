@@ -9,6 +9,7 @@ import {
   type VerificationReport,
 } from '@sachet/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Checks } from './Checks.js'
 import { explain, payerAddress, payerName, type Saved } from './session.js'
 import { shortAddress } from './wallet.js'
 
@@ -72,14 +73,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
           <section>
             <h2>{verdict}</h2>
             {report && received && (
-              <ul className="checks">
-                {[...report.checks, received, change].map(({ name, problems }) => (
-                  <li key={name} data-ok={problems.length === 0}>
-                    {name}
-                    {problems.map((problem) => <small key={problem}>{problem}</small>)}
-                  </li>
-                ))}
-              </ul>
+              <Checks checks={[...report.checks, received, change]} />
             )}
             {failure && (
               <p className="notice" role="alert">

@@ -33,6 +33,7 @@ sachet/
 │   │       ├── upstream.ts      OpenAI-compatible model adapter
 │   │       ├── store.ts         SQLite access for sessions, chunks, vouchers
 │   │       ├── config.ts        Env parsing and caps
+│   │       ├── local-model.ts   Finds a model in Ollama for `pnpm start`, with tests
 │   │       ├── errors.ts        Errors that are safe to show
 │   │       ├── testing.ts       Fake chain and model for tests
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
@@ -46,6 +47,9 @@ sachet/
 │           ├── Meter.tsx        Payments, with a naira guide
 │           ├── Recovery.tsx     Take the deposit back without the gateway
 │           ├── StatementView.tsx
+│           ├── BillCheck.tsx    Check any bill without a session
+│           ├── Checks.tsx       The list of checks, shared by both
+│           ├── bill.ts          Read a bill file and forge one, with tests
 │           ├── Fallback.tsx     Shown if a screen crashes
 │           ├── session.ts       Keys, saved session, open and recover, with tests
 │           ├── wallet.ts        Connects Varial and Albedo, with tests

@@ -2,7 +2,15 @@
 
 Pay-per-token AI over Stellar MPP payment channels, built around people without international cards. Entry for Stellar Hacks: Full Orbit.
 
-Status: built and running on testnet, 23 Dec 2026. Chosen over Bellcheck, the other candidate.
+Status: built and running on testnet. **This is the plan we started from, not a description of the product.** `README.md` and `docs/LIMITS.md` say what exists.
+
+What turned out differently, as of 25 Dec 2026:
+
+- It uses test XLM, not USDC. The meter shows XLM and a naira guide.
+- Nobody outside the project has used it yet, so there is no `docs/USAGE.md`.
+- Not built: charge-mode fallback, passkey sign-in, recounting with a tokenizer, the SEP-24 demonstration and shared credit.
+- Added: paying from the buyer's own wallet, an opening charge that covers the closing fee, and a page where anyone can check a bill.
+- The demo video was made with HyperFrames, not Remotion.
 
 Gate: the Day 1 spike (section 10) must show one real channel open, several signed vouchers and a close on testnet by midday 22 Dec. If it fails, fall back to per-message charge mode or stop.
 
@@ -30,7 +38,7 @@ Honest limit: getting USDC onto Stellar is a real barrier. MoneyGram Ramps cash-
 ## 4. What we are building
 
 1. Gateway: an OpenAI-compatible chat endpoint that streams a model's answer in paid chunks, using the official `@stellar/mpp` channel (session) intent. It stops when payment stops.
-2. Web app: open a session, chat, watch a live meter in USDC and indicative naira, close, and get the unspent balance back.
+2. Web app: open a session, chat, watch a live meter in XLM and indicative naira, close, and get the unspent balance back.
 3. Statement: a downloadable JSON and HTML statement for each session, listing chunks, units, prices, vouchers and the closing transaction. A verifier checks the signatures, recomputes the totals and reads the closing transaction from the chain.
 4. Agent CLI: the same flow from a terminal so scripts and agents can pay the same way.
 5. Evidence: real testnet channel IDs and transaction hashes for at least one full session.
@@ -79,7 +87,7 @@ Official weights (third-party summary, re-check): working product 30, innovation
 
 - Working product: a full session runs on testnet from a clean clone, with real hashes recorded.
 - Innovation: the verifiable statement and the card-less, naira-priced experience. Metering itself is not new.
-- Market fit: a defined user, an honest account of the on-ramp problem, and a record of real sessions run by about five people.
+- Market fit: a defined user, an honest account of the on-ramp problem. Sessions by about five other people were planned and have not happened.
 - Code quality: small packages, integer money math, tests around pricing and voucher logic, typed models.
 
 Hard requirements to confirm: public GitHub repository with README and run instructions, testnet or mainnet deployment with contract IDs or transaction hashes, a run command or live link, and only work done between 14 and 29 December counts.
@@ -112,7 +120,7 @@ We will be the sixth or later build in a crowded space. We win only on execution
 - One full session on testnet with real channel ID, open hash and close hash.
 - Verifier passes on that session and fails on a tampered statement.
 - Median added latency per voucher is measured and stated.
-- At least five real sessions by other people are summarized anonymously in `docs/USAGE.md`.
+- At least five real sessions by other people are summarized anonymously in `docs/USAGE.md`. Not met as of 25 Dec 2026.
 - A judge runs the project in three commands or fewer.
 
 ## 10. Milestones and gate

@@ -12,6 +12,8 @@ When you finish, you get a bill you can check yourself. Your own browser or term
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
+**Try the main idea in ten seconds, without paying:** run it as below, open http://127.0.0.1:5173/#check-a-bill, and check a real bill and then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away.
+
 ## Who it is for
 
 People who use AI now and then and have no international card, such as students and freelancers in Nigeria. Scripts and agents can buy answers the same way, without an account.
@@ -29,18 +31,23 @@ The first install took about 80 seconds on our laptop, because it builds the pay
 
 `pnpm start` is the only command that starts the demo. You do not need to set any environment variables. All of them are listed in `.env.example`.
 
-Open http://localhost:5173. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
+Open **http://127.0.0.1:5173**. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
+
+If port 8787 is taken, set `PORT` in `.env` to another number. `pnpm chat` then needs `GATEWAY_URL=http://127.0.0.1:` and that number in front.
 
 If `pnpm install` has to compile the SQLite driver, you also need Python and a C++ compiler. This happened on Node 26.
 
 ### Use a real model
 
-By default, a **stand-in model** answers. It repeats the same fixed text, so you can test payments without installing a model. For real answers, run any OpenAI-compatible server, change `.env` and restart. We tested [Ollama](https://ollama.com) with a small model of about 400 MB. After `ollama pull qwen2.5:0.5b`:
+If [Ollama](https://ollama.com) is running on your computer, `pnpm start` uses the smallest chat model you have installed, and says which one. It never picks a model that runs in Ollama's cloud. We tested a small model of about 400 MB:
 
 ```
-UPSTREAM_BASE_URL=http://localhost:11434/v1
-UPSTREAM_MODEL=qwen2.5:0.5b
+ollama pull qwen2.5:0.5b
 ```
+
+Without Ollama, a **stand-in model** answers. It repeats the same fixed text, so you can test payments without installing a model. `pnpm start --stand-in` always uses it.
+
+For any other OpenAI-compatible server, set `UPSTREAM_BASE_URL` and `UPSTREAM_MODEL` in `.env` and restart.
 
 A model on another machine also needs `HOSTED_UNIT_CAP`, a hard lifetime limit.
 
@@ -123,7 +130,7 @@ The last two send real testnet transactions from throwaway accounts.
 
 ## Related work
 
-Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab and Leash Orbit Mou all work on it or something close. Sachet focuses on a bill the buyer can check and on people without an international card.
+Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check and on people without an international card.
 
 ## Provenance
 

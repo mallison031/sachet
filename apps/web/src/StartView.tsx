@@ -16,10 +16,11 @@ interface Props {
   previous: Saved | null
   onRetry: () => void
   onOpened: (saved: Saved) => void
+  onCheckBill: () => void
 }
 
 /** First screen: choose a deposit and open a session. */
-export function StartView({ info, problem, previous, onRetry, onOpened }: Props) {
+export function StartView({ info, problem, previous, onRetry, onOpened, onCheckBill }: Props) {
   const [deposit, setDeposit] = useState(DEPOSITS[0] as bigint)
   const [step, setStep] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -129,6 +130,9 @@ export function StartView({ info, problem, previous, onRetry, onOpened }: Props)
       </div>
 
       <div className="small-print">
+        <div>
+          <button type="button" className="quiet" onClick={onCheckBill} disabled={step !== null}>Check a bill</button>
+        </div>
         {info && (
           <p>
             {formatTokens(info.pricePer1kUnitsBase)} XLM buys 1,000 pieces, roughly 1,000 short words. {info.openingFeeBase ? `Your first payment also includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar. ` : ''}Answers come from {info.model}.

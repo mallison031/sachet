@@ -1,13 +1,18 @@
 /**
  * Runs everything on this computer: sets up testnet on the first run, then
- * starts the gateway, the web app and, when .env asks for it, the stand-in model.
+ * starts the gateway and the web app. When .env asks for the stand-in model, a
+ * real one is used instead if Ollama is running here with one installed.
  *
  *   pnpm start
+ *   pnpm start --stand-in    always use the stand-in model
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { access } from 'node:fs/promises'
+import { findLocalModel } from '../apps/gateway/src/local-model.js'
 
 const STAND_IN_PORT = '11435'
+const READY_TRIES = 60
+const READY_PAUSE_MS = 500
 const children: ChildProcess[] = []
 let stopping = false
 
@@ -37,11 +42,42 @@ process.loadEnvFile('.env')
 
 process.once('SIGINT', () => stop(0))
 process.once('SIGTERM', () => stop(0))
-const usesStandIn = new URL(process.env['UPSTREAM_BASE_URL'] || 'http://localhost').port === STAND_IN_PORT
-for (const script of [...(usesStandIn ? ['stub-model'] : []), 'dev:gateway', 'dev:web']) {
+const asksForStandIn = new URL(process.env['UPSTREAM_BASE_URL'] || 'http://localhost').port === STAND_IN_PORT
+const local = asksForStandIn && !process.argv.includes('--stand-in') ? await findLocalModel() : null
+if (local) {
+  // These win over .env in the gateway, which this starts.
+  process.env['UPSTREAM_BASE_URL'] = local.baseUrl
+  process.env['UPSTREAM_MODEL'] = local.name
+}
+process.env['GATEWAY_URL'] ??= `http://127.0.0.1:${process.env['PORT'] || '8787'}`
+
+function start(script: string): void {
   run(script).once('exit', (code) => {
     if (!stopping) console.error(`${script} stopped, so everything is stopping`)
     stop(code ?? 1)
   })
 }
-console.log('Open http://localhost:5173 when the web app is ready. Press Ctrl+C to stop.')
+
+/** Waits for the gateway, so the page never opens before it can answer. */
+async function gatewayIsReady(): Promise<void> {
+  for (let attempt = 0; attempt < READY_TRIES && !stopping; attempt++) {
+    const response = await fetch(`${process.env['GATEWAY_URL']}/v1/config`).catch(() => null)
+    if (response?.ok) return
+    await new Promise((resolve) => setTimeout(resolve, READY_PAUSE_MS))
+  }
+}
+
+if (asksForStandIn && !local) start('stub-model')
+start('dev:gateway')
+await gatewayIsReady()
+if (!stopping) {
+  start('dev:web')
+  console.log(
+    local
+      ? `Answers come from ${local.name}, running on this computer.`
+      : asksForStandIn
+        ? 'Answers are a fixed practice text. For real ones, see "Use a real model" in README.md.'
+        : `Answers come from ${process.env['UPSTREAM_MODEL']}.`,
+  )
+  console.log('Open http://127.0.0.1:5173. Press Ctrl+C to stop.')
+}

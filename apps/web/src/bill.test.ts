@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs'
+import { verifyStatement, type CloseRecord } from '@sachet/core'
+import { describe, expect, it } from 'vitest'
+import { doublePrices, readBill } from './bill.js'
+
+const sample = readBill(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
+const { session, vouchers, totals } = sample
+/** What Stellar recorded for the sample bill. */
+const closed: CloseRecord = {
+  successful: true,
+  channelId: session.channelId,
+  amountBase: totals.paidBase,
+  signatureHex: vouchers.at(-1)?.signatureHex ?? '',
+  transfers: [
+    { from: session.channelId, to: session.recipient, asset: session.asset, amountBase: totals.paidBase },
+    { from: session.channelId, to: session.funder, asset: session.asset, amountBase: totals.refundedBase },
+  ],
+}
+const failed = async (bill: typeof sample) =>
+  (await verifyStatement(bill, async () => closed)).checks.filter(({ problems }) => problems.length > 0).map(({ name }) => name)
+
+describe('checking a bill', () => {
+  it('passes the real sample', async () => {
+    expect(await failed(sample)).toEqual([])
+  })
+
+  it('catches doubled prices by signature and chain only, because the sums still add up', async () => {
+    expect(await failed(doublePrices(sample))).toEqual(['Voucher signatures are valid', 'Closing transaction matches the chain'])
+  })
+
+  it('explains a file that is not a bill', () => {
+    expect(() => readBill('hello')).toThrow('not a Sachet bill')
+    expect(() => readBill('{}')).toThrow('not a Sachet bill')
+  })
+})

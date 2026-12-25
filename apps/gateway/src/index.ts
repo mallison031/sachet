@@ -23,7 +23,13 @@ const deps: Dependencies = {
   log: (message) => console.log(`${new Date().toISOString()} ${message}`),
 }
 const sessions = new SessionService(deps)
-const server = createApp(deps, sessions).listen(config.PORT, '127.0.0.1', () => {
+const server = createApp(deps, sessions).listen(config.PORT, '127.0.0.1', (error?: NodeJS.ErrnoException) => {
+  // Express reports a failed start here too.
+  if (error) {
+    const isTaken = error.code === 'EADDRINUSE'
+    console.error(isTaken ? `Port ${config.PORT} is already in use. Set PORT in .env to another number, such as 8790, and start again.` : `The gateway could not start: ${error.message}`)
+    process.exit(1)
+  }
   deps.log(`Gateway on http://localhost:${config.PORT}, model ${config.UPSTREAM_MODEL}, payments to ${deps.recipient}`)
 })
 
