@@ -22,14 +22,14 @@ Closing a channel costs the gateway a network fee, so your first payment include
 
 When you finish, your browser checks the bill itself. You sign the seller's price list when you open a session, so a bill with changed prices fails, even if all its sums add up. The browser checks that signature, every price and every payment signature, then compares the total with the closing transaction on Stellar. It also compares the bill with the answer you received, so a piece that is missing, changed or never arrived shows up. Anyone else can check a bill too: the web app has a page for it that needs no wallet, session or gateway. If the gateway disappears, you can take back the money you did not spend.
 
-**What works:** web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. `pnpm proxy` lets existing AI apps that accept an OpenAI-compatible server pay through Sachet. One live testnet session sold two answers this way, with requests sent by `curl`. No particular app has been tested.
+**What works:** web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. `pnpm proxy` lets existing AI apps that accept an OpenAI-compatible server pay through Sachet. It has been run live on testnet twice, with requests sent by `curl`. No particular app has been tested.
 
-**On-chain proof (Stellar testnet), from one web app session, before the opening charge was added:**
+**On-chain proof (Stellar testnet), from one web app session with a signed price list:**
 
-- Channel contract: https://stellar.expert/explorer/testnet/contract/CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ
-- Opened: https://stellar.expert/explorer/testnet/tx/c937ae327bf0abf92fdecbde480955eaa5475cf42e3984b677dea4374cc0af1d
-- Closed: https://stellar.expert/explorer/testnet/tx/30f6dbd0a5643269a7810c28c36379e34cee2d6bdf2ed9331fc9a30d10942a8e
-- A later terminal session with the opening charge, closed: https://stellar.expert/explorer/testnet/tx/d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6
+- Channel contract: https://stellar.expert/explorer/testnet/contract/CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ
+- Opened: https://stellar.expert/explorer/testnet/tx/c40ecc913544fa6bd734d643a243c4a8692b2d872901e5ecf8911e17c09e4769
+- Closed: https://stellar.expert/explorer/testnet/tx/d8fa0c6cef99ef43c5a5a958539e6d9bb3c86e40a07e74fdc8002e9d32fd4c54
+- An earlier terminal session with the opening charge, closed: https://stellar.expert/explorer/testnet/tx/d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6
 - A web app session paid from an Albedo wallet, with 0.99718 of 1 XLM returned to it, closed: https://stellar.expert/explorer/testnet/tx/5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db
 - A session bought through `pnpm proxy` with answers from Qwen 2.5 0.5B, closed: https://stellar.expert/explorer/testnet/tx/6dcc4ea5b3cec05bc656f3c617a842d21f3b74f42e4e25e9ddbe3fa297388832
 - The sample bill on the live page, the first with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266
@@ -37,7 +37,7 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 
 **What does not yet:** it is testnet only and uses test XLM. It shows naira but cannot take it (`docs/NAIRA.md`). If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with one small model, Qwen 2.5 0.5B on Ollama. The bill cannot prove which model answered. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. Nobody outside the project has used it yet. Scripted buyers test it on a fake chain, but they are not real users.
 
-**Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. The live page below only checks bills, because the chat needs the gateway.
+**Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. Windows has not been tested. The live page below only checks bills, because the chat needs the gateway.
 
 **Live page, nothing to install (see a real bill pass and a forged one fail):** https://mallison031.github.io/sachet/
 

@@ -78,6 +78,19 @@ Channel `CCJQK3F7SRAJ4MEPGQ6J6KWX53YJDAAPZBYBOXLZ7ATCQFU5RPTFCF55`:
 
 The answers were 19 and 32 pieces, so 5,100 stroops plus the 25,000 opening charge. The second stopped at the limit the request set. The closing fee was 22,697 stroops and opening cost 149,115. The bill passed `pnpm verify`, and a copy with a changed total failed.
 
+## A web app session with a signed price list, 25 Dec 2026
+
+One question in the web app, paid from its free test wallet and answered by Qwen 2.5 0.5B on Ollama. The page was served by `pnpm start --public` and opened on the same computer. It was reloaded before closing, and nothing was lost.
+
+Channel `CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | `c40ecc913544fa6bd734d643a243c4a8692b2d872901e5ecf8911e17c09e4769` |
+| Close, 30,100 paid and 9,969,900 returned | `d8fa0c6cef99ef43c5a5a958539e6d9bb3c86e40a07e74fdc8002e9d32fd4c54` |
+
+Four payments for 51 pieces, plus the 25,000 stroop opening charge. The page said the bill matches, and so did `pnpm verify`. A copy with half the price and twice the pieces failed.
+
 ## The proxy carries on after an idle close, 25 Dec 2026
 
 The gateway ran with its idle limit set to 20 seconds for the test. We sent one request with `curl`, waited until the gateway closed the idle session, then sent another. Answers came from Qwen 2.5 0.5B. The second session deposited exactly what the first returned.

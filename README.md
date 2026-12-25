@@ -45,7 +45,7 @@ AI is often billed by the token, and the seller does the counting. A [2026 paper
 
 ## How to run
 
-You need Node 22.23.4 or newer and pnpm 11.
+You need Node 22.23.4 or newer and pnpm 11. We run it on macOS, and GitHub runs the tests and the web build on Linux. Windows has not been tested.
 
 ```
 pnpm install
@@ -97,7 +97,7 @@ It opens a session with 1 test XLM and prints an address, a key and a model name
 
 The gateway closes a session after an hour without a payment. The next question then saves that bill and opens another session with only the money that was left. Each session has its own opening charge and its own bill file.
 
-It handles text chat only, with no tools or images, and answers one request at a time. One live session on testnet sold two answers this way, and its bill verifies. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Those requests came from `curl`, so no particular app has been tested yet.
+It handles text chat only, with no tools or images, and answers one request at a time. It has been run live on testnet twice, once through an idle close, and all three bills verify. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Those requests came from `curl`, so no particular app has been tested yet.
 
 ### Put the chat online
 
@@ -134,11 +134,11 @@ A session needs two transactions from you and the gateway together, however many
 
 ## What has been proven
 
-One web app session on testnet, with answers from a real model (Qwen 2.5 0.5B):
+One web app session on testnet, with a signed price list and an answer from a real model (Qwen 2.5 0.5B):
 
-- Channel contract: [`CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ`](https://stellar.expert/explorer/testnet/contract/CBLQSBO7MFDZWN4HKLKFYAF4LN6HJXG55A6XV2I25MMFELBC2NSYHTZJ)
-- Opened in [`c937ae32…`](https://stellar.expert/explorer/testnet/tx/c937ae327bf0abf92fdecbde480955eaa5475cf42e3984b677dea4374cc0af1d)
-- Closed in [`30f6dbd0…`](https://stellar.expert/explorer/testnet/tx/30f6dbd0a5643269a7810c28c36379e34cee2d6bdf2ed9331fc9a30d10942a8e)
+- Channel contract: [`CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ`](https://stellar.expert/explorer/testnet/contract/CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ)
+- Opened in [`c40ecc91…`](https://stellar.expert/explorer/testnet/tx/c40ecc913544fa6bd734d643a243c4a8692b2d872901e5ecf8911e17c09e4769)
+- Closed in [`d8fa0c6c…`](https://stellar.expert/explorer/testnet/tx/d8fa0c6cef99ef43c5a5a958539e6d9bb3c86e40a07e74fdc8002e9d32fd4c54)
 
 The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
