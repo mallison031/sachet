@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sachet">
+  <rect width="512" height="512" fill="#ffd21e"/>
+  <g transform="translate(256 256) scale(.86) translate(-256 -256)">
+    <path fill="#1438c9" d="M80 88l44-44 44 44 44-44 44 44 44-44 44 44 44-44 44 44v336l-44 44-44-44-44 44-44-44-44 44-44-44-44 44-44-44z"/>
+    <path fill="none" stroke="#fff" stroke-width="64" d="M334 206C334 160 304 138 256 138C208 138 178 162 178 198C178 284 334 228 334 314C334 350 304 374 256 374C208 374 178 352 178 306"/>
+  </g>
+</svg>

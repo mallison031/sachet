@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="96" alt="Sachet logo">
+
 # Sachet
 
 ![Sachet's chat screen. Each payment for the answer hangs in a strip on the right. Sample data.](docs/web-app.jpg)

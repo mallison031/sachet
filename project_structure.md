@@ -103,6 +103,7 @@ sachet/
 │   ├── sample-statement.json    Real bill with a signed price list, for `pnpm verify` and the public page
 │   ├── spike-statement.json     Real bill from the first spike, without one
 │   ├── USAGE.md                 Anonymous summary of real sessions
+│   ├── logo.svg, logo.png      The logo, for the README and DoraHacks
 │   ├── web-app.jpg              Screenshot for the README
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page
 │   ├── SELLING.md               Guide to selling answers from your own computer
