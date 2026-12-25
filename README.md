@@ -4,11 +4,11 @@
 
 [Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (6 MB). Its app screens use sample data.
 
-Pay-as-you-go AI chat on Stellar. Put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. No card and no account.
+AI for the days you need it, and a bill you can check. Put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. No monthly plan and no account.
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
 
-When you finish, you get a bill you can check yourself. Your own browser or terminal checks every payment signature and compares the total with the closing transaction on Stellar.
+You see every piece you pay for. When you finish, your own browser or terminal checks every payment signature and compares the total with the closing transaction on Stellar.
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
@@ -16,7 +16,32 @@ Everything here runs on **Stellar testnet with free test XLM**.
 
 ## Who it is for
 
-People who use AI now and then and have no international card, such as students and freelancers in Nigeria. Scripts and agents can buy answers the same way, without an account.
+**Buyers:** people who need AI a few days a month, not every day, and do not want to pay for the whole month. A student in exam week or a freelancer with one job on is the person we have in mind. Nobody like that has tested it yet.
+
+**Sellers:** anyone with a computer that can run a model, such as a campus tech club or a cyber cafe. They set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
+
+**Who should not use it:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are better.
+
+### What it costs next to ChatGPT
+
+| | ChatGPT free | ChatGPT Go | Sachet, at its test prices |
+|---|---|---|---|
+| Price | ₦0, with limits | ₦7,000 a month | About ₦1.59 for 1,000 pieces, plus about ₦2.78 a session |
+| 8 days of use in a month | ₦0 | ₦7,000 | About ₦60 |
+| A month without use | ₦0 | ₦7,000, unless you cancel | ₦0 |
+| Quality of answers | Much better | Much better | Tested with one very small model |
+| Real money | Yes | Yes | No, testnet only |
+| A bill you can check | Not needed, it is free | Not needed, the price is flat | Yes |
+
+How we worked this out, on 25 Dec 2026:
+
+- ChatGPT Go was [reported at ₦7,000 a month, payable in naira](https://technext24.com/2025/10/17/chatgpt-naira-pricing/) in October 2025. [A competitor's page](https://www.zemith.com/en/learn/chatgpt-price-nigeria) listed the same price in December 2026. We did not check it with OpenAI.
+- One day of use means one session and 3,000 pieces, about ten medium answers. A session's fixed cost is the 0.0025 XLM opening charge and the 0.0149 XLM network fee one wallet paid to open. 1 XLM is taken as ₦159.49, the rate on 23 Dec 2026.
+- **Our price is a test price, not a business.** It does not cover a computer or a strong hosted model. What matters is the room it leaves: for someone who uses AI 8 days a month, Sachet stays cheaper than Go until a seller charges about ₦290 for 1,000 pieces.
+
+### Why a checkable bill
+
+AI is often billed by the token, and the seller does the counting. A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces, and you would see it but not be stopped from paying for it.
 
 ## How to run
 
@@ -60,6 +85,22 @@ The web app starts with a free test wallet, so you need nothing to try it. You c
 
 Your wallet approves the deposit once. After that, a key made in your browser signs the small payments. It can never spend more than the deposit. One full live session on testnet was paid from Albedo, and the change came back to it. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Varial has only been tested with a pretend wallet so far.
 
+### Use your own AI app
+
+`pnpm proxy` lets an app that can talk to an OpenAI-compatible server pay through Sachet:
+
+```
+pnpm proxy
+```
+
+It opens a session with 1 test XLM and prints an address, a key and a model name to enter in your app. The app cannot spend more than that deposit. Press Ctrl+C to close, get the change and save the bill.
+
+It handles text chat only, with no tools or images, and answers one request at a time. It is tested against the gateway on a fake chain. It has not been run on testnet or with a particular app yet.
+
+### Put the chat online
+
+`pnpm start --public` serves the page and the gateway from one address, ready for a tunnel, so people can chat from a phone. See [docs/SELLING.md](docs/SELLING.md).
+
 ### Use the terminal
 
 With `pnpm start` running, open a second terminal:
@@ -86,7 +127,7 @@ A session needs two transactions from you and the gateway together, however many
 | `apps/web` | Web app |
 | `apps/gateway` | Sells the answers, stores vouchers in SQLite, closes channels |
 | `packages/core` | Prices, voucher signatures, statements and the verifier |
-| `packages/cli` | `chat` and `verify`, plus the client the web app shares |
+| `packages/cli` | `chat`, `proxy` and `verify`, plus the client the web app shares |
 | `contracts/one-way-channel` | Stellar's official contract, not modified |
 
 ## What has been proven
@@ -114,9 +155,9 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 - The bill proves prices, payments and signatures. It **cannot** prove which model answered or that pieces were counted honestly.
 - A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.
-- Getting money onto Stellar in Nigeria is still hard, and Sachet does not solve that. Naira amounts use a fixed, dated rate and are only a guide.
+- You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.
 - Only one small real model has been tested. Its answers can be wrong.
-- No one outside the project has used it yet.
+- No one outside the project has used it yet. [docs/TESTERS.md](docs/TESTERS.md) is the plan for testing it with real people.
 
 ## Checks
 
@@ -130,7 +171,7 @@ The last two send real testnet transactions from throwaway accounts.
 
 ## Related work
 
-Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check and on people without an international card.
+Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check and on people who need AI only some days.
 
 ## Provenance
 

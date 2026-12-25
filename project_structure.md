@@ -36,6 +36,8 @@ sachet/
 │   │       ├── config.ts        Env parsing and caps
 │   │       ├── local-model.ts   Finds a model in Ollama for `pnpm start`, with tests
 │   │       ├── errors.ts        Errors that are safe to show
+│   │       ├── proxy.test.ts    The proxy from packages/cli against a real gateway
+│   │       ├── public.test.ts   Serving the web app, and limits for visitors
 │   │       ├── testing.ts       Fake chain and model for tests
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
 │   └── web/
@@ -46,7 +48,8 @@ sachet/
 │           ├── App.tsx          Picks the screen
 │           ├── StartView.tsx    Choose a deposit and open
 │           ├── Chat.tsx
-│           ├── Meter.tsx        Payments, with a naira guide
+│           ├── Meter.tsx        Payments so far
+│           ├── Money.tsx        An amount in naira, with the exact XLM
 │           ├── Recovery.tsx     Take the deposit back without the gateway
 │           ├── StatementView.tsx
 │           ├── BillCheck.tsx    Check any bill without a session
@@ -74,6 +77,7 @@ sachet/
 │       └── src/
 │           ├── index.ts         Entry
 │           ├── chat.ts          Terminal chat
+│           ├── proxy.ts         Lets AI apps buy answers from a session
 │           ├── client.ts        Buyer's side of a session, shared with the web app
 │           ├── testnet.ts       Testnet accounts, channels, wallet signing and recovery, with tests
 │           ├── horizon.ts       Reads closing transactions from testnet Horizon
@@ -97,6 +101,9 @@ sachet/
 │   ├── USAGE.md                 Anonymous summary of real sessions
 │   ├── web-app.jpg              Screenshot for the README
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page
+│   ├── SELLING.md               Guide to selling answers from your own computer
+│   ├── TESTERS.md               Plan and questions for testing with real people
+│   ├── NAIRA.md                 What is missing before anyone can pay in naira
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers
 └── video/                       Demo video, made with HyperFrames

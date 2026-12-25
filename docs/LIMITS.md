@@ -19,7 +19,9 @@
 - The channel contract has not been audited.
 - Browser keys are in local storage. This is only acceptable for test money.
 - The session ID is the only credential for a session. Anyone who has it can read the statement or close the session, but cannot spend the deposit.
-- The gateway listens on this computer only. Putting it on the internet needs HTTPS and a limit on new sessions per visitor.
+- The gateway listens on this computer only. `pnpm start --public` prepares it for a tunnel, which adds HTTPS. New sessions and questions are limited to 60 a minute for each visitor, and open sessions to 200. We have not run it through a tunnel yet.
+- `TRUSTED_PROXIES` must match what is in front of the gateway. If it is too high, a visitor can pretend to be many people and dodge the rate limit.
+- `pnpm proxy` listens on this computer only and needs a key it makes at each start. Any program that has the key can spend the deposit, and no more than that.
 
 ## Wallets
 - The web app connects to Varial (was Freighter) and Albedo. Both are covered by tests with pretend wallets. Albedo has also paid for one full live session. Varial has not been used for real yet.
@@ -31,11 +33,18 @@
 - Testnet only. There is no mainnet setting.
 - The token is test XLM, not USDC.
 - The naira rate is saved at setup and does not update.
-- Getting real money onto Stellar from Nigeria is not solved here.
+- Naira cannot be used to pay. See `NAIRA.md` for what is missing.
+- The price is a test price. It does not cover a computer or a hosted model.
 
 ## Content
 - There is no moderation. A public service would need a policy, reporting and blocking, and would need to check that the model's license allows resale.
 - The gateway does not store or log prompts or answers. The model server may.
+
+## Using your own AI app
+- `pnpm proxy` takes text chat only. It refuses tools and images, and ignores settings such as temperature.
+- A `max_tokens` limit from the app stops at the end of the chunk that reaches it, so up to 15 extra pieces may arrive and be paid for.
+- Some apps send extra requests, such as one to name the chat. Those are paid for too.
+- Its keys are in memory only, as in the terminal chat. If it is killed outright, the change goes to a wallet whose key is gone.
 
 ## Testing
 - Nobody outside the project has used Sachet yet. Whether people understand it or want it is unknown.

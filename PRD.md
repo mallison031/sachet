@@ -10,6 +10,8 @@ What turned out differently, as of 25 Dec 2026:
 - Nobody outside the project has used it yet, so there is no `docs/USAGE.md`.
 - Not built: charge-mode fallback, passkey sign-in, recounting with a tokenizer, the SEP-24 demonstration and shared credit.
 - Added: paying from the buyer's own wallet, an opening charge that covers the closing fee, and a page where anyone can check a bill.
+- The audience changed. ChatGPT now has a cheap plan payable in naira, so "no international card" is no longer the main reason. It is now people who need AI only some days. See `README.md`.
+- `pnpm proxy` lets existing AI apps pay through Sachet, in place of the OpenAI-compatible route planned for the gateway.
 - The demo video was made with HyperFrames, not Remotion.
 
 Gate: the Day 1 spike (section 10) must show one real channel open, several signed vouchers and a close on testnet by midday 22 Dec. If it fails, fall back to per-message charge mode or stop.

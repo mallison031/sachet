@@ -21,6 +21,8 @@ pnpm recovery-check --live  both ways a buyer gets money back (spends testnet fu
 pnpm dev:web          run the web app
 pnpm build:web        build the web app
 pnpm chat             chat from the terminal (spends testnet funds, ask first)
+pnpm proxy            let an AI app pay from a session (spends testnet funds, ask first)
+pnpm start --public   one address for page and gateway, ready for a tunnel
 pnpm build:contract   build the vendored contract (needs stellar CLI and Rust)
 pnpm spike            Day 1 spike, dry run (sends nothing)
 pnpm spike --live     real testnet run (spends testnet funds, ask first)

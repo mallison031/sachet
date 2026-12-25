@@ -1,0 +1,55 @@
+# Sell AI from your own computer
+
+For someone with a computer that can run a small model: a campus tech club, a cyber cafe, a developer. You set the price. Buyers pay you directly on Stellar, piece by piece, and no payment company sits in between.
+
+**This is testnet only.** You can try all of it today, but the money is free test money.
+
+## 1. Run a model
+Install [Ollama](https://ollama.com) and get a model. This one is about 400 MB:
+```
+ollama pull qwen2.5:0.5b
+```
+A bigger model gives better answers and needs a stronger computer. Check that the model's license allows you to sell its answers.
+
+## 2. Start Sachet
+```
+pnpm install
+pnpm start
+```
+Try it at http://127.0.0.1:5173. The first start makes your keys in `.env`. Keep that file private: whoever has it can take what you earn.
+
+## 3. Set your price
+In `.env`:
+
+| Setting | Meaning | Now |
+|---|---|---|
+| `PRICE_PER_1K_UNITS_BASE` | Price of 1,000 pieces. 10,000,000 is 1 XLM | `100000`, or 0.01 XLM |
+| `OPENING_FEE_BASE` | Added once to a buyer's first payment, to cover your closing fee | `25000`, or 0.0025 XLM |
+| `MAX_OPEN_SESSIONS` | Most buyers at once | `200` |
+
+The price now is for testing. It was not worked out from electricity, a computer or a hosted model. Work out yours before charging anyone.
+
+You pay a network fee each time a session closes. It was 0.0022697 XLM in our runs. If a buyer opens a session and asks nothing, you pay it and earn nothing.
+
+## 4. Let other people in
+```
+pnpm start --public
+```
+This serves the web app and the gateway from one address, `http://127.0.0.1:8787`. In a second terminal, point a tunnel at it. Cloudflare's [quick tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) needs no account:
+```
+cloudflared tunnel --url http://127.0.0.1:8787
+```
+It prints an https address you can send to people. They can chat from a phone.
+
+Before you share it:
+- **It stops when your computer sleeps or you close the terminal,** and the address is new every time. Cloudflare says quick tunnels are for testing, with no promise that they stay up.
+- **Anyone with the address can use your model.** Sachet does not check what people ask. Share it with people you know, and stop it when they are done.
+- Ask buyers to close their session before you stop. If you stop first, they can still take back the unspent money themselves, after a wait of about an hour.
+- Use `--public` only behind a tunnel. It trusts the tunnel to say who each visitor is, for the rate limit.
+
+We have run `pnpm start --public` on one computer. We have not yet run it through a tunnel.
+
+## What you cannot do yet
+- Take real money.
+- Sell more than one model from one gateway.
+- Prove to buyers which model answered. The bill proves the prices and payments, not the model.

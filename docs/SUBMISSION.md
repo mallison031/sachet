@@ -2,11 +2,15 @@
 
 **Name:** Sachet
 
-**One line:** Pay-as-you-go AI chat on Stellar, with a bill you can check yourself.
+**One line:** AI for the days you need it, paid by the piece on Stellar, with a bill you can check yourself.
 
 **Description**
 
-In Nigeria, small sachets sell because people can buy just what they need today. AI subscriptions work the other way: a monthly price and an international card.
+In Nigeria, small sachets sell because people can buy just what they need today. AI plans work the other way: you pay for the whole month.
+
+**Who it is for:** people who need AI a few days a month, such as a student in exam week or a freelancer with one job on. ChatGPT now has a plan reported at ₦7,000 a month and payable in naira, so a missing card is no longer the main problem. Paying for 30 days to use 8 is. At our test prices those 8 days cost about ₦60. A real seller would charge more, and Sachet would stay cheaper until about ₦290 for 1,000 pieces. If a free plan covers you, or you use AI every day, Sachet is not for you. The README shows the working.
+
+**Who sells:** anyone who can run a model, such as a campus tech club or a cyber cafe. `docs/SELLING.md` shows how.
 
 Sachet lets you put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. It uses Stellar's MPP payment channels, so a whole session needs only an opening and a closing transaction.
 
@@ -14,9 +18,11 @@ You can pay the deposit from your own Stellar wallet, and the change goes straig
 
 Closing a channel costs the gateway a network fee, so your first payment includes a flat opening charge of 0.0025 XLM. You see it before you deposit, and you pay nothing if you ask nothing. In a live test on 24 Dec 2026, a short chat paid 0.00282 XLM in total and the closing fee was 0.0022697 XLM.
 
+**Why the bill matters:** AI is often billed by the token, and the seller does the counting. A 2026 paper (https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate the count by a lot without being caught. With Sachet you see every piece you pay for, and hidden text is never charged for.
+
 When you finish, your browser checks the bill itself. It checks every price and payment signature, then compares the total with the closing transaction on Stellar. It also compares the bill with the answer you received, so a piece that is missing, changed or never arrived shows up. Anyone else can check a bill too: the web app has a page for it that needs no wallet, session or gateway. If the gateway disappears, you can take back the money you did not spend.
 
-**What works:** web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet.
+**What works:** web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. `pnpm proxy` lets existing AI apps that accept an OpenAI-compatible server pay through Sachet. It is tested on a fake chain only.
 
 **On-chain proof (Stellar testnet), from one web app session, before the opening charge was added:**
 
@@ -27,7 +33,7 @@ When you finish, your browser checks the bill itself. It checks every price and 
 - A web app session paid from an Albedo wallet, with 0.99718 of 1 XLM returned to it, closed: https://stellar.expert/explorer/testnet/tx/5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db
 - All other sessions and recovery tests: https://github.com/mallison031/sachet/blob/main/docs/EVIDENCE.md
 
-**What does not yet:** it is testnet only and uses test XLM. If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with one small model, Qwen 2.5 0.5B on Ollama. The bill cannot prove which model answered. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. Nobody outside the project has used it yet. Scripted buyers test it on a fake chain, but they are not real users.
+**What does not yet:** it is testnet only and uses test XLM. It shows naira but cannot take it (`docs/NAIRA.md`). If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with one small model, Qwen 2.5 0.5B on Ollama. The bill cannot prove which model answered. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. Nobody outside the project has used it yet. Scripted buyers test it on a fake chain, but they are not real users.
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. The live page below only checks bills, because the chat needs the gateway.
 

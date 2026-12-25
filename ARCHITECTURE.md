@@ -163,7 +163,9 @@ What the statement cannot prove: that the unit counts are honest, that the price
 | `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement, or none if nothing was paid. |
 | `GET /v1/sessions/:id/statement` | Statement JSON, after close. |
 | `GET /healthz` | Liveness. |
-| `POST /v1/chat/completions` | P1: OpenAI-compatible wrapper for agents, backed by the same session. |
+| `GET /` | The built web app, only when `WEB_DIR` is set. |
+
+The OpenAI-compatible route is not on the gateway. `pnpm proxy` offers it on the buyer's own computer, because the buyer's key signs the payments and must not leave it.
 
 The session id is the only credential on these routes, so clients must keep it private.
 

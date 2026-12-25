@@ -4,7 +4,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 
 ## What it is
 - Pay-per-token AI chat on Stellar testnet using the official MPP channel (session) intent and the official one-way-channel contract.
-- Differentiators: card-less, naira-priced display, and a downloadable statement that a verifier checks against the chain.
+- Differentiators: no monthly plan, naira-first display, and a downloadable statement that a verifier checks against the chain.
 
 ## Stack
 - TypeScript strict, Node 22.23.4+, pnpm workspaces.
@@ -16,7 +16,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - `packages/core`: types, pricing, statements, verification.
 - `apps/gateway`: server, voucher store, session lifecycle.
 - `apps/web`: chat and live meter.
-- `packages/cli`: agent client and `verify`.
+- `packages/cli`: terminal chat, `verify`, and `proxy`, which lets AI apps pay from a session.
 - `contracts/one-way-channel`: vendored, unmodified.
 
 ## Payment loop
