@@ -39,7 +39,7 @@ async function open(deposit = DEPOSIT) {
     chain,
   })
   chain.info.depositedBase = deposit
-  const terms = { pricePer1kUnitsBase: PRICE, openingFeeBase: FEE }
+  const terms = { ...t.TERMS, chunkUnits: 16, pricePer1kUnitsBase: PRICE, openingFeeBase: FEE }
   const session = await registerChannel(gateway.root, terms, t.buyer, t.channelId, t.registration.openedTx)
   return createBuyer(gateway.root, session, t.buyer)
 }

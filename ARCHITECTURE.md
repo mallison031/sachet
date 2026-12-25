@@ -66,7 +66,7 @@ Design A (P0): every chunk is one ordinary paid request through the SDK's 402 fl
 
 Design B (fallback if latency is too high): one SSE stream with vouchers sent through a separate endpoint. Only build this if the spike shows Design A is too slow. It needs a custom voucher format, so avoid it if possible.
 
-Chunk size is a setting (default 16 units). Larger chunks reduce round trips and raise the worst-case loss for either side. Measure and report.
+Chunk size is a setting (default 16 units). Larger chunks reduce round trips and raise the worst-case loss for either side. 64 is the most, enforced by the buyer's client and not only by the gateway. Measure and report.
 
 Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered.
 
@@ -97,6 +97,7 @@ type Session = {
   status: "open" | "closing" | "closed" | "failed";
   openedTx?: string;
   closedTx?: string;
+  termsSignatureHex?: string; // buyer's signature over the price list, missing before 25 Dec 2026
   createdAt: string;          // RFC 3339
 };
 
@@ -104,7 +105,7 @@ type PriceList = {
   model: string;
   pricePer1kUnitsBase: bigint;
   openingFeeBase?: bigint; // missing on sessions from before 24 Dec 2026, means zero
-  unitDefinition: string;     // e.g. "one streamed delta from the upstream model"
+  unitDefinition: string;     // the same fixed words for buyer and gateway
   ngnPerUsd?: { rate: string; asOf: string; note: "indicative" };
 };
 
@@ -140,7 +141,7 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 `sachet verify statement.json` does the following:
 
 1. Check the schema version and that sequence numbers are contiguous.
-2. Recompute each chunk price from its units and the price list, with the opening charge on the first chunk only. Compare.
+2. Recompute each chunk price from its units and the price list, with the opening charge on the first chunk only. Compare. Then check the buyer's signature over the price list, chunk size, model name, channel and opening transaction. A bill without one gets a note, not a failure.
 3. Recompute cumulative totals. Compare with each voucher.
 4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
 5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
@@ -150,14 +151,14 @@ The buyer's own apps add one more check, `checkReceived` in `packages/core`: eac
 
 P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
 
-What the statement cannot prove: that the unit counts are honest, that the price list was the one shown to the buyer, that the right model produced the text, or that the delivered text was good. Say so in the README.
+What the statement cannot prove: that the unit counts are honest, the prices when the bill has no signed price list, that the right model produced the text, or that the delivered text was good. Say so in the README.
 
 ## 9. Gateway API
 
 | Route | Purpose |
 |---|---|
 | `GET /v1/config` | What a client needs before opening a channel: recipient, token, contract hash, price and limits. |
-| `POST /v1/sessions` | Register a funded channel with its opening transaction and a signature over a zero voucher. Returns the price list. Repeating it returns the same session. |
+| `POST /v1/sessions` | Register a funded channel with its opening transaction a signature over a zero voucher and a signature over the price list. Refused with `terms_changed` when the prices differ from the gateway's. Returns the price list. Repeating it returns the same session. |
 | `POST /v1/sessions/:id/chat` | Submit a prompt and begin the paused generation. |
 | `POST /v1/sessions/:id/chunk` | Paid request that returns the next chunk. Uses the MPP 402 flow. |
 | `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement, or none if nothing was paid. |
@@ -213,4 +214,5 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | Zero voucher signature to register | Accept any channel address | Proves the buyer holds the key, and lets an unused channel be closed and refunded. |
 | Horizon for statement checks | Soroban RPC | Horizon keeps older history. |
 | `generatedAt` is an input to the statement builder | Reading the clock inside it | The same input always gives the same statement. |
+| Buyer signs the price list with the session key | Trust the price list on the bill | Vouchers sign only totals, so a bill with half the price and twice the pieces still added up. The bytes are JSON text, so they can never pass as a voucher. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |

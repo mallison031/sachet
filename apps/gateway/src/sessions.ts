@@ -3,7 +3,9 @@ import {
   buildStatement,
   checkVoucherAmount,
   paymentPrice,
+  isTermsSignatureValid,
   isVoucherSignatureValid,
+  UNIT_DEFINITION,
   type Chunk,
   type Statement,
   type StatementSession,
@@ -27,6 +29,8 @@ export interface Registration {
   openedTx: string
   /** Signature over a zero voucher. Proves the sender holds the commitment key. */
   zeroSignatureHex: string
+  /** Signature over the price list. Goes on the bill, as proof of what the buyer agreed to. */
+  termsSignatureHex: string
 }
 
 /** Everything the session service needs from outside. */
@@ -70,7 +74,7 @@ export class SessionService {
   /** Accepts a funded channel. Registering it again returns the same session. */
   async register(registration: Registration): Promise<StatementSession> {
     const { config, store, chain } = this.#deps
-    const { channelId, openedTx, zeroSignatureHex } = registration
+    const { channelId, openedTx, zeroSignatureHex, termsSignatureHex } = registration
     const info = await chain.readChannel(channelId)
     if (!info) throw new ApiError(422, 'not_a_channel', 'This is not a supported channel contract.')
     const proof = { cumulativeBase: 0n, signatureHex: zeroSignatureHex }
@@ -100,11 +104,15 @@ export class SessionService {
         model: config.UPSTREAM_MODEL,
         pricePer1kUnitsBase: config.PRICE_PER_1K_UNITS_BASE,
         openingFeeBase: config.OPENING_FEE_BASE,
-        unitDefinition: 'one streamed piece of text from the model',
+        unitDefinition: UNIT_DEFINITION,
       },
       chunkUnits: config.CHUNK_UNITS,
       openedTx,
+      termsSignatureHex,
       createdAt: new Date().toISOString(),
+    }
+    if (!isTermsSignatureValid(session, info.commitmentPubkey, termsSignatureHex)) {
+      throw new ApiError(409, 'terms_changed', 'The prices changed while you were opening. Reload to see the new ones, then finish opening or take your deposit back.')
     }
     // Another request may have registered the channel while this one read the chain.
     const raced = store.getSessionByChannel(channelId)

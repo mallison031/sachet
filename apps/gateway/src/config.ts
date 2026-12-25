@@ -1,3 +1,4 @@
+import { MAX_CHUNK_UNITS } from '@sachet/core'
 import { Asset, Networks, StrKey } from '@stellar/stellar-sdk'
 import { z } from 'zod'
 
@@ -36,7 +37,8 @@ const schema = z
       .default(25_000n),
     NGN_PER_TOKEN: z.string().regex(/^\d+(\.\d+)?$/).optional(),
     NGN_RATE_DATE: z.iso.date().optional(),
-    CHUNK_UNITS: whole(16),
+    // Buyers refuse to pay for more than this at once.
+    CHUNK_UNITS: z.coerce.number().int().positive().max(MAX_CHUNK_UNITS).default(16),
     MAX_DEPOSIT_BASE: base(100_000_000n),
     MAX_SESSION_SPEND_BASE: base(50_000_000n),
     MAX_UNITS_PER_REQUEST: whole(1024),

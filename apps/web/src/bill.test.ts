@@ -24,8 +24,8 @@ describe('checking a bill', () => {
     expect(await failed(sample)).toEqual([])
   })
 
-  it('catches doubled prices by signature and chain only, because the sums still add up', async () => {
-    expect(await failed(doublePrices(sample))).toEqual(['Voucher signatures are valid', 'Closing transaction matches the chain'])
+  it('catches doubled prices by signatures and chain only, because the sums still add up', async () => {
+    expect(await failed(doublePrices(sample))).toEqual(['The buyer signed this price list', 'Voucher signatures are valid', 'Closing transaction matches the chain'])
   })
 
   it('explains a file that is not a bill', () => {

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { commitmentBytes } from './commitment.js'
 import { paymentPrice } from './pricing.js'
 import { buildStatement, parseStatement, serializeStatement } from './statement.js'
+import { termsBytes } from './terms.js'
 import type { CloseRecord, Statement } from './types.js'
-import { verifyStatement } from './verify.js'
+import { hasNotes, verifyStatement } from './verify.js'
 
 const signer = Keypair.random()
 const channelId = StrKey.encodeContract(Buffer.alloc(32, 7))
@@ -17,6 +18,12 @@ const PRICE_PER_1K = 1501n
 const sign = (amount: bigint) => 
   Buffer.from(signer.sign(commitmentBytes(channelId, amount))).toString('hex')
 
+/** Signs the statement's own price list, as the buyer does at registration. */
+function signTerms(statement: Statement): Statement {
+  statement.session.termsSignatureHex = Buffer.from(signer.sign(termsBytes(statement.session))).toString('hex')
+  return statement
+}
+
 /** A valid statement: full chunks followed by one short chunk. */
 function makeStatement(fullChunks = 2, openingFeeBase?: bigint): Statement {
   const priceList = { model: 'test', pricePer1kUnitsBase: PRICE_PER_1K, openingFeeBase, unitDefinition: 'one piece' }
@@ -26,7 +33,7 @@ function makeStatement(fullChunks = 2, openingFeeBase?: bigint): Statement {
     total += priceBase
     return { seq: index + 1, units, textSha256: 'ab'.repeat(32), priceBase, cumulativeBase: total }
   })
-  return buildStatement({
+  return signTerms(buildStatement({
     session: {
       id: 'test',
       channelId,
@@ -49,7 +56,7 @@ function makeStatement(fullChunks = 2, openingFeeBase?: bigint): Statement {
     })),
     closeTxHash: '22'.repeat(32),
     generatedAt: at,
-  })
+  }))
 }
 
 function closeFor(statement: Statement): CloseRecord {
@@ -70,7 +77,28 @@ const honest = makeStatement()
 const verify = (statement: Statement, close: CloseRecord | null = closeFor(honest)) =>
   verifyStatement(statement, async () => close)
 
+/** Claims far more pieces at a far lower price, so every sum still works. */
+function relabel(statement: Statement): void {
+  const times = Number(PRICE_PER_1K)
+  statement.session.priceList.pricePer1kUnitsBase = 1n
+  statement.session.chunkUnits *= times
+  for (const chunk of statement.chunks) chunk.units *= times
+  statement.totals.units *= times
+}
+
 describe('verifyStatement', () => {
+  it('says so when the price list is not signed, so removing the signature hides nothing', async () => {
+    const copy = structuredClone(honest)
+    relabel(copy)
+    const caught = (await verify(copy)).checks.filter(({ problems }) => problems.length > 0)
+    expect(caught.map(({ name }) => name)).toEqual(['The buyer signed this price list'])
+    delete copy.session.termsSignatureHex
+    const report = await verify(copy)
+    expect(report.ok).toBe(true)
+    expect(hasNotes(report)).toBe(true)
+    expect(hasNotes(await verify(honest))).toBe(false)
+  })
+
   it('passes an honest statement after a JSON round trip', async () => {
     const report = await verify(parseStatement(serializeStatement(honest)))
     expect(report.checks.flatMap((check) => check.problems)).toEqual([])
@@ -97,6 +125,10 @@ describe('verifyStatement', () => {
     ['deposit', (s) => void (s.session.depositBase += 1n)],
     ['recipient', (s) => void (s.session.recipient = funder)],
     ['token', (s) => void (s.session.asset = channelId)],
+    ['model name', (s) => void (s.session.priceList.model = 'better')],
+    ['opening transaction', (s) => void (s.session.openedTx = '33'.repeat(32))],
+    ['price list signature', (s) => void (s.session.termsSignatureHex = '00'.repeat(64))],
+    ['price and piece counts together', relabel],
   ]
   it.each(tampers)('fails when someone changes %s', async (_name, tamper) => {
     const copy = structuredClone(honest)

@@ -2,6 +2,7 @@ import type { GatewayInfo } from '@sachet/cli/client'
 import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkReceived,
+  hasNotes,
   renderStatementHtml,
   serializeStatement,
   verifyStatement,
@@ -49,9 +50,11 @@ export function StatementView({ saved, naira, onRestart }: Props) {
     ? 'Checking the bill against Stellar'
     : !report.ok
       ? 'Do not trust this bill'
-      : arrived
-        ? 'This bill matches Stellar’s records and what you received'
-        : 'This bill does not match what you received'
+      : !arrived
+        ? 'This bill does not match what you received'
+        : hasNotes(report)
+          ? 'The payments match Stellar’s records and what you received, but the bill has no signed price list'
+          : 'This bill matches Stellar’s records and what you received'
 
   return (
     <main className="receipt">

@@ -33,6 +33,8 @@ const sessionSchema = z.strictObject({
   priceList: priceListSchema,
   chunkUnits: count,
   openedTx: hex(32),
+  /** The buyer's signature over the price list. Bills from before 25 Dec 2026 have none. */
+  termsSignatureHex: hex(64).optional(),
   createdAt: z.iso.datetime(),
 })
 

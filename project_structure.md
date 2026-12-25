@@ -66,6 +66,7 @@ sachet/
 │   │   └── src/
 │   │       ├── types.ts
 │   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
+│   │       ├── terms.ts         The price list a buyer signs, with tests
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
 │   │       ├── received.ts      Compare a statement with what the buyer got
@@ -97,7 +98,8 @@ sachet/
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
 │   ├── spike-result.json        Raw output of the first full spike
-│   ├── sample-statement.json    Real statement from the spike, for `pnpm verify`
+│   ├── sample-statement.json    Real bill with a signed price list, for `pnpm verify` and the public page
+│   ├── spike-statement.json     Real bill from the first spike, without one
 │   ├── USAGE.md                 Anonymous summary of real sessions
 │   ├── web-app.jpg              Screenshot for the README
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page

@@ -1,5 +1,11 @@
 const UNITS_PER_PRICE = 1000n
 
+/**
+ * Most units one payment may cover. The buyer's own limit, so a gateway cannot
+ * take a whole deposit at once by calling it one chunk.
+ */
+export const MAX_CHUNK_UNITS = 64
+
 /** Result of checking a voucher amount against what the buyer owes. */
 export type VoucherCheck =
   | { ok: true }

@@ -1,11 +1,11 @@
 import type { AddressInfo } from 'node:net'
-import { CHANNEL_WASM_HASH, commitmentBytes, type CloseRecord } from '@sachet/core'
+import { CHANNEL_WASM_HASH, commitmentBytes, termsBytes, UNIT_DEFINITION, type CloseRecord } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
 import { Keypair, StrKey, rpc, xdr } from '@stellar/stellar-sdk'
 import { Mppx } from 'mppx/client'
 import { vi } from 'vitest'
 import { type Chain, type ChannelInfo, type CloseRequest } from './channel.js'
-import { loadConfig } from './config.js'
+import { loadConfig, type Config } from './config.js'
 import { createApp } from './server.js'
 import { SessionService, type Dependencies } from './sessions.js'
 import { GatewayStore } from './store.js'
@@ -19,11 +19,39 @@ const signer = Keypair.random()
 export const sign = (amount: bigint, key = buyer) =>
   Buffer.from(key.sign(commitmentBytes(channelId, amount))).toString('hex')
 
-export const registration = {
-  channelId,
-  openedTx: 'aa'.repeat(32),
-  zeroSignatureHex: sign(0n),
+const OPENED_TX = 'aa'.repeat(32)
+
+/** What an honest buyer sends to a gateway with these prices. */
+function registrationFor(prices: Pick<Config, 'CHUNK_UNITS' | 'PRICE_PER_1K_UNITS_BASE' | 'OPENING_FEE_BASE' | 'UPSTREAM_MODEL'>) {
+  const terms = termsBytes({
+    channelId,
+    openedTx: OPENED_TX,
+    chunkUnits: prices.CHUNK_UNITS,
+    priceList: {
+      model: prices.UPSTREAM_MODEL,
+      pricePer1kUnitsBase: prices.PRICE_PER_1K_UNITS_BASE,
+      openingFeeBase: prices.OPENING_FEE_BASE,
+      unitDefinition: UNIT_DEFINITION,
+    },
+  })
+  return {
+    channelId,
+    openedTx: OPENED_TX,
+    zeroSignatureHex: sign(0n),
+    termsSignatureHex: Buffer.from(buyer.sign(terms)).toString('hex'),
+  }
 }
+
+/** Prices the test gateway has unless a test changes them. */
+export const TERMS = { model: 'fake', chunkUnits: 4, pricePer1kUnitsBase: 1000n }
+
+/** Fits a gateway with the default test prices. */
+export const registration = registrationFor({
+  CHUNK_UNITS: TERMS.chunkUnits,
+  PRICE_PER_1K_UNITS_BASE: TERMS.pricePer1kUnitsBase,
+  OPENING_FEE_BASE: 0n,
+  UPSTREAM_MODEL: TERMS.model,
+})
 
 /** A chain that exists only in memory. */
 export class FakeChain implements Chain {
@@ -157,7 +185,7 @@ export async function startGateway(options: GatewayOptions = {}) {
     url,
     post,
     payer,
-    register: async () => ((await (await post('/sessions', registration)).json()) as { id: string }).id,
+    register: async () => ((await (await post('/sessions', registrationFor(config))).json()) as { id: string }).id,
     say: (id: string, content = 'hello') =>
       post(`/sessions/${id}/chat`, { messages: [{ role: 'user', content }] }),
     buy: (id: string) => payer.fetch(`${url}/sessions/${id}/chunk`, { method: 'POST' }),

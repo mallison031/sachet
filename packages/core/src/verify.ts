@@ -1,5 +1,6 @@
 import { isVoucherSignatureValid } from './commitment.js'
 import { checkVoucherAmount, paymentPrice } from './pricing.js'
+import { isTermsSignatureValid } from './terms.js'
 import type { CloseReader, CloseRecord, Statement, Transfer } from './types.js'
 
 /** One line of the verification report. */
@@ -7,6 +8,8 @@ export interface Check {
   name: string
   /** Empty when the check passed. */
   problems: string[]
+  /** Set when nothing is wrong but something could not be proven. */
+  note?: string
 }
 
 /** Outcome of verifying a statement. */
@@ -26,6 +29,7 @@ export async function verifyStatement(
   const checks: Check[] = [
     { name: 'Chunks and vouchers are complete and in order', problems: checkSequence(statement) },
     { name: 'Chunk prices match the price list', problems: checkPrices(statement) },
+    checkTerms(statement),
     { name: 'Vouchers match the running total', problems: checkRunningTotal(statement) },
     { name: 'Voucher signatures are valid', problems: checkSignatures(statement) },
     { name: 'Totals add up', problems: checkTotals(statement) },
@@ -60,6 +64,20 @@ function checkPrices({ session, chunks }: Statement): string[] {
     }
     return problems
   })
+}
+
+function checkTerms({ session }: Statement): Check {
+  const { termsSignatureHex, commitmentPubkey } = session
+  if (termsSignatureHex === undefined) {
+    return { name: 'No price list signed by the buyer', problems: [], note: 'The prices on this bill are not proven' }
+  }
+  const isValid = isTermsSignatureValid(session, commitmentPubkey, termsSignatureHex)
+  return { name: 'The buyer signed this price list', problems: isValid ? [] : ['The buyer signed a different price list'] }
+}
+
+/** Tells whether a bill that passed still leaves something unproven. */
+export function hasNotes({ checks }: VerificationReport): boolean {
+  return checks.some(({ note }) => note !== undefined)
 }
 
 function checkRunningTotal({ chunks, vouchers }: Statement): string[] {

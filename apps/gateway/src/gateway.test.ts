@@ -117,6 +117,18 @@ describe('registration', () => {
     expect(await read(await gateway.post('/sessions', t.registration))).toMatchObject({ status: 422, code })
   })
 
+  it('refuses a buyer who signed other prices, or did not sign', async () => {
+    const gateway = await start()
+    const { termsSignatureHex, ...unsigned } = t.registration
+    const response = await gateway.post('/sessions', { ...unsigned, termsSignatureHex: `00${termsSignatureHex.slice(2)}` })
+    expect(await read(response)).toMatchObject({ status: 409, code: 'terms_changed' })
+    expect(await read(await gateway.post('/sessions', unsigned))).toMatchObject({ status: 400 })
+  })
+
+  it('refuses to start with chunks that buyers would not accept', async () => {
+    await expect(t.startGateway({ env: { CHUNK_UNITS: '65' } })).rejects.toThrow('CHUNK_UNITS')
+  })
+
   it('refuses a wrong opening transaction', async () => {
     const gateway = await start()
     const response = await gateway.post('/sessions', { ...t.registration, openedTx: 'bb'.repeat(32) })

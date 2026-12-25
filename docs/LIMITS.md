@@ -1,15 +1,17 @@
 # Limits
 
 ## What the bill cannot prove
-- Which model answered. The name comes from the gateway.
-- That pieces were counted honestly. The buyer sees the text and unit count of every payment, so padding is visible but not prevented.
+- Which model answered. You sign the model name you were offered. That is what was agreed, not proof of what ran.
+- Prices, on a bill without a signed price list. Bills from before 25 Dec 2026 are like this. If someone removes the signature, the checker shows the same warning. `pnpm verify` still exits with 0 in that case, so a script should read its last line.
+- That pieces were counted honestly. The buyer sees the text and unit count of every payment, so padding is visible but not prevented. The apps refuse more pieces than there are characters, which stops only the obvious cases.
 - What was said. Statements contain no prompt or answer text, only a fingerprint of each piece. The web app and terminal chat compare those with the text that arrived. `pnpm verify` cannot, because it only has the file.
 - Why a piece is missing. If the connection drops after a payment, the bill lists a piece that never arrived. An honest gateway and a dishonest one look the same here.
 
 ## Who can lose what
-- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment.
+- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment. A chunk is 16 pieces by default. The client refuses any gateway that sells more than 64 at a time, which is 0.00064 XLM at the current price.
 - **Buyer, if the gateway disappears:** nothing beyond what was signed, after a wait of about an hour. The web app has a button for this. The terminal client keeps its test keys only in memory, so it cannot recover a deposit after it exits. It closes the session when you press Ctrl+C or close the window. If it is killed outright or loses its connection, the gateway closes the session after an hour, but the change goes to a wallet whose key is gone.
 - **Buyer, if the page closes while opening:** the web app saves the signed deposit before sending it, and finds it again when the page is reopened within about 7 days. After that, Stellar's public server may no longer remember it. The terminal client does not do this, so there the test deposit is stuck.
+- **Buyer, if the seller changes its prices during opening:** the session is refused after the deposit is on chain. In the web app, reload to accept the new prices or take the deposit back. In the terminal the test deposit is stuck.
 - **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
 - **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
 - **Gateway, on a session with no payments:** the closing fee. It was 22,697 stroops in three live runs on 24 Dec 2026 and one on 25 Dec. Sessions with at least one payment cover it with a 25,000 stroop opening charge, unless network fees rise above that.

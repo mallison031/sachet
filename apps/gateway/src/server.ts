@@ -11,6 +11,7 @@ const registration = z.strictObject({
   channelId: z.string().refine((value) => StrKey.isValidContract(value)),
   openedTx: hex(32),
   zeroSignatureHex: hex(64),
+  termsSignatureHex: hex(64),
 })
 const chat = z.strictObject({
   messages: z

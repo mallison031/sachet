@@ -1,8 +1,11 @@
 import {
   CHANNEL_WASM_HASH,
   commitmentBytes,
+  MAX_CHUNK_UNITS,
   paymentPrice,
   statementSchema,
+  termsBytes,
+  UNIT_DEFINITION,
   type Statement,
 } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
@@ -106,6 +109,9 @@ export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   if (info.asset !== NATIVE_TOKEN) {
     throw new GatewayError('unknown_asset', 'This gateway asks for a token Sachet does not support.')
   }
+  if (info.chunkUnits > MAX_CHUNK_UNITS) {
+    throw new GatewayError('large_chunks', `This gateway sells more than ${MAX_CHUNK_UNITS} pieces at a time, which puts too much of your deposit at risk.`)
+  }
   if (info.minRefundWaitLedgers > MAX_REFUND_WAIT_LEDGERS) {
     throw new GatewayError('long_wait', 'This gateway could lock your deposit for more than a day.')
   }
@@ -136,22 +142,34 @@ export async function openSession(
   return registerChannel(url, info, keys.commitmentKey, channelId, openedTx)
 }
 
-/** Registers a funded channel. Calling it again returns the same session. */
+/**
+ * Registers a funded channel and signs the advertised price list, so the bill can prove it later.
+ * Calling it again returns the same session.
+ */
 export async function registerChannel(
   url: string,
-  info: Pick<GatewayInfo, 'pricePer1kUnitsBase' | 'openingFeeBase'>,
+  info: Pick<GatewayInfo, 'pricePer1kUnitsBase' | 'openingFeeBase' | 'chunkUnits' | 'model'>,
   commitmentKey: Keypair,
   channelId: string,
   openedTx: string,
 ): Promise<OpenSession> {
-  const zeroSignatureHex = Buffer.from(commitmentKey.sign(commitmentBytes(channelId, 0n))).toString('hex')
-  const body = { channelId, openedTx, zeroSignatureHex }
+  const sign = (bytes: Buffer) => Buffer.from(commitmentKey.sign(bytes)).toString('hex')
+  const priceList = { model: info.model, pricePer1kUnitsBase: info.pricePer1kUnitsBase, openingFeeBase: info.openingFeeBase, unitDefinition: UNIT_DEFINITION }
+  const body = {
+    channelId,
+    openedTx,
+    zeroSignatureHex: sign(commitmentBytes(channelId, 0n)),
+    termsSignatureHex: sign(termsBytes({ channelId, openedTx, chunkUnits: info.chunkUnits, priceList })),
+  }
   const session = sessionSchema.parse(await post(`${url}/v1/sessions`, body))
   const { pricePer1kUnitsBase, openingFeeBase, model } = session.priceList
   if (pricePer1kUnitsBase > info.pricePer1kUnitsBase || (openingFeeBase ?? 0n) > (info.openingFeeBase ?? 0n)) {
     throw new GatewayError('price_changed', 'The gateway raised its price after you opened the channel.')
   }
   const { id, depositBase, chunkUnits } = session
+  if (chunkUnits > info.chunkUnits) {
+    throw new GatewayError('chunk_size_changed', 'The gateway now sells more pieces at a time than it advertised.')
+  }
   return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model }
 }
 
@@ -185,6 +203,8 @@ export function createBuyer(
   store: Store.Store = Store.memory(),
 ): Buyer {
   const path = `${url}/v1/sessions/${session.id}`
+  // Also covers sessions a browser saved before the size was checked.
+  const maxUnits = Math.min(session.chunkUnits, MAX_CHUNK_UNITS)
   let asked = 0n
   let isFirst = false
   let paid: bigint | null = null
@@ -204,7 +224,7 @@ export function createBuyer(
       // The SDK signs from the lower of the gateway's total and its own. So when the gateway says
       // zero, the signed total cannot pass one chunk and one opening charge, however often it asks.
       isFirst = nothingPaid.safeParse(challenge.request).success
-      if (amount > paymentPrice(isFirst, session.chunkUnits, session)) {
+      if (amount > paymentPrice(isFirst, maxUnits, session)) {
         throw new GatewayError('overpriced', 'The gateway asked for more than the agreed price.')
       }
       asked = amount
@@ -225,7 +245,9 @@ export function createBuyer(
         const priceBase = paymentPrice(isFirst, units, session)
         // After a restart the earlier total is unknown, so the first chunk only checks its own price.
         const totalIsWrong = paid !== null && paidBase !== paid + priceBase
-        if (asked !== priceBase || text === '' || totalIsWrong) {
+        // Every piece holds at least one character, so more pieces than characters is a lie.
+        const isPadded = units > maxUnits || units > text.length
+        if (asked !== priceBase || isPadded || totalIsWrong) {
           throw new GatewayError('wrong_charge', 'The gateway charged for something it did not send. Close this session.')
         }
         paid = paidBase

@@ -2,6 +2,26 @@
 
 Real output from real testnet runs only.
 
+## The first bill with a signed price list, 25 Dec 2026
+
+One terminal question, answered by Qwen 2.5 0.5B on Ollama. The bill is `sample-statement.json`.
+
+Channel `CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | `8162b9e8d6152392e32cb90ab3b02cb52637888539d1c5a466d03fb1d08d7014` |
+| Close, 26,800 paid and 9,973,200 returned | `7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266` |
+
+18 pieces, plus the 25,000 stroop opening charge. We ran `pnpm verify` on four versions of the bill:
+
+| Version | Result |
+|---|---|
+| As issued | `PASS  The statement matches the chain` |
+| Half the price and twice the pieces | `FAIL  The buyer signed this price list` |
+| Total paid lowered by 1,000 | `FAIL  Totals add up` and `FAIL  Closing transaction matches the chain` |
+| Half the price, twice the pieces, signature removed | `PASS  The payments match the chain, but the prices are not proven` |
+
 ## Sessions with a real model, 23 Dec 2026
 
 Answers came from `qwen2.5:0.5b` on Ollama 0.40.23, on the same laptop. Each session deposited 10,000,000 stroops, and both statements passed the verifier.
@@ -79,14 +99,14 @@ The gateway earned 28,200 stroops and paid a 22,697 closing fee, so it kept 5,50
 
 ## Verified statement, 23 Dec 2026
 
-Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `sample-statement.json`.
+Command: `pnpm spike --live`, started 08:41 UTC. The statement it wrote is `spike-statement.json`, called `sample-statement.json` until 25 Dec 2026. It has no signed price list, so the checker now adds a note about that.
 Channel `CBM5H3OTKKXPGFQZ4R3OS6WVCJLFLXGMWWSDQF4CZJAPIH3A7SXKSZR5`, 25 vouchers, 250,000 stroops paid and 9,750,000 refunded.
 The text and units are simulated. The payments are real testnet transactions.
 
 - Open: `17544783dfdf11b23b27b5c54ae303a271baf71217e48f06e6bdc64a3fb573ea`
 - Close: `3f4724d5060a56fcbf2da628db27eb31e95f6cd10c85638ed193954f8323790e`
 
-`pnpm verify docs/sample-statement.json` (exit code 0):
+`pnpm verify` on it, as printed that day (exit code 0):
 
 ```
 ok    Chunks and vouchers are complete and in order

@@ -20,7 +20,7 @@ afterEach(async () => {
 /** Starts a gateway, an open session and a proxy that pays from it. */
 async function setup(options: t.GatewayOptions = {}) {
   gateway = await t.startGateway(options)
-  const session = await registerChannel(gateway.root, { pricePer1kUnitsBase: 1000n }, t.buyer, t.channelId, t.registration.openedTx)
+  const session = await registerChannel(gateway.root, t.TERMS, t.buyer, t.channelId, t.registration.openedTx)
   const buyer = createBuyer(gateway.root, session, t.buyer)
   const paid: PaidChunk[] = []
   const proxy = createProxy({ buyer, info: { model: 'fake', maxPromptChars: 100 }, apiKey: KEY, onPaid: (chunk) => paid.push(chunk) })

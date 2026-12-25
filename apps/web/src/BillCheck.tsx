@@ -1,8 +1,13 @@
 import { readCloseFromHorizon } from '@sachet/cli/horizon'
-import { formatTokens, verifyStatement, type Statement, type VerificationReport } from '@sachet/core'
+import { formatTokens, hasNotes, verifyStatement, type Statement, type VerificationReport } from '@sachet/core'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { doublePrices, readBill } from './bill.js'
 import { Checks } from './Checks.js'
+
+function verdict(report: VerificationReport): string {
+  if (!report.ok) return 'Do not trust this bill'
+  return hasNotes(report) ? 'The payments match Stellar’s records, but the prices are not proven' : 'This bill matches Stellar’s records'
+}
 
 interface Result {
   title: string
@@ -42,7 +47,7 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
   return (
     <main className="receipt">
       <h1>Check a bill</h1>
-      <p>Anyone can check a Sachet bill. Your browser recalculates every price, checks the buyer’s signature on every payment, and compares the total with Stellar’s own record. It does not ask the seller.</p>
+      <p>Anyone can check a Sachet bill. Your browser recalculates every price, checks the buyer’s signature on the price list and on every payment, and compares the total with Stellar’s own record. It does not ask the seller.</p>
       <div className="actions">
         <button type="button" disabled={busy} onClick={() => void check('A real bill', sample)}>Check a real bill</button>
         <button type="button" disabled={busy} onClick={() => void check('The same bill with every price doubled', async () => doublePrices(await sample()))}>Check a forged bill</button>
@@ -54,13 +59,13 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
         {failure && <p className="notice">{failure}</p>}
         {result && (
           <section>
-            <h2>{result.report.ok ? 'This bill matches Stellar’s records' : 'Do not trust this bill'}</h2>
+            <h2>{verdict(result.report)}</h2>
             <p>{result.title}. It says {formatTokens(result.bill.totals.paidBase)} XLM was paid and {formatTokens(result.bill.totals.refundedBase)} XLM came back.</p>
             <Checks checks={result.report.checks} />
           </section>
         )}
       </div>
-      <p>The real bill is from our first test, whose answers were a fixed practice text. A check cannot prove which model answered.</p>
+      <p>The real bill is from a test on 25 December 2026, for one short answer. A check cannot prove which model answered.</p>
       {onBack ? (
         <button type="button" className="quiet" onClick={onBack}>Back</button>
       ) : (

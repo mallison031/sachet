@@ -2,8 +2,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runChat } from '@sachet/cli/chat'
-import { createBuyer, fitHistory, registerChannel, type PaidChunk } from '@sachet/cli/client'
-import { checkReceived, parseStatement, verifyStatement } from '@sachet/core'
+import { createBuyer, fitHistory, readGatewayInfo, registerChannel, type PaidChunk } from '@sachet/cli/client'
+import { NATIVE_TOKEN } from '@sachet/cli/testnet'
+import { checkReceived, hasNotes, MAX_CHUNK_UNITS, parseStatement, verifyStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
@@ -19,7 +20,7 @@ afterEach(async () => {
 })
 
 const register = (pricePer1kUnitsBase: bigint) =>
-  registerChannel(gateway.root, { pricePer1kUnitsBase }, t.buyer, t.channelId, t.registration.openedTx)
+  registerChannel(gateway.root, { ...t.TERMS, pricePer1kUnitsBase }, t.buyer, t.channelId, t.registration.openedTx)
 
 it('buys an answer and closes with a statement that verifies', async () => {
   const buyer = createBuyer(gateway.root, await register(1000n), t.buyer)
@@ -32,6 +33,7 @@ it('buys an answer and closes with a statement that verifies', async () => {
   const { statement } = await buyer.close()
   const report = await verifyStatement(statement!, async () => gateway.chain.closeRecord())
   expect(report.ok).toBe(true)
+  expect(hasNotes(report)).toBe(false)
   expect(checkReceived(statement!, chunks).problems).toEqual([])
 })
 
@@ -44,6 +46,8 @@ it('refuses to sign for more than the agreed price', async () => {
 })
 
 it('refuses a gateway that raised its price', async () => {
+  // The session exists already, so the gateway answers with its own price.
+  await register(1000n)
   await expect(register(999n)).rejects.toMatchObject({ code: 'price_changed' })
 })
 
@@ -107,7 +111,7 @@ describe('the opening charge', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
   const open = (openingFeeBase: bigint) =>
-    registerChannel(gateway.root, { pricePer1kUnitsBase: 1000n, openingFeeBase }, t.buyer, t.channelId, t.registration.openedTx)
+    registerChannel(gateway.root, { ...t.TERMS, openingFeeBase }, t.buyer, t.channelId, t.registration.openedTx)
   const hi = [{ role: 'user' as const, content: 'hi' }]
 
   it('is paid once, and the bill matches what arrived', async () => {
@@ -121,6 +125,7 @@ describe('the opening charge', () => {
   })
 
   it('is refused when it is higher than advertised', async () => {
+    await open(25n)
     await expect(open(24n)).rejects.toMatchObject({ code: 'price_changed' })
   })
 
@@ -172,11 +177,37 @@ describe('a dishonest gateway', () => {
   it.each([
     ['sends fewer pieces than it charged for', { units: 1 }],
     ['sends no text', { text: '' }],
+    ['claims four pieces for one letter', { text: 'a' }],
   ])('is caught when it %s', async (_name, change) => {
     const session = await register(1000n)
     tamper('/chunk', (body) => Object.assign(body, change))
     const answer = createBuyer(gateway.root, session, t.buyer).ask([{ role: 'user', content: 'hi' }])
     await expect(answer.next()).rejects.toMatchObject({ code: 'wrong_charge' })
+  })
+
+  it('is refused before any deposit when it sells too much at once', async () => {
+    tamper('/config', (body) => Object.assign(body, { asset: NATIVE_TOKEN, chunkUnits: MAX_CHUNK_UNITS + 1 }))
+    await expect(readGatewayInfo(gateway.root)).rejects.toMatchObject({ code: 'large_chunks' })
+  })
+
+  it('is refused when it raises the chunk size at registration', async () => {
+    tamper('/sessions', (body) => Object.assign(body, { chunkUnits: 900 }))
+    await expect(register(1000n)).rejects.toMatchObject({ code: 'chunk_size_changed' })
+  })
+
+  it('cannot take a deposit in one payment, even from a session saved before the limit', async () => {
+    await gateway.stop()
+    gateway = await t.startGateway({ upstream: t.fixedModel(Array<string>(900).fill('a')) })
+    const session = { ...(await register(1000n)), chunkUnits: 900 }
+    const real = gateway.store.getSession.bind(gateway.store)
+    vi.spyOn(gateway.store, 'getSession').mockImplementation((id) => {
+      const record = real(id)
+      if (record) record.session.chunkUnits = 900
+      return record
+    })
+    const answer = createBuyer(gateway.root, session, t.buyer).ask([{ role: 'user', content: 'hi' }])
+    await expect(answer.next()).rejects.toMatchObject({ code: 'overpriced' })
+    expect(gateway.store.latestVoucher(session.id)).toBeNull()
   })
 
   it('is caught when it claims a higher total', async () => {

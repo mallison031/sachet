@@ -8,7 +8,7 @@ AI for the days you need it, and a bill you can check. Put down a small deposit 
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
 
-You see every piece you pay for. When you finish, your own browser or terminal checks every payment signature and compares the total with the closing transaction on Stellar.
+You see every piece you pay for. When you finish, your own browser or terminal checks your signature on the price list and on every payment, and compares the total with the closing transaction on Stellar.
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
@@ -41,7 +41,7 @@ How we worked this out, on 25 Dec 2026:
 
 ### Why a checkable bill
 
-AI is often billed by the token, and the seller does the counting. A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces, and you would see it but not be stopped from paying for it.
+AI is often billed by the token, and the seller does the counting. A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces. The app refuses more pieces than there are characters, but it cannot tell whether a fair split was used.
 
 ## How to run
 
@@ -152,7 +152,7 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 - The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
-- The bill proves prices, payments and signatures. It **cannot** prove which model answered or that pieces were counted honestly.
+- The bill proves the prices you agreed to and what you paid, because you sign both. It **cannot** prove which model answered or that text was split into pieces fairly. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
 - A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.

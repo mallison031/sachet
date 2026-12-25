@@ -25,7 +25,10 @@ In `.env`:
 |---|---|---|
 | `PRICE_PER_1K_UNITS_BASE` | Price of 1,000 pieces. 10,000,000 is 1 XLM | `100000`, or 0.01 XLM |
 | `OPENING_FEE_BASE` | Added once to a buyer's first payment, to cover your closing fee | `25000`, or 0.0025 XLM |
+| `CHUNK_UNITS` | Pieces sold in one payment. 64 at most, because buyers refuse more | `16` |
 | `MAX_OPEN_SESSIONS` | Most buyers at once | `200` |
+
+Restart after a change. Buyers sign your price list when they open a session, so an open session keeps its old prices.
 
 The price now is for testing. It was not worked out from electricity, a computer or a hosted model. Work out yours before charging anyone.
 
@@ -52,4 +55,4 @@ We have run `pnpm start --public` on one computer. We have not yet run it throug
 ## What you cannot do yet
 - Take real money.
 - Sell more than one model from one gateway.
-- Prove to buyers which model answered. The bill proves the prices and payments, not the model.
+- Prove to buyers which model answered. The bill proves the prices they agreed to and what they paid, not the model.
