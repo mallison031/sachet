@@ -45,6 +45,19 @@ Stand-in model, 10,000,000 stroops deposited in each, 3,200 paid and 9,996,800 r
 
 After the idle close, the buyer asked again, was told the session had closed, and still got the bill. The answer had only two pieces and the second was already under way when Ctrl+C was pressed, so this run shows the close but not an answer being cut short. A test covers that.
 
+## A session bought through `pnpm proxy`, 25 Dec 2026
+
+Two requests in the OpenAI format, sent with `curl`, one normal and one streamed with `max_tokens` set to 32. Answers came from Qwen 2.5 0.5B on Ollama. A request with a wrong key was refused.
+
+Channel `CCJQK3F7SRAJ4MEPGQ6J6KWX53YJDAAPZBYBOXLZ7ATCQFU5RPTFCF55`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | `1c1ce1751a25621d35c405817c7e1a28baed919d64f797b25fc7aadae459f213` |
+| Close, 30,100 paid and 9,969,900 returned | `6dcc4ea5b3cec05bc656f3c617a842d21f3b74f42e4e25e9ddbe3fa297388832` |
+
+The answers were 19 and 32 pieces, so 5,100 stroops plus the 25,000 opening charge. The second stopped at the limit the request set. The closing fee was 22,697 stroops and opening cost 149,115. The bill passed `pnpm verify`, and a copy with a changed total failed.
+
 ## A deposit from a connected wallet, 25 Dec 2026
 
 The project's owner paid from their own Albedo wallet in the web app, with answers from the stand-in model. This is not user testing.

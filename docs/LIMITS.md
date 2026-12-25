@@ -41,6 +41,7 @@
 - The gateway does not store or log prompts or answers. The model server may.
 
 ## Using your own AI app
+- It has been run live once, with requests from `curl`. No particular app has been tested.
 - `pnpm proxy` takes text chat only. It refuses tools and images, and ignores settings such as temperature.
 - A `max_tokens` limit from the app stops at the end of the chunk that reaches it, so up to 15 extra pieces may arrive and be paid for.
 - Some apps send extra requests, such as one to name the chat. Those are paid for too.
