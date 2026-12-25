@@ -60,7 +60,7 @@ The first install took about 80 seconds on our laptop, because it builds the pay
 
 Open **http://127.0.0.1:5173**. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
 
-If port 8787 is taken, set `PORT` in `.env` to another number. `pnpm chat` then needs `GATEWAY_URL=http://127.0.0.1:` and that number in front.
+If port 5173 is taken, start with `WEB_PORT=5174 pnpm start` and open that port instead. If port 8787 is taken, set `PORT` in `.env` to another number. `pnpm chat` then needs `GATEWAY_URL=http://127.0.0.1:` and that number in front.
 
 If `pnpm install` has to compile the SQLite driver, you also need Python and a C++ compiler. This happened on Node 26.
 
@@ -181,4 +181,6 @@ Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickl
 
 The code was written for Stellar Hacks: Full Orbit, with help from AI coding tools. No code was copied from the projects above. `contracts/one-way-channel` is Stellar's contract, unmodified, under its own Apache 2.0 license. See its [VENDORED.md](contracts/one-way-channel/VENDORED.md). `@stellar/mpp` is pinned to an unreleased commit because the published version depends on an older Stellar SDK that upstream reports cannot read current testnet ledgers.
 
-Everything else is under the [MIT license](LICENSE).
+The Archivo font, in `video/assets/fonts` and in the web app, is under the [SIL Open Font License](video/assets/fonts/OFL.txt). The video's sound effects are from Pixabay, under the Pixabay Content License. See their [CREDITS.md](video/assets/sfx/CREDITS.md).
+
+The rest of the code and text is under the [MIT license](LICENSE).

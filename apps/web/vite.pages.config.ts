@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   root: 'pages',
   base: './',
+  publicDir: '../public',
   plugins: [react()],
   build: { outDir: '../dist/pages', emptyOutDir: true },
 })

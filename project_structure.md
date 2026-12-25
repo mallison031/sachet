@@ -43,6 +43,7 @@ sachet/
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
 │   └── web/
 │       ├── pages/index.html     Public bill checker, built by vite.pages.config.ts
+│       ├── public/              Files copied into both builds: the font license
 │       └── src/
 │           ├── main.tsx
 │           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
@@ -114,7 +115,7 @@ sachet/
 └── video/                       Demo video, made with HyperFrames
     ├── build.py                 Writes the film from the web app's own styles
     ├── index.html, compositions/  Written by build.py, do not edit
-    ├── assets/                  Font and sound effects
+    ├── assets/                  Font and sound effects, with their licenses
     └── sachet-demo.mp4          The finished video
 ```
 

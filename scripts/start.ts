@@ -9,9 +9,11 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { access } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { findLocalModel } from '../apps/gateway/src/local-model.js'
 
 const STAND_IN_PORT = '11435'
+const DEFAULT_WEB_PORT = '5173'
 const READY_TRIES = 60
 const READY_PAUSE_MS = 500
 const isPublic = process.argv.includes('--public')
@@ -38,12 +40,26 @@ function stop(code: number): void {
   for (const child of children) child.kill('SIGTERM')
 }
 
+/** Whether the web app can listen on this port. */
+function isFree(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = createServer()
+    probe.once('error', () => resolve(false))
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)))
+  })
+}
+
 const hasEnv = await access('.env').then(
   () => true,
   () => false,
 )
 if (!hasEnv) await finish('setup:testnet')
 process.loadEnvFile('.env')
+const webPort = process.env['WEB_PORT'] || DEFAULT_WEB_PORT
+if (!isPublic && !(await isFree(Number(webPort)))) {
+  console.error(`Port ${webPort} is already in use. Pick another one, like this: WEB_PORT=${Number(webPort) + 1} pnpm start`)
+  process.exit(1)
+}
 if (isPublic) {
   await finish('build:web')
   process.env['WEB_DIR'] = 'apps/web/dist'
@@ -92,6 +108,6 @@ if (!stopping) {
   console.log(
     isPublic
       ? `Open ${process.env['GATEWAY_URL']}, or point a tunnel at it. See docs/SELLING.md. Press Ctrl+C to stop.`
-      : 'Open http://127.0.0.1:5173. Press Ctrl+C to stop.',
+      : `Open http://127.0.0.1:${webPort}. Press Ctrl+C to stop.`,
   )
 }
