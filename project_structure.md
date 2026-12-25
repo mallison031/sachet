@@ -21,6 +21,7 @@ sachet/
 ├── .gitignore
 ├── .env.example                 Variable names and safe defaults, no secrets
 ├── .github/workflows/ci.yml     lint, typecheck, test
+├── .github/workflows/pages.yml  Publishes the bill checker to GitHub Pages
 ├── apps/
 │   ├── gateway/
 │   │   └── src/
@@ -38,6 +39,7 @@ sachet/
 │   │       ├── testing.ts       Fake chain and model for tests
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
 │   └── web/
+│       ├── pages/index.html     Public bill checker, built by vite.pages.config.ts
 │       └── src/
 │           ├── main.tsx
 │           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
@@ -48,6 +50,7 @@ sachet/
 │           ├── Recovery.tsx     Take the deposit back without the gateway
 │           ├── StatementView.tsx
 │           ├── BillCheck.tsx    Check any bill without a session
+│           ├── check.tsx        Starts the public page, which only checks bills
 │           ├── Checks.tsx       The list of checks, shared by both
 │           ├── bill.ts          Read a bill file and forge one, with tests
 │           ├── Fallback.tsx     Shown if a screen crashes

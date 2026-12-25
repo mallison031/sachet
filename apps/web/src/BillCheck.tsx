@@ -3,7 +3,6 @@ import { formatTokens, verifyStatement, type Statement, type VerificationReport 
 import { useRef, useState, type ChangeEvent } from 'react'
 import { doublePrices, readBill } from './bill.js'
 import { Checks } from './Checks.js'
-import { explain } from './session.js'
 
 interface Result {
   title: string
@@ -11,8 +10,8 @@ interface Result {
   report: VerificationReport
 }
 
-/** Checks any bill against Stellar. Needs no session, wallet or gateway. */
-export function BillCheck({ onBack }: { onBack: () => void }) {
+/** Checks any bill against Stellar. Needs no session, wallet or gateway. The public page has nowhere to go back to. */
+export function BillCheck({ onBack }: { onBack?: () => void }) {
   const [result, setResult] = useState<Result | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -27,7 +26,7 @@ export function BillCheck({ onBack }: { onBack: () => void }) {
       setResult({ title, bill, report: await verifyStatement(bill, readCloseFromHorizon) })
     } catch (error) {
       // A TypeError is how browsers report a failed connection.
-      setFailure(error instanceof TypeError ? 'Could not reach Stellar. Check your internet and try again.' : explain(error))
+      setFailure(error instanceof TypeError ? 'Could not reach Stellar. Check your internet and try again.' : error instanceof Error ? error.message : 'Something went wrong. Try again.')
     } finally {
       setBusy(false)
     }
@@ -62,7 +61,11 @@ export function BillCheck({ onBack }: { onBack: () => void }) {
         )}
       </div>
       <p>The real bill is from our first test, whose answers were a fixed practice text. A check cannot prove which model answered.</p>
-      <button type="button" className="quiet" onClick={onBack}>Back</button>
+      {onBack ? (
+        <button type="button" className="quiet" onClick={onBack}>Back</button>
+      ) : (
+        <p>Sachet is pay-as-you-go AI chat on Stellar’s test network. <a href="https://github.com/mallison031/sachet">See the code and how to run it</a></p>
+      )}
     </main>
   )
 }
