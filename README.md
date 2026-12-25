@@ -2,6 +2,8 @@
 
 ![Sachet's chat screen. Each payment for the answer hangs in a strip on the right.](docs/web-app.jpg)
 
+[Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (6 MB). Its app screens use sample data.
+
 Pay-as-you-go AI chat on Stellar. Put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. No card and no account.
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.

@@ -28,4 +28,6 @@ When you finish, your browser checks the bill itself. It checks every price and 
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://localhost:5173.
 
+**Demo video (downloads, 6 MB, 48 seconds, app screens use sample data):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
+
 **Repository:** https://github.com/mallison031/sachet
