@@ -30,3 +30,7 @@
 ## Content
 - There is no moderation. A public service would need a policy, reporting and blocking, and would need to check that the model's license allows resale.
 - The gateway does not store or log prompts or answers. The model server may.
+
+## Testing
+- Nobody outside the project has used Sachet yet. Whether people understand it or want it is unknown.
+- 105 scripted buyers run in the tests, 100 of them at random. They use the real gateway and client with a fake chain and made-up answers. They check the bill, the change and the opening charge. They are not user testing.

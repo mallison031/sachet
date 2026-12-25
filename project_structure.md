@@ -34,7 +34,8 @@ sachet/
 │   │       ├── store.ts         SQLite access for sessions, chunks, vouchers
 │   │       ├── config.ts        Env parsing and caps
 │   │       ├── errors.ts        Errors that are safe to show
-│   │       └── testing.ts       Fake chain and model for tests
+│   │       ├── testing.ts       Fake chain and model for tests
+│   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
 │   └── web/
 │       └── src/
 │           ├── main.tsx
@@ -89,7 +90,11 @@ sachet/
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers
-└── video/                       Optional Remotion project, isolated
+└── video/                       Demo video, made with HyperFrames
+    ├── build.py                 Writes the film from the web app's own styles
+    ├── index.html, compositions/  Written by build.py, do not edit
+    ├── assets/                  Font and sound effects
+    └── sachet-demo.mp4          The finished video
 ```
 
 Layout rules:

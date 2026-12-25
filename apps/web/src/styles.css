@@ -124,6 +124,7 @@ a { color: var(--print); font-weight: 600; }
 .question, .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .answer span[data-selected] { background: var(--sun); box-shadow: 0 0 0 3px var(--sun); }
 .waiting { color: var(--print); font-weight: 600; }
+.answer span + .waiting { margin-left: 0.35em; }
 .notice { background: var(--white); color: var(--stop); font-weight: 600; padding: 0.7rem 1rem; border-radius: 4px; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.75rem; align-items: end; }
 .chat form label { grid-column: 1 / -1; font-weight: 600; }
