@@ -155,7 +155,7 @@ textarea {
 .meter dl { display: grid; gap: 1rem; padding: 1.25rem 1.5rem; }
 .meter dt { font-weight: 600; }
 .meter dd { font-size: 1.5rem; line-height: 1.15; font-stretch: 78%; font-weight: 750; font-variant-numeric: tabular-nums; }
-.meter dd.naira { font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; line-height: 1.5; }
+.meter dd small { display: block; font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; line-height: 1.5; }
 .meter ol { overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 1.5rem 1.5rem; }
 .meter li { width: 100%; }
 .meter li + li { margin-top: -1px; }
@@ -210,7 +210,7 @@ textarea {
 }
 @media (max-width: 44rem) {
   .pack { padding: 3.25rem 1.5rem 2.5rem; }
-  .deposits.payers { grid-template-columns: minmax(0, 1fr); }
+  .deposits { grid-template-columns: minmax(0, 1fr); }
   .chat { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'header' 'meter' 'main'; }
   .chat header { padding: 0.75rem 1rem; }
   .chat header h1 { font-size: 1.75rem; }

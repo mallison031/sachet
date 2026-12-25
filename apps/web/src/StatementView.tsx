@@ -1,8 +1,7 @@
+import type { GatewayInfo } from '@sachet/cli/client'
 import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkReceived,
-  formatNaira,
-  formatTokens,
   renderStatementHtml,
   serializeStatement,
   verifyStatement,
@@ -10,6 +9,7 @@ import {
 } from '@sachet/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Checks } from './Checks.js'
+import { Money } from './Money.js'
 import { explain, payerAddress, payerName, type Saved } from './session.js'
 import { shortAddress } from './wallet.js'
 
@@ -17,7 +17,7 @@ const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/'
 
 interface Props {
   saved: Saved
-  naira: { perToken: string; asOf: string } | null
+  naira: GatewayInfo['naira']
   onRestart: () => void
 }
 
@@ -53,21 +53,14 @@ export function StatementView({ saved, naira, onRestart }: Props) {
         ? 'This bill matches Stellar’s records and what you received'
         : 'This bill does not match what you received'
 
-  const amount = (value: bigint) => (
-    <>
-      <strong>{formatTokens(value)} XLM</strong>
-      {naira && <small>about {formatNaira(value, naira.perToken)}</small>}
-    </>
-  )
-
   return (
     <main className="receipt">
       <h1>{statement ? 'Your change is back' : 'Session closed'}</h1>
       {statement ? (
         <>
           <dl>
-            <div><dt>You paid</dt><dd>{amount(statement.totals.paidBase)}</dd></div>
-            <div><dt>You got back</dt><dd>{amount(statement.totals.refundedBase)}</dd></div>
+            <div><dt>You paid</dt><dd><Money amount={statement.totals.paidBase} naira={naira} /></dd></div>
+            <div><dt>You got back</dt><dd><Money amount={statement.totals.refundedBase} naira={naira} /></dd></div>
           </dl>
 
           <section>

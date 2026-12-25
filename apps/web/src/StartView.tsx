@@ -3,6 +3,7 @@ import { fundIfMissing } from '@sachet/cli/testnet'
 import { formatNaira, formatTokens } from '@sachet/core'
 import { useState } from 'react'
 import { ApprovalPrompt, useApproval } from './approval.js'
+import { Money } from './Money.js'
 import { Recovery } from './Recovery.js'
 import { EmptyWallet, explain, isUnfinished, load, open, type Saved } from './session.js'
 import { connectWallet, prepareWallet, shortAddress, WALLETS, type WalletId, type WalletRef } from './wallet.js'
@@ -28,6 +29,8 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
   const [wallet, setWallet] = useState<WalletRef | null>(null)
   const [isEmpty, setIsEmpty] = useState(false)
   const { prompt, approve } = useApproval()
+  const priced = (amount: bigint) =>
+    info?.naira ? `about ${formatNaira(amount, info.naira.perToken)} (${formatTokens(amount)} XLM)` : `${formatTokens(amount)} XLM`
   const unfinished = isUnfinished(previous)
   const isConnected = choice === null || wallet?.id === choice
 
@@ -74,7 +77,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
     <main className="start">
       <div className="pack">
         <h1>Sachet</h1>
-        <p className="pitch">AI by the piece. Put down a small deposit, pay for each piece of the answer as it arrives, and take back what you don’t use.</p>
+        <p className="pitch">AI for the days you need it, with no monthly plan. Put down a small deposit, pay for each piece of the answer as it arrives, and take back what you don’t use.</p>
 
         {info && !unfinished && (
           <fieldset disabled={step !== null}>
@@ -84,8 +87,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
                 <label key={String(amount)}>
                   <input type="radio" name="deposit" checked={deposit === amount} onChange={() => setDeposit(amount)} />
                   <span>
-                    <strong>{formatTokens(amount)} XLM</strong>
-                    {info.naira && <small>about {formatNaira(amount, info.naira.perToken)}</small>}
+                    <Money amount={amount} naira={info.naira} />
                   </span>
                 </label>
               ))}
@@ -135,7 +137,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
         </div>
         {info && (
           <p>
-            {formatTokens(info.pricePer1kUnitsBase)} XLM buys 1,000 pieces, roughly 1,000 short words. {info.openingFeeBase ? `Your first payment also includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar. ` : ''}Answers come from {info.model}.
+            1,000 pieces, roughly 1,000 short words, cost {priced(info.pricePer1kUnitsBase)}. {info.openingFeeBase ? `Your first payment also includes ${priced(info.openingFeeBase)} for closing the session on Stellar. ` : ''}Answers come from {info.model}.
           </p>
         )}
         <p>This runs on Stellar’s test network with free test money. {choice ? 'Your wallet pays the deposit and gets the change. A key made in this browser signs the small payments, and can never spend more than the deposit.' : 'The keys are made in this browser and stay here.'}</p>

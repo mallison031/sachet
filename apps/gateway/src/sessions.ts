@@ -81,6 +81,10 @@ export class SessionService {
     if (existing) return existing.session
 
     this.#checkTerms(info)
+    // Closing each session costs the gateway a fee, even if nothing was bought.
+    if (store.unfinishedSessions().length >= config.MAX_OPEN_SESSIONS) {
+      throw new ApiError(503, 'too_many_sessions', 'Too many people are using this gateway. Try again later.')
+    }
     if (!(await chain.isDeployment(openedTx, channelId))) {
       throw new ApiError(422, 'wrong_open_transaction', 'openedTx did not open this channel.')
     }

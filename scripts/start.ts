@@ -5,6 +5,7 @@
  *
  *   pnpm start
  *   pnpm start --stand-in    always use the stand-in model
+ *   pnpm start --public      one address for the page and the gateway, ready for a tunnel
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { access } from 'node:fs/promises'
@@ -13,6 +14,7 @@ import { findLocalModel } from '../apps/gateway/src/local-model.js'
 const STAND_IN_PORT = '11435'
 const READY_TRIES = 60
 const READY_PAUSE_MS = 500
+const isPublic = process.argv.includes('--public')
 const children: ChildProcess[] = []
 let stopping = false
 
@@ -20,6 +22,13 @@ function run(script: string): ChildProcess {
   const child = spawn('pnpm', ['-s', script], { stdio: 'inherit' })
   children.push(child)
   return child
+}
+
+/** Runs a script to the end. Leaves if it fails. */
+async function finish(script: string): Promise<void> {
+  const code = await new Promise((resolve) => run(script).once('exit', resolve))
+  if (code !== 0) process.exit(1)
+  children.length = 0
 }
 
 function stop(code: number): void {
@@ -33,12 +42,13 @@ const hasEnv = await access('.env').then(
   () => true,
   () => false,
 )
-if (!hasEnv) {
-  const code = await new Promise((resolve) => run('setup:testnet').once('exit', resolve))
-  if (code !== 0) process.exit(1)
-  children.length = 0
-}
+if (!hasEnv) await finish('setup:testnet')
 process.loadEnvFile('.env')
+if (isPublic) {
+  await finish('build:web')
+  process.env['WEB_DIR'] = 'apps/web/dist'
+  process.env['TRUSTED_PROXIES'] = '1'
+}
 
 process.once('SIGINT', () => stop(0))
 process.once('SIGTERM', () => stop(0))
@@ -71,7 +81,7 @@ if (asksForStandIn && !local) start('stub-model')
 start('dev:gateway')
 await gatewayIsReady()
 if (!stopping) {
-  start('dev:web')
+  if (!isPublic) start('dev:web')
   console.log(
     local
       ? `Answers come from ${local.name}, running on this computer.`
@@ -79,5 +89,9 @@ if (!stopping) {
         ? 'Answers are a fixed practice text. For real ones, see "Use a real model" in README.md.'
         : `Answers come from ${process.env['UPSTREAM_MODEL']}.`,
   )
-  console.log('Open http://127.0.0.1:5173. Press Ctrl+C to stop.')
+  console.log(
+    isPublic
+      ? `Open ${process.env['GATEWAY_URL']}, or point a tunnel at it. See docs/SELLING.md. Press Ctrl+C to stop.`
+      : 'Open http://127.0.0.1:5173. Press Ctrl+C to stop.',
+  )
 }

@@ -26,6 +26,8 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
   const { config, recipient, log } = deps
   const app = express()
   app.disable('x-powered-by')
+  // Behind a tunnel, every visitor would otherwise share one rate limit.
+  app.set('trust proxy', config.TRUSTED_PROXIES)
   app.use(express.json({ limit: '256kb' }))
   // Chunk requests are not limited here. Each one costs money or repeats a priced offer.
   const limitStarts = rateLimit({
@@ -107,6 +109,8 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
   app.get('/v1/sessions/:id/statement', (request, response) => {
     response.type('json').send(serializeStatement(sessions.statement(sessionId(request))))
   })
+
+  if (config.WEB_DIR) app.use(express.static(config.WEB_DIR))
 
   app.use(() => {
     throw new ApiError(404, 'not_found', 'There is nothing here.')

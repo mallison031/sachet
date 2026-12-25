@@ -47,6 +47,9 @@ const schema = z
     IDLE_CLOSE_MS: whole(3_600_000),
     DATABASE_PATH: z.string().min(1).default('sachet.db'),
     PORT: whole(8787),
+    MAX_OPEN_SESSIONS: whole(200),
+    WEB_DIR: z.string().min(1).optional(),
+    TRUSTED_PROXIES: z.coerce.number().int().nonnegative().default(0),
   })
   .refine((env) => isLocal(env.UPSTREAM_BASE_URL) || env.HOSTED_UNIT_CAP !== undefined, {
     path: ['HOSTED_UNIT_CAP'],

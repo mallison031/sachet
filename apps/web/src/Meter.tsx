@@ -1,12 +1,13 @@
-import type { PaidChunk } from '@sachet/cli/client'
-import { formatNaira, formatTokens } from '@sachet/core'
+import type { GatewayInfo, PaidChunk } from '@sachet/cli/client'
+import { formatTokens } from '@sachet/core'
 import { useEffect, useRef } from 'react'
+import { Money } from './Money.js'
 
 interface Props {
   chunks: PaidChunk[]
   depositBase: bigint
   openingFeeBase: bigint
-  naira: { perToken: string; asOf: string } | null
+  naira: GatewayInfo['naira']
   selected: number | null
   onSelect: (seq: number | null) => void
 }
@@ -25,13 +26,11 @@ export function Meter({ chunks, depositBase, openingFeeBase, naira, selected, on
       <dl>
         <div>
           <dt>Paid</dt>
-          <dd>{formatTokens(paid)} XLM</dd>
-          {naira && <dd className="naira">about {formatNaira(paid, naira.perToken)}</dd>}
+          <dd><Money amount={paid} naira={naira} /></dd>
         </div>
         <div>
           <dt>Still yours</dt>
-          <dd>{formatTokens(depositBase - paid)} XLM</dd>
-          {naira && <dd className="naira">about {formatNaira(depositBase - paid, naira.perToken)}</dd>}
+          <dd><Money amount={depositBase - paid} naira={naira} /></dd>
         </div>
       </dl>
       <ol ref={strip}>
