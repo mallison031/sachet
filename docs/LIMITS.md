@@ -23,7 +23,7 @@
 - The session ID is the only credential for a session. Anyone who has it can read the statement or close the session, but cannot spend the deposit.
 - The gateway listens on this computer only. `pnpm start --public` prepares it for a tunnel, which adds HTTPS. New sessions and questions are limited to 60 a minute for each visitor, and open sessions to 200. A deposit must cover the first full payment, which is 0.00266 XLM at the current price. That stops empty sessions, but someone could still fill all 200 places cheaply. We ran one session through a tunnel on 25 Dec 2026.
 - [HOSTING.md](HOSTING.md) puts the gateway on a server, with a model run by another company. That company reads every question. The page names it before a session opens.
-- On Render's free plan nothing is saved across a restart, so an open session is lost and the buyer takes the deposit back after a wait. The lifetime limit on units starts again too.
+- On Render's free plan nothing is saved across a restart, so an open session is lost and the buyer takes the deposit back after a wait. The daily limit on units starts again too.
 - `TRUSTED_PROXIES` must match what is in front of the gateway. If it is too high, a visitor can pretend to be many people and dodge the rate limit.
 - `pnpm proxy` listens on this computer only and needs a key it makes at each start. Any program that has the key can spend the deposit, and no more than that. This covers all the sessions it opens after idle hours, but not Stellar's network fees.
 
@@ -39,6 +39,7 @@
 - The naira rate is saved at setup and does not update.
 - Naira cannot be used to pay. See `NAIRA.md` for what is missing.
 - The price is a test price. It does not cover a computer or a hosted model.
+- The public chat shares one AI budget for each day. Someone with many internet addresses can still use it up. It comes back the next day.
 
 ## Content
 - There is no moderation. A public service would need a policy, reporting and blocking, and would need to check that the model's license allows resale.

@@ -5,7 +5,7 @@ import { parseStatement, verifyStatement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
-import { ModelBusyError } from './upstream.js'
+import { ModelBusyError, type Upstream } from './upstream.js'
 
 type Gateway = Awaited<ReturnType<typeof t.startGateway>>
 const running: Gateway[] = []
@@ -173,6 +173,84 @@ describe('limits', () => {
     expect(await read(await gateway.say(id))).toMatchObject({ status: 503, code: 'model_budget_spent' })
   })
 
+  describe('the daily model budget', () => {
+    const day = '2026-12-26'
+    // One question of 5 characters reserves 5 + 10.
+    const env = { HOSTED_UNIT_CAP: '30', MAX_UNITS_PER_REQUEST: '10' }
+    const counted = (used?: number): Upstream =>
+      async function* () {
+        yield* ['a', 'b', 'c', 'd', 'e', 'f']
+        return used
+      }
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day}T23:59:00Z`) }))
+    afterEach(() => void vi.useRealTimers())
+
+    it('counts only what a finished answer used', async () => {
+      const gateway = await start({ env, upstream: counted(9) })
+      const id = await gateway.register()
+      await gateway.say(id)
+      expect(gateway.store.hostedUnits(day)).toBe(15)
+      await gateway.buy(id)
+      await gateway.buy(id)
+      expect(gateway.store.hostedUnits(day)).toBe(9)
+    })
+
+    it('counts the most it could be when the model does not say, or the answer is stopped', async () => {
+      const gateway = await start({ env, upstream: counted() })
+      const id = await gateway.register()
+      await gateway.say(id)
+      await gateway.buy(id)
+      await gateway.buy(id)
+      expect(gateway.store.hostedUnits(day)).toBe(15)
+      await gateway.say(id)
+      await gateway.buy(id)
+      await gateway.post(`/sessions/${id}/close`)
+      expect(gateway.store.hostedUnits(day)).toBe(30)
+    })
+
+    it('counts the most it could be when the model fails, and nothing when it turns the question away', async () => {
+      let error = new Error('broken')
+      const gateway = await start({
+        env,
+        // eslint-disable-next-line require-yield -- this model fails before its first piece
+        upstream: async function* () {
+          throw error
+        },
+      })
+      const id = await gateway.register()
+      await gateway.say(id)
+      await gateway.buy(id)
+      expect(gateway.store.hostedUnits(day)).toBe(15)
+      error = new ModelBusyError(null)
+      await gateway.say(id)
+      await gateway.buy(id)
+      expect(gateway.store.hostedUnits(day)).toBe(15)
+    })
+
+    it('starts again the next day, and corrects the day a question was asked', async () => {
+      const gateway = await start({ env, upstream: counted(9) })
+      const id = await gateway.register()
+      await gateway.say(id)
+      await gateway.say(id)
+      expect(await read(await gateway.say(id))).toMatchObject({ status: 503, code: 'model_budget_spent' })
+      vi.setSystemTime(new Date('2026-12-27T00:00:10Z'))
+      await gateway.buy(id)
+      await gateway.buy(id)
+      expect(gateway.store.hostedUnits(day)).toBe(24)
+      expect(gateway.store.hostedUnits('2026-12-27')).toBe(0)
+      expect((await gateway.say(id)).status).toBe(202)
+      expect(gateway.store.hostedUnits('2026-12-27')).toBe(15)
+    })
+
+    it('never passes the limit when questions arrive together', async () => {
+      const gateway = await start({ env: { ...env, HOSTED_UNIT_CAP: '40' }, upstream: counted(9) })
+      const id = await gateway.register()
+      const statuses = (await Promise.all([1, 2, 3, 4].map(() => gateway.say(id)))).map(({ status }) => status)
+      expect(statuses.sort()).toEqual([202, 202, 503, 503])
+      expect(gateway.store.hostedUnits(day)).toBe(30)
+    })
+  })
+
   it('drops an answer nobody is reading, but keeps the session open', async () => {
     const gateway = await start({ env: { CHUNK_TIMEOUT_MS: '30' } })
     const id = await gateway.register()
@@ -204,12 +282,14 @@ describe('failures', () => {
     const gateway = await start({
       // eslint-disable-next-line require-yield -- this model refuses before its first piece
       upstream: async function* () {
-        throw new ModelBusyError('status 429')
+        throw new ModelBusyError(700)
       },
     })
     const id = await gateway.register()
     await gateway.say(id)
-    expect(await read(await gateway.buy(id))).toMatchObject({ status: 503, code: 'model_busy' })
+    const refused = await read(await gateway.buy(id))
+    const message = 'The AI has reached its limit. You were not charged. Try again in about 12 minutes.'
+    expect(refused).toMatchObject({ status: 503, code: 'model_busy', message })
     expect(gateway.store.latestVoucher(id)).toBeNull()
   })
 

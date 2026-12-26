@@ -1,6 +1,6 @@
 import { CHANNEL_WASM_HASH, serializeStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
-import express, { type ErrorRequestHandler, type Express, type Request as HttpRequest } from 'express'
+import express, { type ErrorRequestHandler, type Express, type Request as HttpRequest, type RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { modelHost } from './config.js'
@@ -40,6 +40,18 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
     legacyHeaders: false,
     message: { code: 'too_many_requests', message: 'Wait a minute and try again.' },
   })
+  const share = config.QUESTIONS_PER_VISITOR_PER_DAY
+  const limitShare: RequestHandler = share
+    ? rateLimit({
+        windowMs: 24 * 60 * 60_000,
+        limit: share,
+        // The headers already describe the limit per minute.
+        standardHeaders: false,
+        legacyHeaders: false,
+        skipFailedRequests: true,
+        message: { code: 'visitor_share_used', message: 'You have asked as many questions as one visitor can today. Close the session to get your change.' },
+      })
+    : (_request, _response, next) => next()
 
   app.get('/healthz', (_request, response) => void response.json({ ok: true }))
 
@@ -83,7 +95,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
     })
   })
 
-  app.post('/v1/sessions/:id/chat', limitStarts, async (request, response) => {
+  app.post('/v1/sessions/:id/chat', limitStarts, limitShare, async (request, response) => {
     await sessions.chat(sessionId(request), parse(chat, request.body).messages)
     response.status(202).json({ started: true })
   })

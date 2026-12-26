@@ -107,6 +107,7 @@ export class FakeChain implements Chain {
 export const fixedModel = (pieces: string[]): Upstream =>
   async function* () {
     yield* pieces
+    return undefined
   }
 
 /** Fakes the one chain read the payment SDK makes: the channel's commitment key. */

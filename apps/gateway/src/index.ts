@@ -19,6 +19,7 @@ const deps: Dependencies = {
     model: config.UPSTREAM_MODEL,
     maxUnits: config.MAX_UNITS_PER_REQUEST,
     reasoningEffort: config.UPSTREAM_REASONING_EFFORT,
+    reportUsage: config.HOSTED_UNIT_CAP !== undefined,
   }),
   recipient: signer.publicKey(),
   log: (message) => console.log(`${new Date().toISOString()} ${message}`),

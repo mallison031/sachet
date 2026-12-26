@@ -35,6 +35,7 @@ async function open(deposit = DEPOSIT) {
     env: { CHUNK_UNITS: '16', PRICE_PER_1K_UNITS_BASE: `${PRICE}`, OPENING_FEE_BASE: `${FEE}` },
     upstream: async function* () {
       yield* answer
+      return undefined
     },
     chain,
   })

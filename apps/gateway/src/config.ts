@@ -30,7 +30,9 @@ const schema = z
     UPSTREAM_TIMEOUT_MS: whole(60_000),
     // Only for models that think before they answer. Others may refuse it.
     UPSTREAM_REASONING_EFFORT: z.enum(['low', 'medium', 'high']).optional(),
+    // For each UTC day.
     HOSTED_UNIT_CAP: z.coerce.number().int().positive().optional(),
+    QUESTIONS_PER_VISITOR_PER_DAY: z.coerce.number().int().positive().optional(),
     PRICE_PER_1K_UNITS_BASE: base(100_000n),
     OPENING_FEE_BASE: z
       .string()

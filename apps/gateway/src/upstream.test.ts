@@ -49,6 +49,53 @@ it('says when the model is turning requests away', async () => {
   await expect(read([], 10, 429)).rejects.toBeInstanceOf(ModelBusyError)
 })
 
+/** A model that sends each reply in turn, then keeps sending the last one. */
+async function replies(...list: { status: number; headers?: Record<string, string>; body?: string }[]) {
+  let calls = 0
+  const server = createServer((request, response) => {
+    request.resume()
+    const reply = list[Math.min(calls++, list.length - 1)]!
+    response.writeHead(reply.status, reply.headers).end(reply.body)
+  }).listen(0, '127.0.0.1')
+  stop = () => void server.close()
+  await new Promise((resolve) => server.once('listening', resolve))
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
+  const upstream = openAiUpstream({ baseUrl, model: 'fake', maxUnits: 10, reportUsage: true })
+  return { ask: (signal = new AbortController().signal) => upstream([{ role: 'user', content: 'hi' }], signal), calls: () => calls }
+}
+const usage = 'data: {"choices":[],"usage":{"total_tokens":42}}\n\ndata: [DONE]\n\n'
+
+it('waits out a short limit, then answers and reports what the model used', async () => {
+  const model = await replies({ status: 429, headers: { 'retry-after': '1' } }, { status: 200, body: piece('a') + usage })
+  const answer = model.ask()
+  expect(await answer.next()).toEqual({ done: false, value: 'a' })
+  expect(await answer.next()).toEqual({ done: true, value: 42 })
+  expect(model.calls()).toBe(2)
+})
+
+it.each([
+  [{ 'retry-after': '700' }, 700],
+  [{ 'retry-after': 'soon' }, null],
+  [{}, null],
+])('does not wait for a long or unknown limit %j', async (headers, seconds) => {
+  const model = await replies({ status: 429, headers })
+  await expect(model.ask().next()).rejects.toMatchObject({ retryAfterSeconds: seconds })
+  expect(model.calls()).toBe(1)
+})
+
+it('stops waiting when the answer is stopped', async () => {
+  const model = await replies({ status: 429, headers: { 'retry-after': '10' } })
+  const abort = new AbortController()
+  setTimeout(() => abort.abort(), 100)
+  await expect(model.ask(abort.signal).next()).rejects.toThrow()
+  expect(model.calls()).toBe(1)
+})
+
+it('asks for the usage only when it is needed', async () => {
+  await read([piece('a')])
+  expect(sent).not.toHaveProperty('stream_options')
+})
+
 it('asks for a reasoning effort only when one is set', async () => {
   await read([piece('a')])
   expect(sent).not.toHaveProperty('reasoning_effort')

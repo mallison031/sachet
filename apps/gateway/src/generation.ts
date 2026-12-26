@@ -3,8 +3,10 @@ import type { Message, Upstream } from './upstream.js'
 /** One answer being read from the model, a chunk at a time. */
 export class Generation {
   readonly #abort = new AbortController()
-  readonly #pieces: AsyncGenerator<string>
+  readonly #pieces: ReturnType<Upstream>
   readonly #timeoutMs: number
+  /** What the whole answer used, once the model has finished and said so. */
+  usedUnits: number | undefined
 
   constructor(upstream: Upstream, messages: Message[], timeoutMs: number) {
     this.#pieces = upstream(messages, this.#abort.signal)
@@ -18,7 +20,10 @@ export class Generation {
     try {
       while (pieces.length < count) {
         const next = await this.#pieces.next()
-        if (next.done) break
+        if (next.done) {
+          this.usedUnits ??= next.value
+          break
+        }
         pieces.push(next.value)
       }
       return pieces

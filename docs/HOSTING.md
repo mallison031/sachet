@@ -35,8 +35,9 @@ What the free plan means:
 6. Under Settings, Networking, choose **Generate Domain**. Open the address and run one session before you share it.
 
 ## What to know
-- **`HOSTED_UNIT_CAP` is a lifetime limit.** Each question reserves its length in characters, plus 1,024 units for the answer. At 2,000,000 that is at most about 1,900 questions, and fewer in long chats. After that, the gateway refuses new ones until you raise it.
-- **Groq has its own daily limit on the free plan.** Check it in your Groq account. When it is reached, people see that the model is busy and are not charged.
+- **`HOSTED_UNIT_CAP` is a limit for each day, in UTC.** Each question first reserves its length in characters, plus 1,024 units for the answer. When the model reports what it used, the rest is given back. If it does not, or the answer is stopped, the whole reservation counts. After that, the gateway refuses new questions until the next day.
+- **Groq has its own limits, and they may be tighter.** On 26 Dec 2026 its public page listed 10 requests a minute, 100 a day and 200,000 tokens a day for `openai/gpt-oss-20b`, without making clear for which plan. Check yours in your Groq account. If the wait is 15 seconds or less, the gateway waits and tries again. If it is longer, people are told when to come back and are not charged.
+- **`QUESTIONS_PER_VISITOR_PER_DAY` stops one address from using the whole day.** It is off unless you set it. First check that the server sees each visitor's own address, or everyone shares one limit. People on one mobile network can also share an address, so do not set it low.
 - **Questions go to Groq.** The page says so before anyone opens a session.
 - **Do not delete the volume while sessions are open.** It holds the keys that close them. Buyers could still take their deposit back themselves, after a wait of about an hour.
 - **A new deployment stops the chat for a moment.** Sessions carry on afterwards, because they are saved on the volume.

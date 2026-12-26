@@ -81,3 +81,21 @@ it('limits each visitor separately, only when it knows a proxy is in front', asy
   // The last address is the one the proxy added. Anything before it came from the visitor.
   expect(await left('198.51.100.9, 203.0.113.1')).toBe('57')
 })
+
+it('gives each visitor a daily share of questions, and does not count refused ones', async () => {
+  gateway = await t.startGateway({ env: { TRUSTED_PROXIES: '1', QUESTIONS_PER_VISITOR_PER_DAY: '2' } })
+  const id = await gateway.register()
+  const ask = async (visitor: string, content: string) => {
+    const response = await fetch(`${gateway.url}/sessions/${id}/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': visitor },
+      body: JSON.stringify({ messages: [{ role: 'user', content }] }),
+    })
+    return [response.status, ((await response.json()) as { code?: string }).code]
+  }
+  expect(await ask('203.0.113.1', 'x'.repeat(9000))).toEqual([413, 'prompt_too_long'])
+  expect(await ask('203.0.113.1', 'one')).toEqual([202, undefined])
+  expect(await ask('203.0.113.1', 'two')).toEqual([202, undefined])
+  expect(await ask('203.0.113.1', 'three')).toEqual([429, 'visitor_share_used'])
+  expect(await ask('203.0.113.2', 'one')).toEqual([202, undefined])
+})

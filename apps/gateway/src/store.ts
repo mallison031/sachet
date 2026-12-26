@@ -52,8 +52,7 @@ const TABLES = `
     PRIMARY KEY (session_id, seq), FOREIGN KEY (session_id, seq) REFERENCES chunks(session_id, seq)
   );
   CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS hosted_usage (id INTEGER PRIMARY KEY CHECK (id = 1), units INTEGER NOT NULL);
-  INSERT OR IGNORE INTO hosted_usage VALUES (1, 0);
+  CREATE TABLE IF NOT EXISTS hosted_days (day TEXT PRIMARY KEY, units INTEGER NOT NULL);
 `
 
 /** SQLite storage. A chunk without a voucher is one that was priced but not paid for. */
@@ -149,12 +148,23 @@ export class GatewayStore {
     return row ? toVoucher(row) : null
   }
 
-  /** Reserves hosted model usage. Returns false, reserving nothing, when it would pass the cap. */
-  reserveHostedUnits(units: number, cap: number): boolean {
+  /** Reserves hosted model usage for a day. Returns false, reserving nothing, when it would pass the cap. */
+  reserveHostedUnits(day: string, units: number, cap: number): boolean {
+    this.#db.prepare('INSERT OR IGNORE INTO hosted_days VALUES (?, 0)').run(day)
     const result = this.#db
-      .prepare('UPDATE hosted_usage SET units = units + @units WHERE units + @units <= @cap')
-      .run({ units, cap })
+      .prepare('UPDATE hosted_days SET units = units + @units WHERE day = @day AND units + @units <= @cap')
+      .run({ day, units, cap })
     return result.changes === 1
+  }
+
+  /** Replaces what was reserved for one answer with what it really used. */
+  correctHostedUnits(day: string, reserved: number, used: number): void {
+    this.#db.prepare('UPDATE hosted_days SET units = units + ? WHERE day = ?').run(used - reserved, day)
+  }
+
+  /** Hosted model usage counted for a day. */
+  hostedUnits(day: string): number {
+    return (this.#db.prepare('SELECT units FROM hosted_days WHERE day = ?').pluck().get(day) as number | undefined) ?? 0
   }
 
   /** Storage for the payment SDK. Updates run in one transaction, as the SDK requires. */

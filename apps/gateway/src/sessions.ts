@@ -69,6 +69,8 @@ interface Live {
   sold: SoldChunk | null
   /** The model finished this answer, so asking for more is not a mistake. */
   isFinished: boolean
+  /** Model usage set aside for this answer. Null once it is settled. */
+  reserved: { day: string; units: number } | null
   idleTimer: NodeJS.Timeout | undefined
   unpaidStarts: number
 }
@@ -150,10 +152,12 @@ export class SessionService {
       }
       // Counts each prompt character as a unit, which overstates the real usage.
       const mostUnits = characters + config.MAX_UNITS_PER_REQUEST
-      if (config.HOSTED_UNIT_CAP && !store.reserveHostedUnits(mostUnits, config.HOSTED_UNIT_CAP)) {
-        throw new ApiError(503, 'model_budget_spent', 'This chat has used up its AI budget. You were not charged for this question. Close the session to get your change.')
+      const day = new Date().toISOString().slice(0, 10)
+      if (config.HOSTED_UNIT_CAP && !store.reserveHostedUnits(day, mostUnits, config.HOSTED_UNIT_CAP)) {
+        throw new ApiError(503, 'model_budget_spent', 'This chat has used up its AI budget for today. You were not charged for this question. Close the session to get your change, and try again tomorrow.')
       }
       this.#stopAnswer(live)
+      live.reserved = config.HOSTED_UNIT_CAP ? { day, units: mostUnits } : null
       live.sold = null
       live.isFinished = false
       live.unpaidStarts++
@@ -345,13 +349,16 @@ export class SessionService {
     try {
       pieces = await generation.read(session.chunkUnits)
     } catch (error) {
+      // A stopped or failed answer keeps its whole reservation, because the model may have worked on it.
+      if (error instanceof ModelBusyError) this.#settleUsage(live, 0)
       this.#stopAnswer(live)
       log(`Model failed in session ${session.id}: ${describe(error)}`)
       if (error instanceof ModelBusyError) {
-        throw new ApiError(503, 'model_busy', 'The model is busy or has reached its limit for today. You were not charged. Try again later.')
+        throw new ApiError(503, 'model_busy', `The AI has reached its limit. You were not charged. Try again ${formatWait(error.retryAfterSeconds)}.`)
       }
       throw new ApiError(502, 'model_failed', 'The model stopped answering. You were not charged.')
     }
+    if (generation.usedUnits !== undefined) this.#settleUsage(live, generation.usedUnits)
     if (pieces.length === 0) {
       this.#stopAnswer(live)
       live.isFinished = true
@@ -435,6 +442,7 @@ export class SessionService {
       offer: null,
       sold: null,
       isFinished: false,
+      reserved: null,
       idleTimer: undefined,
       unpaidStarts: 0,
     }
@@ -448,8 +456,15 @@ export class SessionService {
     live.idleTimer.unref()
   }
 
+  /** Counts what an answer really used in place of the most it could have used. */
+  #settleUsage(live: Live, used: number): void {
+    if (live.reserved) this.#deps.store.correctHostedUnits(live.reserved.day, live.reserved.units, used)
+    live.reserved = null
+  }
+
   #stopAnswer(live: Live): void {
     clearTimeout(live.idleTimer)
+    live.reserved = null
     live.generation?.stop()
     live.generation = null
     live.offer = null
@@ -472,4 +487,12 @@ export class SessionService {
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown error'
+}
+
+/** Says when to try again, in minutes or hours. */
+function formatWait(seconds: number | null): string {
+  if (seconds === null) return 'later'
+  const minutes = Math.ceil(seconds / 60)
+  const [count, unit] = minutes < 60 ? [minutes, 'minute'] : [Math.ceil(minutes / 60), 'hour']
+  return `in about ${count} ${unit}${count === 1 ? '' : 's'}`
 }

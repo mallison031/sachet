@@ -209,6 +209,7 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | Integer math and round-up per chunk | Floats or per-token rounding | Exactness and simple verification. |
 | SQLite persistence | In-memory store (the guide's example) | A restart must not lose the highest voucher. |
 | Local model default | Hosted model | Judges can run it free. |
+| Hosted model cap for each day, corrected to real usage | A lifetime cap that keeps every reservation | One heavy user could close the chat for good. The worst case is still reserved first, so the cap stays hard. |
 | Express | Hono | Matches the official guide. |
 | No chain read per voucher, background check instead | The SDK default | It added over a second per chunk, see `docs/LATENCY.md`. |
 | Accept only the vendored contract's exact wasm | Trust the channel's own answers | Other code could accept vouchers and never pay. |
