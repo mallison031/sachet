@@ -28,6 +28,7 @@ export function Chat({ saved, info, onChange }: Props) {
   const [closeFailed, setCloseFailed] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const stopped = useRef(false)
+  const conversation = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const buyer = useMemo(
     () => buyerFor(saved),
@@ -39,9 +40,17 @@ export function Chat({ saved, info, onChange }: Props) {
   const maxChars = info?.maxPromptChars ?? DEFAULT_PROMPT_CHARS
 
   useEffect(() => {
+    // New pieces must not pull the page away from the payment someone is looking at.
+    if (selected !== null) return
     // Newer browsers return a promise here, which React would take for a cleanup function.
     void end.current?.scrollIntoView({ block: 'end' })
   }, [turns])
+
+  useEffect(() => {
+    // Some pieces hold only marks or spaces, which are not shown.
+    const paidText = [...(conversation.current?.querySelectorAll('[data-selected]') ?? [])].find((part) => part.textContent.trim())
+    void paidText?.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }, [selected])
 
   const ask = async () => {
     const text = draft.trim()
@@ -100,7 +109,7 @@ export function Chat({ saved, info, onChange }: Props) {
       />
 
       <main>
-        <div className="turns" aria-live="polite">
+        <div ref={conversation} className="turns" aria-live="polite">
           {turns.length === 0 && (
             <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.{info?.idleCloseMs && ` If you leave, the session closes after ${formatWait(info.idleCloseMs)} without a payment and your change goes back to ${payerName(saved)}.`}</p>
           )}
