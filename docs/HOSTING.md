@@ -1,11 +1,23 @@
 # Put the chat on a server
 
-With this, people can use the chat from a normal link while your computer is off. It uses test money only. The steps are for [Railway](https://railway.com), with answers from [Groq](https://groq.com). The `Dockerfile` should work on any host that runs containers and gives you a folder that survives a restart.
+With this, people can use the chat from a normal link while your computer is off. It uses test money only. The steps are for [Render](https://render.com), which has a free plan, or [Railway](https://railway.com), which costs about $5 a month and keeps files. Answers come from [Groq](https://groq.com). The `Dockerfile` should work on any host that runs containers and gives you a folder that survives a restart.
 
 ## 1. Get a model
 Make a Groq account and create an API key. Keep the key to yourself. Never put it in the repo or in a chat.
 
-## 2. Start it on Railway
+## 2. Start it on Render, for free
+1. Sign up at Render with GitHub. If it asks for a card, stop and decide whether you want that.
+2. Open `https://render.com/deploy?repo=https://github.com/mallison031/sachet`. It reads the settings from `render.yaml`.
+3. Paste your Groq key where it asks for `UPSTREAM_API_KEY`, then deploy.
+4. When the log says "Gateway on", open the address Render gives you and run one session before you share it.
+
+What the free plan means:
+- **It sleeps after 15 minutes without visitors.** The next visitor waits about a minute. While people are judging or testing, let an uptime monitor open `/healthz` every 10 minutes. We found no Render rule for or against this.
+- **It has no disk.** After a restart, sleep or new deployment, it makes new keys and forgets open sessions. A buyer with an open session takes the deposit back themselves, after a wait of about an hour. The gateway loses what it earned in that session. Do not use this plan for real money.
+- **The limit on questions starts again after a restart**, because the count is not kept. Groq's own free limit still holds.
+- **You get 750 free hours a month**, enough for one service running all the time.
+
+## Or start it on Railway
 1. Sign up with GitHub, so Railway can see the repo and lift its network limits.
 2. Create a project from the GitHub repo. The first try fails with "Cannot start", because the settings below are missing. That is expected.
 3. Attach a **volume** to the service, mounted at `/data`. It keeps the keys, the open sessions and the bills.
@@ -32,4 +44,4 @@ Make a Groq account and create an API key. Keep the key to yourself. Never put i
 - **Groq's agreement does not allow reselling access.** Read it before you ever charge real money.
 
 ## Not tried yet
-We have started this script on our own computer, as a server would, with the stand-in model. We have not yet run it on Railway or with Groq.
+We have started this script on our own computer, as a server would, with the stand-in model. We have also started it with the settings in `render.yaml`. We have not yet run it on Render, on Railway or with Groq.

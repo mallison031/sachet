@@ -7,6 +7,7 @@ sachet/
 ├── README.md                    Run steps, limits, related work, provenance statement
 ├── LICENSE
 ├── Dockerfile, .dockerignore   Runs the gateway and web app on a server
+├── render.yaml                 Settings for Render's free plan
 ├── AGENTS.md                    Rules for any coding agent
 ├── CLAUDE.md                    Claude Code specifics
 ├── PRD.md
