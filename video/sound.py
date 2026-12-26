@@ -14,6 +14,8 @@ here = pathlib.Path(__file__).parent
 models = pathlib.Path.home() / '.cache/hyperframes/tts'
 size = int(LENGTH * RATE)
 noise = np.random.default_rng(7)
+# Kokoro says "sa-shay" by itself. The film says "SATCH-et".
+SAY = {'sˈæʃeɪ': 'sˈætʃɛt'}
 
 def add(track, sound, at):
     """Lays a sound on a track, cut at the end of the film."""
@@ -32,7 +34,11 @@ def note(pitch, seconds, attack, fade, tones):
 kokoro = Kokoro(str(models / 'models/kokoro-v1.0.onnx'), str(models / 'voices/voices-v1.0.bin'))
 voice, ends = np.zeros(size), 0
 for at, words in LINES:
-    said, rate = kokoro.create(words, voice='af_heart', speed=1.0, lang='en-us')
+    sounds = kokoro.tokenizer.phonemize(words, 'en-us')
+    for usual, ours in SAY.items():
+        sounds = sounds.replace(usual, ours)
+    assert ('sachet' in words.lower()) == any(ours in sounds for ours in SAY.values()), f'check how "{words}" is said: {sounds}'
+    said, rate = kokoro.create(sounds, voice='af_heart', speed=1.0, is_phonemes=True)
     assert at >= ends, f'"{words}" starts before the last line ends'
     ends = at + len(said) / rate
     assert ends < LENGTH, f'"{words}" runs past the end'
