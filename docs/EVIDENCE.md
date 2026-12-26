@@ -22,6 +22,24 @@ Channel `CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL`:
 | Total paid lowered by 1,000 | `FAIL  Totals add up` and `FAIL  Closing transaction matches the chain` |
 | Half the price, twice the pieces, signature removed | `PASS  The payments match the chain, but the prices are not proven` |
 
+## The public chat in a browser, 26 Dec 2026
+
+Two questions in the web app on Render, paid from its free test wallet and answered by `openai/gpt-oss-20b` on Groq. The browser reached Render through a small relay on our computer, because our network could not reach one of its servers. We ran this ourselves, so it is not user testing.
+
+- Deposit 1 XLM. Paid 0.01066 XLM in 52 payments. Returned 0.98934 XLM.
+- Closed: [`234cbaa642b3f0b1ee95e4c0a1ea81a864d302c9e70ac078ca197f4f16c91442`](https://stellar.expert/explorer/testnet/tx/234cbaa642b3f0b1ee95e4c0a1ea81a864d302c9e70ac078ca197f4f16c91442)
+- Opening took 14.5 seconds. The first text came after about 1.2 seconds. Closing and checking the bill took 4.6 seconds.
+- The first answer held a table. The second question needed the first one to make sense, and was answered.
+- The bill passed every check.
+
+## A dropped connection, 26 Dec 2026
+
+Two questions in the web app on our own computer, with the stand-in model. A relay lost the reply to the first payment and cut the reply to the third one halfway.
+
+- Deposit 1 XLM. Paid 0.00314 XLM in 4 payments. Returned 0.99686 XLM.
+- Closed: [`f7d6fe7e85f59a13f8284fddbb317be350110e2294a9ae323715efe78b96899e`](https://stellar.expert/explorer/testnet/tx/f7d6fe7e85f59a13f8284fddbb317be350110e2294a9ae323715efe78b96899e)
+- Both answers arrived complete, nothing was paid twice, and the bill passed every check.
+
 ## A session on a public server, 26 Dec 2026
 
 The gateway ran on Render's free plan, with `openai/gpt-oss-20b` on Groq. A script paid through its public address, from a throwaway wallet. The network we tested from could not reach one of Render's servers, so the script used another one for the same address.

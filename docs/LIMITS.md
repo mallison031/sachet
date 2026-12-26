@@ -54,5 +54,5 @@
 - Its keys are in memory only, as in the terminal chat. If it is killed outright, the change goes to a wallet whose key is gone.
 
 ## Testing
-- Nobody outside the project has used Sachet yet. Whether people understand it or want it is unknown.
+- We have not yet run a planned test with people outside the project. Whether people understand Sachet or want it is unknown.
 - 105 scripted buyers run in the tests, 100 of them at random. They use the real gateway and client with a fake chain and made-up answers. They check the bill, the change and the opening charge. They are not user testing.

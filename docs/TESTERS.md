@@ -1,6 +1,6 @@
 # Testing Sachet with real people
 
-Nobody outside the project has used Sachet yet. This is the plan for changing that, and the rules for writing down what happens. Results go in `docs/USAGE.md`, which does not exist until there are some.
+We have not yet run a planned test with people outside the project. This is the plan for one, and the rules for writing down what happens. Results go in `docs/USAGE.md`, which does not exist until there are some.
 
 ## Who to ask
 Five people who used AI in the last month and did not work on Sachet. At most two close friends, because friends are kind.

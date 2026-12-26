@@ -14,17 +14,17 @@ Sachet does not make the AI model. It adds a way to pay for one that you can che
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
-**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that sleeps, so the first visit can take a minute or more. Questions go to Groq, which runs the model, so do not type anything private.
+**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. Questions go to Groq, which runs the model, so do not type anything private.
 
-**Try the main idea now, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, run Sachet as below.
+**Try the main idea now, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, use the chat link above, or run Sachet yourself as below.
 
 ## Who it is for
 
-**Buyers:** people who need AI a few days a month, not every day, and do not want to pay for the whole month. A student in exam week or a freelancer with one job on is the person we have in mind. Nobody like that has tested it yet.
+**Buyers:** people who need AI a few days a month, not every day, and do not want to pay for the whole month. A student in exam week or a freelancer with one job on is the person we have in mind. We have not run a planned test with them yet.
 
 **Sellers:** anyone with a computer that can run a model, such as a campus tech club or a cyber cafe. They set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
 
-**Who should not use it:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are better.
+**Who should not use it:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are likely better.
 
 ### What it costs next to ChatGPT
 
@@ -33,7 +33,7 @@ Everything here runs on **Stellar testnet with free test XLM**.
 | Price | ₦0, with limits | ₦7,000 a month | About ₦1.59 for 1,000 pieces, plus about ₦2.78 a session |
 | 8 days of use in a month | ₦0 | ₦7,000 | About ₦60 |
 | A month without use | ₦0 | ₦7,000, unless you cancel | ₦0 |
-| Quality of answers | Much better | Much better | Tested with one very small model |
+| Quality of answers | Likely better | Likely better | Depends on the seller's model. Our live chat uses `openai/gpt-oss-20b`, an open model |
 | Real money | Yes | Yes | No, testnet only |
 | A bill you can check | Not needed, it is free | Not needed, the price is flat | Yes |
 
@@ -147,6 +147,7 @@ One web app session on testnet, with a signed price list and an answer from a re
 The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
 - Full sessions from the web app, the terminal and a script, with bills that verify.
+- A full session on the public chat, with answers from `openai/gpt-oss-20b`.
 - A changed bill fails the check.
 - If the buyer starts closing alone, the gateway still collects exactly what it earned.
 - If there is no gateway at all, the buyer gets the deposit back.
@@ -162,8 +163,8 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 - A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.
-- Only one small real model has been tested. Its answers can be wrong.
-- No one outside the project has used it yet. [docs/TESTERS.md](docs/TESTERS.md) is the plan for testing it with real people.
+- Two real models have been tested: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. Their answers can be wrong.
+- We have not yet run a planned test with people outside the project. [docs/TESTERS.md](docs/TESTERS.md) is the plan for it.
 
 ## Checks
 

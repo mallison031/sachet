@@ -7,7 +7,7 @@ Status: built and running on testnet. **This is the plan we started from, not a 
 What turned out differently, as of 25 Dec 2026:
 
 - It uses test XLM, not USDC. The meter shows XLM and a naira guide.
-- Nobody outside the project has used it yet, so there is no `docs/USAGE.md`.
+- We have not yet run a planned test with people outside the project, so there is no `docs/USAGE.md`.
 - Not built: charge-mode fallback, passkey sign-in, recounting with a tokenizer, the SEP-24 demonstration and shared credit.
 - Added: paying from the buyer's own wallet, an opening charge that covers the closing fee, and a page where anyone can check a bill.
 - The audience changed. ChatGPT now has a cheap plan payable in naira, so "no international card" is no longer the main reason. It is now people who need AI only some days. See `README.md`.
