@@ -44,6 +44,6 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 
 **Live bill checker, nothing to install (see a real bill pass and a forged one fail):** https://sachet-bill.vercel.app. If it does not open, the same page is at https://mallison031.github.io/sachet/
 
-**Demo video (downloads, 6 MB, 48 seconds, app screens use sample data):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
+**Demo video (downloads, 10 MB, 48 seconds, with a computer voice; a real chat on the live site paid with test money, waits sped up):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
 
 **Repository:** https://github.com/mallison031/sachet

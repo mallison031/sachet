@@ -32,6 +32,15 @@ Two questions in the web app on Render, paid from its free test wallet and answe
 - The first answer held a table. The second question needed the first one to make sense, and was answered.
 - The bill passed every check.
 
+### The session in the demo video
+
+One suggested question on the same live site, filmed on 26 Dec 2026 through the same kind of relay. We ran this ourselves too. The video speeds up the waits for opening and closing, and nothing else.
+
+- Deposit 1 XLM. Paid 0.00382 XLM in 9 payments. Returned 0.99618 XLM.
+- Closed: [`331b6cea43284b221bcf13f3b25dcb7dfde6a7de5a3fb2a0959101e71f3f043c`](https://stellar.expert/explorer/testnet/tx/331b6cea43284b221bcf13f3b25dcb7dfde6a7de5a3fb2a0959101e71f3f043c)
+- Opening took 13.4 seconds, and closing with the bill check 10.7 seconds.
+- The bill passed every check.
+
 ## A dropped connection, 26 Dec 2026
 
 Two questions in the web app on our own computer, with the stand-in model. A relay lost the reply to the first payment and cut the reply to the third one halfway.

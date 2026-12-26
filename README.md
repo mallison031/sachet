@@ -4,7 +4,7 @@
 
 ![Sachet's chat screen. Each payment for the answer hangs in a strip on the right. Sample data.](docs/web-app.jpg)
 
-[Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (6 MB). Its app screens use sample data.
+[Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (10 MB). It shows a real chat on the live site, paid with test money. The waits are sped up.
 
 AI for the days you need it, and a bill you can check. Put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. No monthly plan and no account.
 
@@ -184,6 +184,6 @@ Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickl
 
 The code was written for Stellar Hacks: Full Orbit, with help from AI coding tools. No code was copied from the projects above. `contracts/one-way-channel` is Stellar's contract, unmodified, under its own Apache 2.0 license. See its [VENDORED.md](contracts/one-way-channel/VENDORED.md). `@stellar/mpp` is pinned to an unreleased commit because the published version depends on an older Stellar SDK that upstream reports cannot read current testnet ledgers.
 
-The Archivo font, in `video/assets/fonts` and in the web app, is under the [SIL Open Font License](video/assets/fonts/OFL.txt). The video's sound effects are from Pixabay, under the Pixabay Content License. See their [CREDITS.md](video/assets/sfx/CREDITS.md).
+The Archivo font, in `video/assets/fonts` and in the web app, is under the [SIL Open Font License](video/assets/fonts/OFL.txt). The chat page and the video load Space Grotesk, DM Sans and JetBrains Mono from Google Fonts. The video's voice is a computer voice, made with Kokoro. Its music and clicks are made by `video/sound.py`.
 
 The rest of the code and text is under the [MIT license](LICENSE).

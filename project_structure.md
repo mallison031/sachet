@@ -123,9 +123,10 @@ sachet/
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes
 │   └── LATENCY.md               Measured numbers
 └── video/                       Demo video, made with HyperFrames
-    ├── build.py                 Writes the film from the web app's own styles
+    ├── build.py                 Writes the film around the recording
+    ├── sound.py                 Makes the voice, music and clicks
     ├── index.html, compositions/  Written by build.py, do not edit
-    ├── assets/                  Font and sound effects, with their licenses
+    ├── assets/                  The recording of a real chat, the sound and a font
     └── sachet-demo.mp4          The finished video
 ```
 
