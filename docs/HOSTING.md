@@ -15,6 +15,7 @@ What the free plan means:
 - **It sleeps after 15 minutes without visitors.** The next visitor waits about a minute. While people are judging or testing, let an uptime monitor open `/healthz` every 10 minutes. We found no Render rule for or against this.
 - **It has no disk.** After a restart, sleep or new deployment, it makes new keys and forgets open sessions. A buyer with an open session takes the deposit back themselves, after a wait of about an hour. The gateway loses what it earned in that session. Do not use this plan for real money.
 - **The limits on questions start again after a restart**, because the counts are not kept. Groq's own free limit still holds.
+- **Every push to `main` goes live by itself**, once GitHub's checks pass. That is a new deployment, so do not push while people are chatting. To stop it, set `autoDeployTrigger` to `'off'` in `render.yaml`.
 - **You get 750 free hours a month**, enough for one service running all the time.
 
 ## Or start it on Railway

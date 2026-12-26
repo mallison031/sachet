@@ -7,7 +7,8 @@ services:
     plan: free
     region: frankfurt
     healthCheckPath: /healthz
-    autoDeployTrigger: 'off'
+    # Every push to main goes live once GitHub's checks pass. Each deploy closes open sessions, so set this to 'off' to hold one back.
+    autoDeployTrigger: checksPass
     envVars:
       - key: DATA_DIR
         value: /tmp
