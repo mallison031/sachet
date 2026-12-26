@@ -39,6 +39,8 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. Windows has not been tested. The live page below only checks bills, because the chat needs the gateway.
 
+**Live chat, with free test money and no wallet needed:** https://sachet-bill.vercel.app/chat. It runs on a free server that sleeps, so the first visit can take a minute or more. If it is offline, use the live page below, the video, or `pnpm start`.
+
 **Live page, nothing to install (see a real bill pass and a forged one fail):** https://sachet-bill.vercel.app. If it does not open, the same page is at https://mallison031.github.io/sachet/
 
 **Demo video (downloads, 6 MB, 48 seconds, app screens use sample data):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4

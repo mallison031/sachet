@@ -43,5 +43,5 @@ What the free plan means:
 - **Anyone with the link can use up your model limit.** Sachet does not check what people ask.
 - **Groq's agreement does not allow reselling access.** Read it before you ever charge real money.
 
-## Not tried yet
-We have started this script on our own computer, as a server would, with the stand-in model. We have also started it with the settings in `render.yaml`. We have not yet run it on Render, on Railway or with Groq.
+## What we have tried
+We have started this script on our own computer, as a server would, with the stand-in model. We have also started it with the settings in `render.yaml`. On 26 Dec 2026 we ran one full session on Render's free plan with Groq. See [EVIDENCE.md](EVIDENCE.md). We have not run it on Railway, and we have not watched it sleep and wake on Render.

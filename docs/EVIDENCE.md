@@ -22,6 +22,17 @@ Channel `CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL`:
 | Total paid lowered by 1,000 | `FAIL  Totals add up` and `FAIL  Closing transaction matches the chain` |
 | Half the price, twice the pieces, signature removed | `PASS  The payments match the chain, but the prices are not proven` |
 
+## A session on a public server, 26 Dec 2026
+
+The gateway ran on Render's free plan, with `openai/gpt-oss-20b` on Groq. A script paid through its public address, from a throwaway wallet. The network we tested from could not reach one of Render's servers, so the script used another one for the same address.
+
+- Deposit 1 XLM. Paid 0.0029 XLM in 3 payments. Returned 0.9971 XLM.
+- Opened: [`a62fc9e8116c3ad183fc14f4b65dcf58312ee810f6979a769b1bcada35ddd6db`](https://stellar.expert/explorer/testnet/tx/a62fc9e8116c3ad183fc14f4b65dcf58312ee810f6979a769b1bcada35ddd6db)
+- Closed: [`9ad9b02793674ae803a08d79526bf480cb10aa33076788aa42aa4cb92820ba95`](https://stellar.expert/explorer/testnet/tx/9ad9b02793674ae803a08d79526bf480cb10aa33076788aa42aa4cb92820ba95)
+- The first text came after 1.4 seconds, and the whole answer after 2.2 seconds.
+- The bill passed every check. A copy with one piece count changed failed.
+- The question was a sum about selling eggs, and the answer was right.
+
 ## Sessions with a real model, 23 Dec 2026
 
 Answers came from `qwen2.5:0.5b` on Ollama 0.40.23, on the same laptop. Each session deposited 10,000,000 stroops, and both statements passed the verifier.

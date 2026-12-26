@@ -19,5 +19,10 @@ services:
         value: low
       - key: HOSTED_UNIT_CAP
         value: '2000000'
+      # Display only, and never used for billing. Update both together.
+      - key: NGN_PER_TOKEN
+        value: '159.49'
+      - key: NGN_RATE_DATE
+        value: '2026-12-23'
       - key: UPSTREAM_API_KEY
         sync: false

@@ -14,6 +14,8 @@ You see every piece you pay for. When you finish, your own browser or terminal c
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
+**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that sleeps, so the first visit can take a minute or more. Questions go to Groq, which runs the model, so do not type anything private.
+
 **Try the main idea now, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, run Sachet as below.
 
 ## Who it is for
