@@ -1,5 +1,6 @@
 # Runs the gateway and the web app on a server. See docs/HOSTING.md.
-FROM node:24-bookworm-slim
+# The full image, because the SQLite driver may have to be compiled.
+FROM node:24-bookworm
 WORKDIR /app
 RUN npm install --global pnpm@11.17.0
 COPY . .
