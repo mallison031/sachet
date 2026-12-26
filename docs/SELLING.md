@@ -52,6 +52,8 @@ Before you share it:
 
 We ran one session through a Cloudflare quick tunnel on 25 Dec 2026, from a browser on the same computer. See [EVIDENCE.md](EVIDENCE.md). Over a phone hotspot, the page took about 22 seconds to load the first time. The gateway now compresses the page's scripts, from 994 KB to 245 KB for the largest. We have not timed that through a tunnel yet.
 
+To keep it running while your computer is off, see [HOSTING.md](HOSTING.md).
+
 ## What you cannot do yet
 - Take real money.
 - Sell more than one model from one gateway.

@@ -45,6 +45,7 @@ async function start() {
   if (info.openingFeeBase) {
     console.log(`Your first payment includes ${formatTokens(info.openingFeeBase)} XLM for closing the session on Stellar.`)
   }
+  if (info.modelHost) console.log(`Your questions are sent to ${info.modelHost}, which runs the model. Do not type anything private.`)
   const funder = await createFundedAccount()
   const open = async (depositBase: bigint) => {
     const commitmentKey = Keypair.random()

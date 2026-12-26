@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+.claude
+.spike
+**/node_modules
+**/dist
+**/*.db
+**/*.db-*
+**/.DS_Store
+sachet-statement*
+contracts/one-way-channel
+video

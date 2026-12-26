@@ -2,14 +2,18 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterEach, expect, it } from 'vitest'
-import { loadConfig } from './config.js'
-import { openAiUpstream } from './upstream.js'
+import { loadConfig, modelHost } from './config.js'
+import { ModelBusyError, openAiUpstream } from './upstream.js'
 
 let stop = () => {}
 afterEach(() => stop())
 
-async function read(parts: string[], maxUnits = 10, status = 200) {
-  const server = createServer(async (_request, response) => {
+let sent: unknown
+async function read(parts: string[], maxUnits = 10, status = 200, reasoningEffort?: string) {
+  const server = createServer(async (request, response) => {
+    let body = ''
+    for await (const part of request) body += String(part)
+    sent = JSON.parse(body)
     response.writeHead(status, { 'content-type': 'text/event-stream' })
     for (const part of parts) {
       response.write(part)
@@ -20,7 +24,7 @@ async function read(parts: string[], maxUnits = 10, status = 200) {
   stop = () => void server.close()
   await new Promise((resolve) => server.once('listening', resolve))
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
-  const upstream = openAiUpstream({ baseUrl, model: 'fake', maxUnits })
+  const upstream = openAiUpstream({ baseUrl, model: 'fake', maxUnits, reasoningEffort })
   const pieces: string[] = []
   const answer = upstream([{ role: 'user', content: 'hi' }], new AbortController().signal)
   for await (const text of answer) pieces.push(text)
@@ -39,6 +43,22 @@ it('stops at the unit cap even when the model does not', async () => {
 
 it('fails when the model refuses', async () => {
   await expect(read([], 10, 500)).rejects.toThrow('status 500')
+})
+
+it('says when the model is turning requests away', async () => {
+  await expect(read([], 10, 429)).rejects.toBeInstanceOf(ModelBusyError)
+})
+
+it('asks for a reasoning effort only when one is set', async () => {
+  await read([piece('a')])
+  expect(sent).not.toHaveProperty('reasoning_effort')
+  await read([piece('a')], 10, 200, 'low')
+  expect(sent).toMatchObject({ reasoning_effort: 'low', max_tokens: 10 })
+})
+
+it('names who else reads the questions, and nobody for a model on this machine', () => {
+  expect(modelHost('https://models.example/v1')).toBe('models.example')
+  expect(modelHost('http://localhost:11434/v1')).toBeNull()
 })
 
 it('requires a cap for a hosted model', () => {

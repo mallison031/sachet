@@ -32,3 +32,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ${{ matrix.task }}
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag sachet .
+      # Without settings it must refuse to start, and say what is missing.
+      - run: |
+          if docker run --rm sachet 2> refusal.txt; then exit 1; fi
+          grep 'No data folder' refusal.txt
+          grep 'UPSTREAM_MODEL is not set' refusal.txt

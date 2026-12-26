@@ -18,12 +18,13 @@ const deps: Dependencies = {
     apiKey: config.UPSTREAM_API_KEY,
     model: config.UPSTREAM_MODEL,
     maxUnits: config.MAX_UNITS_PER_REQUEST,
+    reasoningEffort: config.UPSTREAM_REASONING_EFFORT,
   }),
   recipient: signer.publicKey(),
   log: (message) => console.log(`${new Date().toISOString()} ${message}`),
 }
 const sessions = new SessionService(deps)
-const server = createApp(deps, sessions).listen(config.PORT, '127.0.0.1', (error?: NodeJS.ErrnoException) => {
+const server = createApp(deps, sessions).listen(config.PORT, config.LISTEN_HOST, (error?: NodeJS.ErrnoException) => {
   // Express reports a failed start here too.
   if (error) {
     const isTaken = error.code === 'EADDRINUSE'

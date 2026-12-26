@@ -3,6 +3,7 @@ import { StrKey } from '@stellar/stellar-sdk'
 import express, { type ErrorRequestHandler, type Express, type Request as HttpRequest } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
+import { modelHost } from './config.js'
 import { ApiError } from './errors.js'
 import { SessionService, type Dependencies } from './sessions.js'
 import { webFiles } from './web-files.js'
@@ -56,6 +57,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       chunkUnits: config.CHUNK_UNITS,
       idleCloseMs: config.IDLE_CLOSE_MS,
       model: config.UPSTREAM_MODEL,
+      modelHost: modelHost(config.UPSTREAM_BASE_URL),
       pricePer1kUnitsBase: `${config.PRICE_PER_1K_UNITS_BASE}`,
       openingFeeBase: `${config.OPENING_FEE_BASE}`,
       // Display only. Never used for billing.

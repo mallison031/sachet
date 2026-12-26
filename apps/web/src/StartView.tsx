@@ -137,7 +137,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
         </div>
         {info && (
           <p>
-            1,000 pieces, roughly 1,000 short words, cost {priced(info.pricePer1kUnitsBase)}. {info.openingFeeBase ? `Your first payment also includes ${priced(info.openingFeeBase)} for closing the session on Stellar. ` : ''}Answers come from {info.model}.
+            1,000 pieces, roughly 1,000 short words, cost {priced(info.pricePer1kUnitsBase)}. {info.openingFeeBase ? `Your first payment also includes ${priced(info.openingFeeBase)} for closing the session on Stellar. ` : ''}Answers come from {info.model}.{info.modelHost ? ` Your questions are sent to ${info.modelHost}, which runs the model, so do not type anything private.` : ''}
           </p>
         )}
         <p>This runs on Stellar’s test network with free test money. {choice ? 'Your wallet pays the deposit and gets the change. A key made in this browser signs the small payments, and can never spend more than the deposit.' : 'The keys are made in this browser and stay here.'}</p>

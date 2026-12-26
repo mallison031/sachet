@@ -6,6 +6,7 @@
 sachet/
 ├── README.md                    Run steps, limits, related work, provenance statement
 ├── LICENSE
+├── Dockerfile, .dockerignore   Runs the gateway and web app on a server
 ├── AGENTS.md                    Rules for any coding agent
 ├── CLAUDE.md                    Claude Code specifics
 ├── PRD.md
@@ -96,6 +97,7 @@ sachet/
 │   ├── paid-chunks.ts           Spike's paid-chunk server and payer, with tests
 │   ├── start.ts                 Runs everything, sets up on the first run
 │   ├── setup.ts                 Keys, test account and contract upload
+│   ├── hosted.ts                Starts everything on a server
 │   ├── stub-model.ts            Stand-in model that repeats a fixed text
 │   ├── gateway-e2e.ts           Real session through a running gateway
 │   └── recovery-check.ts        Both ways a buyer gets money back
@@ -109,6 +111,7 @@ sachet/
 │   ├── web-app.jpg              Screenshot for the README
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page
 │   ├── SELLING.md               Guide to selling answers from your own computer
+│   ├── HOSTING.md               Guide to putting the chat on a server
 │   ├── TESTERS.md               Plan and questions for testing with real people
 │   ├── NAIRA.md                 What is missing before anyone can pay in naira
 │   ├── LIMITS.md                Trust, on-ramp, cost and moderation notes

@@ -32,6 +32,8 @@ const infoSchema = z.object({
   maxPromptChars: z.number().int().positive(),
   chunkUnits: z.number().int().positive(),
   model: z.string(),
+  /** Who else reads each question, when the model is not beside the gateway. Older gateways do not say. */
+  modelHost: z.string().nullish(),
   pricePer1kUnitsBase: base,
   openingFeeBase: base.optional(),
   naira: z.object({ perToken: z.string(), asOf: z.string() }).nullable(),

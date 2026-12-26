@@ -15,7 +15,11 @@ export interface UpstreamOptions {
   apiKey?: string | undefined
   model: string
   maxUnits: number
+  reasoningEffort?: string | undefined
 }
+
+/** The model's owner is turning requests away for now, for example at a daily limit. */
+export class ModelBusyError extends Error {}
 
 const event = z.object({
   choices: z.array(z.object({ delta: z.object({ content: z.string().nullish() }).optional() })),
@@ -37,10 +41,12 @@ export function openAiUpstream(options: UpstreamOptions): Upstream {
         messages,
         stream: true,
         max_tokens: options.maxUnits,
+        ...(options.reasoningEffort ? { reasoning_effort: options.reasoningEffort } : {}),
       }),
     })
     if (!response.ok || !response.body) {
       await response.body?.cancel()
+      if (response.status === 429) throw new ModelBusyError('Model answered with status 429')
       throw new Error(`Model answered with status ${response.status}`)
     }
     let units = 0

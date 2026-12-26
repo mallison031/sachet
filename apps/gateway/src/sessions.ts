@@ -19,7 +19,7 @@ import { ApiError } from './errors.js'
 import { Generation } from './generation.js'
 import { createPaywall, readVoucherAmount, type Paywall } from './paywall.js'
 import type { GatewayStore, SessionRecord } from './store.js'
-import type { Message, Upstream } from './upstream.js'
+import { ModelBusyError, type Message, type Upstream } from './upstream.js'
 
 /** Answers a buyer may start in a row without paying for any of them. */
 const MAX_UNPAID_STARTS = 5
@@ -323,6 +323,9 @@ export class SessionService {
     } catch (error) {
       this.#stopAnswer(live)
       log(`Model failed in session ${session.id}: ${describe(error)}`)
+      if (error instanceof ModelBusyError) {
+        throw new ApiError(503, 'model_busy', 'The model is busy or has reached its limit for today. You were not charged. Try again later.')
+      }
       throw new ApiError(502, 'model_failed', 'The model stopped answering. You were not charged.')
     }
     if (pieces.length === 0) {

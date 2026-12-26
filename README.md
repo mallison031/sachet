@@ -76,7 +76,7 @@ Without Ollama, a **stand-in model** answers. It repeats the same fixed text, so
 
 For any other OpenAI-compatible server, set `UPSTREAM_BASE_URL` and `UPSTREAM_MODEL` in `.env` and restart.
 
-A model on another machine also needs `HOSTED_UNIT_CAP`, a hard lifetime limit.
+A model on another machine also needs `HOSTED_UNIT_CAP`, a hard lifetime limit. To put the whole chat on a server, see [docs/HOSTING.md](docs/HOSTING.md).
 
 ### Pay from your own wallet
 

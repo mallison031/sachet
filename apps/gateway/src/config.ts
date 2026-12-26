@@ -28,6 +28,8 @@ const schema = z
     UPSTREAM_API_KEY: z.string().optional(),
     UPSTREAM_MODEL: z.string().min(1),
     UPSTREAM_TIMEOUT_MS: whole(60_000),
+    // Only for models that think before they answer. Others may refuse it.
+    UPSTREAM_REASONING_EFFORT: z.enum(['low', 'medium', 'high']).optional(),
     HOSTED_UNIT_CAP: z.coerce.number().int().positive().optional(),
     PRICE_PER_1K_UNITS_BASE: base(100_000n),
     OPENING_FEE_BASE: z
@@ -49,6 +51,8 @@ const schema = z
     IDLE_CLOSE_MS: whole(3_600_000),
     DATABASE_PATH: z.string().min(1).default('sachet.db'),
     PORT: whole(8787),
+    // Which network address to listen on. The default is this computer only.
+    LISTEN_HOST: z.string().min(1).default('127.0.0.1'),
     MAX_OPEN_SESSIONS: whole(200),
     WEB_DIR: z.string().min(1).optional(),
     TRUSTED_PROXIES: z.coerce.number().int().nonnegative().default(0),
@@ -72,5 +76,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 }
 
 function isLocal(url: string): boolean {
-  return LOCAL_HOSTS.includes(new URL(url).hostname)
+  return modelHost(url) === null
+}
+
+/** The other company or computer that reads each question, or null when the model runs beside the gateway. */
+export function modelHost(url: string): string | null {
+  const { hostname } = new URL(url)
+  return LOCAL_HOSTS.includes(hostname) ? null : hostname
 }

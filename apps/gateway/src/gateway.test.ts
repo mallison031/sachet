@@ -5,6 +5,7 @@ import { parseStatement, verifyStatement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
+import { ModelBusyError } from './upstream.js'
 
 type Gateway = Awaited<ReturnType<typeof t.startGateway>>
 const running: Gateway[] = []
@@ -196,6 +197,19 @@ describe('failures', () => {
     const text = await response.text()
     expect(response.status).toBe(502)
     expect(text).not.toContain('secret detail')
+    expect(gateway.store.latestVoucher(id)).toBeNull()
+  })
+
+  it('says so, and does not charge, when the model is at its limit', async () => {
+    const gateway = await start({
+      // eslint-disable-next-line require-yield -- this model refuses before its first piece
+      upstream: async function* () {
+        throw new ModelBusyError('status 429')
+      },
+    })
+    const id = await gateway.register()
+    await gateway.say(id)
+    expect(await read(await gateway.buy(id))).toMatchObject({ status: 503, code: 'model_busy' })
     expect(gateway.store.latestVoucher(id)).toBeNull()
   })
 

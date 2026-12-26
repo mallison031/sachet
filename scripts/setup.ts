@@ -10,7 +10,7 @@ import { access, readFile, writeFile } from 'node:fs/promises'
 import { Keypair, Operation, xdr } from '@stellar/stellar-sdk'
 import * as testnet from '@sachet/cli/testnet'
 
-const ENV_PATH = '.env'
+const ENV_PATH = process.env['ENV_FILE'] || '.env'
 const WASM_PATH = 'contracts/channel.wasm'
 const PRICE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=stellar&vs_currencies=ngn'
 /** `pnpm stub-model` listens here. */
@@ -34,7 +34,7 @@ async function writeEnv(): Promise<void> {
     () => true,
     () => false,
   )
-  if (exists) return console.log('.env exists, keeping it')
+  if (exists) return console.log(`${ENV_PATH} exists, keeping it`)
   const values: Record<string, string> = {
     ...STAND_IN,
     ...(await nairaRate()),
@@ -47,7 +47,7 @@ async function writeEnv(): Promise<void> {
     return name in values ? `${name}=${values[name]}` : line
   })
   await writeFile(ENV_PATH, lines.join('\n'), { mode: 0o600, flag: 'wx' })
-  console.log('Wrote .env with new keys and the stand-in model')
+  console.log(`Wrote ${ENV_PATH} with new keys and the stand-in model`)
 }
 
 async function main(): Promise<void> {
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   await writeEnv()
   process.loadEnvFile(ENV_PATH)
   const secret = process.env['GATEWAY_SIGNER_SECRET']
-  if (!secret) throw new Error('GATEWAY_SIGNER_SECRET is empty in .env')
+  if (!secret) throw new Error('GATEWAY_SIGNER_SECRET is empty')
   const signer = Keypair.fromSecret(secret)
   await testnet.fundIfMissing(signer.publicKey())
   console.log(`Gateway account ${signer.publicKey()} is funded`)
