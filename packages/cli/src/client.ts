@@ -110,16 +110,16 @@ export class GatewayError extends Error {
 export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   const info = infoSchema.parse(await readJson(await fetch(`${url}/v1/config`)))
   if (info.contractWasmHash !== CHANNEL_WASM_HASH) {
-    throw new GatewayError('unknown_contract', 'This gateway asks for a contract Sachet does not know.')
+    throw new GatewayError('unknown_contract', 'This seller asks for a contract Sachet does not know.')
   }
   if (info.asset !== NATIVE_TOKEN) {
-    throw new GatewayError('unknown_asset', 'This gateway asks for a token Sachet does not support.')
+    throw new GatewayError('unknown_asset', 'This seller asks for a token Sachet does not support.')
   }
   if (info.chunkUnits > MAX_CHUNK_UNITS) {
-    throw new GatewayError('large_chunks', `This gateway sells more than ${MAX_CHUNK_UNITS} pieces at a time, which puts too much of your deposit at risk.`)
+    throw new GatewayError('large_chunks', `This seller sells more than ${MAX_CHUNK_UNITS} pieces at a time, which puts too much of your deposit at risk.`)
   }
   if (info.minRefundWaitLedgers > MAX_REFUND_WAIT_LEDGERS) {
-    throw new GatewayError('long_wait', 'This gateway could lock your deposit for more than a day.')
+    throw new GatewayError('long_wait', 'This seller could lock your deposit for more than a day.')
   }
   return info
 }
@@ -173,11 +173,11 @@ export async function registerChannel(
   const session = sessionSchema.parse(await post(`${url}/v1/sessions`, body))
   const { pricePer1kUnitsBase, openingFeeBase, model } = session.priceList
   if (pricePer1kUnitsBase > info.pricePer1kUnitsBase || (openingFeeBase ?? 0n) > (info.openingFeeBase ?? 0n)) {
-    throw new GatewayError('price_changed', 'The gateway raised its price after you opened the channel.')
+    throw new GatewayError('price_changed', 'The seller raised its price after you opened the session.')
   }
   const { id, depositBase, chunkUnits } = session
   if (chunkUnits > info.chunkUnits) {
-    throw new GatewayError('chunk_size_changed', 'The gateway now sells more pieces at a time than it advertised.')
+    throw new GatewayError('chunk_size_changed', 'The seller now sells more pieces at a time than it advertised.')
   }
   return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model }
 }
@@ -245,7 +245,7 @@ export function createBuyer(
       const gatewayTotal = paidSoFar.safeParse(challenge.request).data?.methodDetails.cumulativeAmount
       const isFirst = gatewayTotal === 0n
       if (amount > paymentPrice(isFirst, maxUnits, session)) {
-        throw new GatewayError('overpriced', 'The gateway asked for more than the agreed price.')
+        throw new GatewayError('overpriced', 'The seller asked for more than the agreed price.')
       }
       // While a chunk is missing, only the same total may be signed again. More would pay for a second chunk.
       if (missing && (gatewayTotal === undefined || gatewayTotal + amount > missing.total)) throw lostPiece()
@@ -305,7 +305,7 @@ export function createBuyer(
         // Every piece holds at least one character, so more pieces than characters is a lie.
         const isPadded = units > maxUnits || units > text.length
         if (payment?.amount !== priceBase || payment.total !== paidBase || isPadded) {
-          throw new GatewayError('wrong_charge', 'The gateway charged for something it did not send. Close this session.')
+          throw new GatewayError('wrong_charge', 'The seller charged for something it did not send. Close this session.')
         }
         yield { seq, units, text, paidBase, priceBase }
       }
@@ -313,7 +313,7 @@ export function createBuyer(
     async close() {
       const closed = closeSchema.parse(await post(`${path}/close`))
       if (closed.statement && closed.statement.session.channelId !== session.channelId) {
-        throw new GatewayError('wrong_statement', 'The gateway sent a bill for a different session.')
+        throw new GatewayError('wrong_statement', 'The seller sent a bill for a different session.')
       }
       return closed
     },
@@ -348,5 +348,5 @@ async function readJson(response: Response): Promise<unknown> {
   if (response.ok && body !== null) return body
   const known = errorSchema.safeParse(body)
   if (known.success) throw new GatewayError(known.data.code, known.data.message)
-  throw new GatewayError('unreachable', 'The gateway is not answering. Try again in a minute.')
+  throw new GatewayError('unreachable', 'The seller is not answering. Try again in a minute.')
 }

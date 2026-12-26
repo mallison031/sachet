@@ -24,6 +24,9 @@ import { Keypair } from '@stellar/stellar-sdk'
 import { Store } from 'mppx'
 import { walletSigner, type Approve, type WalletRef } from './wallet.js'
 
+/** Failures from inside the libraries, which say nothing useful to a buyer. */
+const NO_ANSWER = /network error|status code \d|timeout|failed to fetch/i
+
 /** The web app talks to the gateway on its own address. */
 export const GATEWAY = window.location.origin
 
@@ -230,7 +233,8 @@ export async function completeRecovery(saved: Saved, approve: Approve): Promise<
 export function explain(error: unknown): string {
   if (error instanceof GatewayError) return error.message
   if (error instanceof TypeError) return 'Could not connect. Check your internet, wait a minute, then try again.'
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.'
+  if (!(error instanceof Error) || error.name === 'ZodError' || error.name === '$ZodError') return 'Something went wrong. Try again.'
+  return NO_ANSWER.test(error.message) ? 'Stellar is not answering. Wait a minute, then try again.' : error.message
 }
 
 /** Remembers the highest total signed, so a reload can never sign for less or lose count. */

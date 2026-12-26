@@ -2,6 +2,7 @@ import { fitHistory, type GatewayInfo, type PaidChunk } from '@sachet/cli/client
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Answer } from './Answer.js'
 import { Meter } from './Meter.js'
+import { Progress } from './Progress.js'
 import { Recovery } from './Recovery.js'
 import { buyerFor, explain, payerName, toMessages, type Saved, type Turn } from './session.js'
 
@@ -19,6 +20,13 @@ function formatWait(ms: number): string {
   const [count, unit] = minutes % 60 === 0 ? [minutes / 60, 'hour'] : [minutes, 'minute']
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
+
+/** Questions to start with. The last one also shows that answers can hold a table. */
+const EXAMPLES = [
+  'Write a short, polite message asking a customer to pay me',
+  'Explain loan interest with a simple example in naira',
+  'Make a table of 5 cheap meals and what goes in them',
+]
 
 /** The conversation, with the payment strip beside it. */
 export function Chat({ saved, info, onChange }: Props) {
@@ -95,7 +103,7 @@ export function Chat({ saved, info, onChange }: Props) {
       <header>
         <h1>Sachet</h1>
         <button type="button" className="quiet" onClick={() => void close()} disabled={busy !== null}>
-          {busy === 'closing' ? 'Closing on Stellar…' : 'Close and get my change'}
+          {busy === 'closing' ? 'Closing…' : 'Close and get my change'}
         </button>
       </header>
 
@@ -111,7 +119,14 @@ export function Chat({ saved, info, onChange }: Props) {
       <main>
         <div ref={conversation} className="turns" aria-live="polite">
           {turns.length === 0 && (
+            <>
             <p className="empty">Your deposit is ready. Ask something below. Nothing is paid until the first piece of an answer arrives.{info?.idleCloseMs && ` If you leave, the session closes after ${formatWait(info.idleCloseMs)} without a payment and your change goes back to ${payerName(saved)}.`}</p>
+            <ul className="examples" aria-label="Questions to try">
+              {EXAMPLES.map((text) => (
+                <li key={text}><button type="button" className="quiet" onClick={() => setDraft(text)}>{text}</button></li>
+              ))}
+            </ul>
+            </>
           )}
           {turns.map((turn, index) =>
             turn.role === 'user' ? (
@@ -129,7 +144,9 @@ export function Chat({ saved, info, onChange }: Props) {
         {failure && <p className="notice" role="alert">{failure}</p>}
         {(closeFailed || saved.recoverFrom !== null) && <Recovery saved={saved} onChange={onChange} />}
 
+        {busy === 'closing' && <Progress step="Closing on Stellar" hint="Your change is on its way back. This usually takes about 10 seconds." />}
         <form
+          hidden={busy === 'closing'}
           onSubmit={(event) => {
             event.preventDefault()
             void ask()

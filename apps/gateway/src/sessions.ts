@@ -101,7 +101,7 @@ export class SessionService {
     this.#checkTerms(info)
     // Closing each session costs the gateway a fee, even if nothing was bought.
     if (store.unfinishedSessions().length >= config.MAX_OPEN_SESSIONS) {
-      throw new ApiError(503, 'too_many_sessions', 'Too many people are using this gateway. Try again later.')
+      throw new ApiError(503, 'too_many_sessions', 'Too many people are using this chat. Try again later.')
     }
     if (!(await chain.isDeployment(openedTx, channelId))) {
       throw new ApiError(422, 'wrong_open_transaction', 'openedTx did not open this channel.')
@@ -142,16 +142,16 @@ export class SessionService {
       this.#requireOpen(id)
       const characters = messages.reduce((sum, { content }) => sum + content.length, 0)
       if (characters > config.MAX_PROMPT_CHARS) {
-        throw new ApiError(413, 'prompt_too_long', `The limit is ${config.MAX_PROMPT_CHARS} characters.`)
+        throw new ApiError(413, 'prompt_too_long', `This conversation is too long. The limit is ${config.MAX_PROMPT_CHARS} characters.`)
       }
       const live = this.#getLive(id)
       if (live.unpaidStarts >= MAX_UNPAID_STARTS) {
-        throw new ApiError(429, 'too_many_unpaid', 'Pay for a chunk before starting another answer.')
+        throw new ApiError(429, 'too_many_unpaid', 'Pay for a piece before starting another answer.')
       }
       // Counts each prompt character as a unit, which overstates the real usage.
       const mostUnits = characters + config.MAX_UNITS_PER_REQUEST
       if (config.HOSTED_UNIT_CAP && !store.reserveHostedUnits(mostUnits, config.HOSTED_UNIT_CAP)) {
-        throw new ApiError(503, 'model_budget_spent', 'This gateway has used up its model budget.')
+        throw new ApiError(503, 'model_budget_spent', 'This chat has used up its AI budget. You were not charged for this question. Close the session to get your change.')
       }
       this.#stopAnswer(live)
       live.sold = null
@@ -365,7 +365,7 @@ export class SessionService {
     const cumulativeBase = (previous?.cumulativeBase ?? 0n) + priceBase
     if (cumulativeBase > session.depositBase || cumulativeBase > config.MAX_SESSION_SPEND_BASE) {
       this.#stopAnswer(live)
-      throw new ApiError(403, 'spend_limit', 'The next chunk would pass the deposit or session limit.')
+      throw new ApiError(403, 'spend_limit', 'The next piece would cost more than this session can spend. Close it to get your change.')
     }
     const chunk: Chunk = {
       seq: (previous?.seq ?? 0) + 1,

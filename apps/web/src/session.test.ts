@@ -26,7 +26,7 @@ const client = vi.hoisted(() => ({ openSession: vi.fn(), registerChannel: vi.fn(
 vi.mock('@sachet/cli/testnet', () => testnet)
 vi.mock('@sachet/cli/client', () => ({ ...client, createBuyer: vi.fn(), GatewayError: class extends Error {} }))
 
-const { beginRecovery, EmptyWallet, isUnfinished, load, open, payerAddress } = await import('./session.js')
+const { beginRecovery, EmptyWallet, explain, isUnfinished, load, open, payerAddress } = await import('./session.js')
 
 const info = {} as GatewayInfo
 const wallet = { id: 'varial' as const, address: Keypair.random().publicKey() }
@@ -129,4 +129,13 @@ test('sessions saved before wallets existed still open and recover', async () =>
 test('a connected wallet approves taking the deposit back', async () => {
   await beginRecovery(await openWith(wallet), approve)
   expect(testnet.startRecovery).toHaveBeenCalledWith('C1', expect.objectContaining({ address: wallet.address }))
+})
+
+test.each([
+  [new TypeError('Failed to fetch'), 'Could not connect. Check your internet, wait a minute, then try again.'],
+  [new Error('Request failed with status code 503'), 'Stellar is not answering. Wait a minute, then try again.'],
+  [Object.assign(new Error('[{"code":"invalid_type"}]'), { name: 'ZodError' }), 'Something went wrong. Try again.'],
+  [new Error('You cancelled. Nothing was sent.'), 'You cancelled. Nothing was sent.'],
+])('explains %s in plain words', (error, words) => {
+  expect(explain(error)).toBe(words)
 })

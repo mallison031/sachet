@@ -53,7 +53,7 @@ export const readCloseFromHorizon: CloseReader = async (txHash) => {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`Horizon answered with status ${response.status}`)
+  if (!response.ok) throw new Error(`Stellar's public record is not answering. Wait a minute, then try again. (Horizon ${response.status})`)
   return parseCloseOperations(await response.json())
 }
 

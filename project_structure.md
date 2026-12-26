@@ -53,6 +53,7 @@ sachet/
 │           ├── App.tsx          Picks the screen
 │           ├── StartView.tsx    Choose a deposit and open
 │           ├── Chat.tsx
+│           ├── Progress.tsx     The loading bar for waits on Stellar
 │           ├── Answer.tsx       An answer with bold text, lists and tables
 │           ├── format.ts        Reads those marks in an answer, with tests
 │           ├── Meter.tsx        Payments so far

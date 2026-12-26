@@ -74,7 +74,10 @@ export async function accountExists(address: string): Promise<boolean> {
 
 async function fund(address: string): Promise<void> {
   const response = await fetch(`${FRIENDBOT_URL}/?addr=${address}`)
-  if (!response.ok) throw new Error(`Friendbot failed with status ${response.status}`)
+  if (!response.ok) {
+    const reason = response.status === 429 ? 'has had too many requests' : 'is not working right now'
+    throw new Error(`Stellar's free test money service ${reason}. Wait a minute, then try again. (Friendbot ${response.status})`)
+  }
 }
 
 /** Returns an account's XLM balance in stroops. */
@@ -101,10 +104,14 @@ export async function submit(
   else transaction = readSigned(await signer.sign(prepared.toXDR()), prepared)
   onSigned(transaction.toXDR())
   const sent = await server.sendTransaction(transaction)
-  if (sent.status !== 'PENDING') throw new Error(`Send failed: ${sent.status} ${sent.hash}`)
+  if (sent.status !== 'PENDING') {
+    const what = sent.status === 'TRY_AGAIN_LATER' ? 'is busy' : 'did not accept this transaction'
+    throw new Error(`Stellar ${what}. Wait a minute, then try again. (${sent.status} ${sent.hash})`)
+  }
   const result = await server.pollTransaction(sent.hash, { attempts: POLL_ATTEMPTS })
   if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`Transaction ${sent.hash} ended as ${result.status}`)
+    const what = result.status === 'FAILED' ? 'turned this transaction down' : 'has not confirmed this transaction yet'
+    throw new Error(`Stellar ${what}. Wait a minute, then try again. (${result.status} ${sent.hash})`)
   }
   return { ...result, hash: sent.hash }
 }
@@ -197,7 +204,7 @@ export async function waitForLedger(sequence: number): Promise<void> {
     if ((await server.getLatestLedger()).sequence >= sequence) return
     await new Promise((resolve) => setTimeout(resolve, 2000))
   }
-  throw new Error(`Ledger ${sequence} was not reached in time`)
+  throw new Error(`Stellar is slower than usual. Wait a minute, then try again. (Ledger ${sequence})`)
 }
 
 function buildTransaction(account: Account, operation: xdr.Operation, timeoutSeconds = TIMEOUT_SECONDS) {

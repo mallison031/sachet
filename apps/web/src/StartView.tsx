@@ -4,6 +4,7 @@ import { formatNaira, formatTokens } from '@sachet/core'
 import { useState } from 'react'
 import { ApprovalPrompt, useApproval } from './approval.js'
 import { Money } from './Money.js'
+import { Progress } from './Progress.js'
 import { Recovery } from './Recovery.js'
 import { EmptyWallet, explain, isUnfinished, load, open, type Saved } from './session.js'
 import { connectWallet, prepareWallet, shortAddress, WALLETS, type WalletId, type WalletRef } from './wallet.js'
@@ -26,6 +27,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
   const [step, setStep] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [choice, setChoice] = useState<WalletId | null>(null)
+  const [isChoosing, setIsChoosing] = useState(false)
   const [wallet, setWallet] = useState<WalletRef | null>(null)
   const [isEmpty, setIsEmpty] = useState(false)
   const { prompt, approve } = useApproval()
@@ -99,12 +101,18 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
             </div>
           </fieldset>
         )}
-        {info && !unfinished && (
+        {info && !unfinished && !isChoosing && (
+          <div className="payer">
+            <p>Paid from a free test wallet, made for you in this browser.</p>
+            <button type="button" onClick={() => setIsChoosing(true)} disabled={step !== null}>Use another wallet</button>
+          </div>
+        )}
+        {info && !unfinished && isChoosing && (
           <fieldset disabled={step !== null}>
             <legend>Pay from</legend>
             <div className="deposits payers">
               <label>
-                <input type="radio" name="payer" checked={choice === null} onChange={() => choose(null)} />
+                <input type="radio" name="payer" autoFocus checked={choice === null} onChange={() => choose(null)} />
                 <span><strong>Free test wallet</strong><small>Made for you in this browser</small></span>
               </label>
               {WALLET_IDS.map((id) => (
@@ -123,13 +131,15 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
           <button type="button" onClick={onRetry}>Try to connect again</button>
         ) : prompt ? (
           <ApprovalPrompt prompt={prompt} />
-        ) : wallet && isEmpty && !step ? (
+        ) : step ? (
+          <Progress step={step} hint="This usually takes about 15 seconds. Keep this page open." />
+        ) : wallet && isEmpty ? (
           <button type="button" onClick={() => void fill(wallet)}>Add free test money to it</button>
-        ) : choice && !isConnected && !unfinished && !step ? (
+        ) : choice && !isConnected && !unfinished ? (
           <button type="button" onClick={() => void connect(choice)} disabled={!info}>Connect {WALLETS[choice].name}</button>
         ) : (
-          <button type="button" onClick={() => void start()} disabled={!info || step !== null}>
-            {step ? `${step}…` : unfinished ? 'Finish opening' : 'Open a sachet'}
+          <button type="button" onClick={() => void start()} disabled={!info}>
+            {unfinished ? 'Finish opening' : 'Open a sachet'}
           </button>
         )}
         <p className="notice" role="status">{problem ?? failure ?? ''}</p>
