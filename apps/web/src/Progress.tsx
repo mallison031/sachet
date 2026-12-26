@@ -33,6 +33,7 @@ export function Progress({ step, hint }: { step: string; hint: string }) {
       <p role="status"><strong>{step}…</strong></p>
       <div className="track" role="progressbar" aria-label={step}>
         <div key={step} style={style} />
+        <span className="track-glow" aria-hidden="true" />
       </div>
       <p><small>{isSlow ? 'Still working. Stellar is slower than usual, so keep this page open.' : hint}</small></p>
     </div>

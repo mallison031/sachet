@@ -103,7 +103,14 @@ export function Chat({ saved, info, onChange }: Props) {
       <header>
         <h1>Sachet</h1>
         <button type="button" className="quiet" onClick={() => void close()} disabled={busy !== null}>
-          {busy === 'closing' ? 'Closing…' : 'Close and get my change'}
+          {busy === 'closing' ? (
+            <>
+              <span>Closing</span>
+              <span className="btn-dots" aria-hidden="true"><i /><i /><i /></span>
+            </>
+          ) : (
+            'Close and get my change'
+          )}
         </button>
       </header>
 
@@ -134,7 +141,21 @@ export function Chat({ saved, info, onChange }: Props) {
             ) : (
               <div key={index} className="answer">
                 <Answer chunks={turn.chunks} selected={selected} />
-                {busy === 'answering' && index === turns.length - 1 && <p className="waiting">Paying for the next piece…</p>}
+                {busy === 'answering' && index === turns.length - 1 && (
+                  <div className="waiting" role="status">
+                    <div className="waiting-head">
+                      <span className="orb-ring" aria-hidden="true" />
+                      <span>Paying for the next piece…</span>
+                    </div>
+                    {turn.chunks.length === 0 && (
+                      <div className="skeleton-lines" aria-hidden="true">
+                        <div className="skeleton w1" />
+                        <div className="skeleton w2" />
+                        <div className="skeleton w3" />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ),
           )}
@@ -157,6 +178,7 @@ export function Chat({ saved, info, onChange }: Props) {
             id="question"
             rows={2}
             maxLength={maxChars}
+            placeholder="Ask anything, e.g. 'Explain loan interest with a ₦50,000 example'"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
