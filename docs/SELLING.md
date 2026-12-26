@@ -50,7 +50,7 @@ Before you share it:
 - Ask buyers to close their session before you stop. If you stop first, they can still take back the unspent money themselves, after a wait of about an hour.
 - Use `--public` only behind a tunnel. It trusts the tunnel to say who each visitor is, for the rate limit.
 
-We have run `pnpm start --public` on one computer. We have not yet run it through a tunnel.
+We ran one session through a Cloudflare quick tunnel on 25 Dec 2026, from a browser on the same computer. See [EVIDENCE.md](EVIDENCE.md). Over a phone hotspot, the page took about 22 seconds to load the first time. The gateway now compresses the page's scripts, from 994 KB to 245 KB for the largest. We have not timed that through a tunnel yet.
 
 ## What you cannot do yet
 - Take real money.

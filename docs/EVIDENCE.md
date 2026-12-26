@@ -91,6 +91,17 @@ Channel `CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ`:
 
 Four payments for 51 pieces, plus the 25,000 stroop opening charge. The page said the bill matches, and so did `pnpm verify`. A copy with half the price and twice the pieces failed.
 
+## A web app session through a public tunnel, 25 Dec 2026
+
+`pnpm start --public` behind a Cloudflare quick tunnel, opened at its public https address in a browser on the same computer. The computer was on a phone hotspot. The model was `qwen2.5:0.5b`.
+
+- Deposit 1 XLM from a free test wallet. Paid 0.00287 XLM for 37 pieces in 3 payments. Returned 0.99713 XLM.
+- Closed: [`e66f65dc4854d7d1295e9972d0f651b6f37f81f28983cf8a0c784d181f3a5e8e`](https://stellar.expert/explorer/testnet/tx/e66f65dc4854d7d1295e9972d0f651b6f37f81f28983cf8a0c784d181f3a5e8e)
+- The payments arrived 2.8, 4.0 and 4.9 seconds after asking, so the tunnel passed the answer on as it came.
+- Every check on the bill passed in the browser.
+- The page's main script took about 22 seconds to load the first time.
+- The model's answer about the moon's phases was wrong.
+
 ## The proxy carries on after an idle close, 25 Dec 2026
 
 The gateway ran with its idle limit set to 20 seconds for the test. We sent one request with `curl`, waited until the gateway closed the idle session, then sent another. Answers came from Qwen 2.5 0.5B. The second session deposited exactly what the first returned.

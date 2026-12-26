@@ -27,6 +27,7 @@ sachet/
 │   │   └── src/
 │   │       ├── index.ts         Starts the gateway and the close watcher
 │   │       ├── server.ts        HTTP routes and typed errors
+│   │       ├── web-files.ts     Serves the built web app, compressed
 │   │       ├── sessions.ts      Session lifecycle and the paid chunk loop
 │   │       ├── generation.ts    One answer, read a chunk at a time
 │   │       ├── paywall.ts       Wrapper around the SDK's 402 flow

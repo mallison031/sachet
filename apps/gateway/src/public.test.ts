@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -19,6 +19,38 @@ it('serves the web app beside the API when told where it is', async () => {
     expect(await (await fetch(gateway.root)).text()).toContain('Sachet')
     expect((await fetch(`${gateway.url}/config`)).headers.get('content-type')).toContain('json')
     expect((await fetch(`${gateway.root}/missing`)).status).toBe(404)
+  } finally {
+    await rm(folder, { recursive: true })
+  }
+})
+
+it('compresses scripts, lets browsers keep them, and keeps the page itself fresh', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'sachet-web-'))
+  const script = 'console.log("Sachet")\n'.repeat(500)
+  await mkdir(join(folder, 'assets'))
+  await writeFile(join(folder, 'index.html'), '<title>Sachet</title>')
+  await writeFile(join(folder, 'assets', 'index-abc.js'), script)
+  await writeFile(join(folder, 'assets', 'font-abc.woff2'), 'font')
+  const get = (path: string, encoding: string) =>
+    fetch(`${gateway.root}/${path}`, { headers: { 'accept-encoding': encoding } })
+  try {
+    gateway = await t.startGateway({ env: { WEB_DIR: folder } })
+    const small = await get('assets/index-abc.js', 'gzip')
+    expect(small.headers.get('content-encoding')).toBe('gzip')
+    expect(small.headers.get('content-type')).toContain('javascript')
+    expect(Number(small.headers.get('content-length'))).toBeLessThan(script.length / 10)
+    expect(await small.text()).toBe(script)
+
+    const plain = await get('assets/index-abc.js', 'identity')
+    expect(plain.headers.get('content-encoding')).toBeNull()
+    expect(await plain.text()).toBe(script)
+    for (const response of [small, plain]) {
+      expect(response.headers.get('vary')).toContain('Accept-Encoding')
+      expect(response.headers.get('cache-control')).toContain('immutable')
+    }
+    expect((await get('assets/font-abc.woff2', 'gzip')).headers.get('cache-control')).toContain('immutable')
+    expect((await get('', 'gzip')).headers.get('cache-control')).not.toContain('immutable')
+    expect((await get('assets/missing.js', 'gzip')).status).toBe(404)
   } finally {
     await rm(folder, { recursive: true })
   }

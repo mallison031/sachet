@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { ApiError } from './errors.js'
 import { SessionService, type Dependencies } from './sessions.js'
+import { webFiles } from './web-files.js'
 
 const hex = (bytes: number) => z.string().regex(new RegExp(`^[0-9a-f]{${bytes * 2}}$`))
 const registration = z.strictObject({
@@ -111,7 +112,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
     response.type('json').send(serializeStatement(sessions.statement(sessionId(request))))
   })
 
-  if (config.WEB_DIR) app.use(express.static(config.WEB_DIR))
+  if (config.WEB_DIR) app.use(webFiles(config.WEB_DIR))
 
   app.use(() => {
     throw new ApiError(404, 'not_found', 'There is nothing here.')
