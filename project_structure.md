@@ -56,6 +56,7 @@ sachet/
 │           ├── Progress.tsx     The loading bar for waits on Stellar
 │           ├── Answer.tsx       An answer with bold text, lists and tables
 │           ├── format.ts        Reads those marks in an answer, with tests
+│           ├── math.ts          Shows an answer's formulas in plain text
 │           ├── Meter.tsx        Payments so far
 │           ├── Money.tsx        An amount in naira, with the exact XLM
 │           ├── Recovery.tsx     Take the deposit back without the gateway

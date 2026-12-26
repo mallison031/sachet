@@ -18,11 +18,15 @@ export function Answer({ chunks, selected }: Props) {
     return { seq, text, start, end: length }
   })
   const show = (runs: Run[]) =>
-    runs.map(({ start, end, look }) => {
+    runs.map(({ start, end, look, text: swapped }, index) => {
       const Tag = look ? TAGS[look] : 'span'
       return (
-        <Tag key={start}>
-          {parts
+        <Tag key={index}>
+          {swapped !== undefined ? (
+            <span data-selected={parts.some(({ seq, start: from, end: to }) => seq === selected && from < Math.max(end, start + 1) && to > start) || undefined}>
+              {swapped}
+            </span>
+          ) : parts
             .filter((part) => part.start < end && part.end > start)
             .map(({ seq, text, start: from }) => (
               <span key={seq} data-selected={selected === seq || undefined}>
