@@ -19,6 +19,12 @@ services:
         value: low
       - key: HOSTED_UNIT_CAP
         value: '2000000'
+      # How many of Render's own servers add an address in front of the chat. Measured, not documented. See docs/HOSTING.md.
+      - key: TRUSTED_PROXIES
+        value: '3'
+      # Groq allows 100 questions a day in all, so one visitor may ask 15.
+      - key: QUESTIONS_PER_VISITOR_PER_DAY
+        value: '15'
       # Display only, and never used for billing. Update both together.
       - key: NGN_PER_TOKEN
         value: '159.49'

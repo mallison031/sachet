@@ -14,7 +14,7 @@ Make a Groq account and create an API key. Keep the key to yourself. Never put i
 What the free plan means:
 - **It sleeps after 15 minutes without visitors.** The next visitor waits about a minute. While people are judging or testing, let an uptime monitor open `/healthz` every 10 minutes. We found no Render rule for or against this.
 - **It has no disk.** After a restart, sleep or new deployment, it makes new keys and forgets open sessions. A buyer with an open session takes the deposit back themselves, after a wait of about an hour. The gateway loses what it earned in that session. Do not use this plan for real money.
-- **The limit on questions starts again after a restart**, because the count is not kept. Groq's own free limit still holds.
+- **The limits on questions start again after a restart**, because the counts are not kept. Groq's own free limit still holds.
 - **You get 750 free hours a month**, enough for one service running all the time.
 
 ## Or start it on Railway
@@ -36,8 +36,9 @@ What the free plan means:
 
 ## What to know
 - **`HOSTED_UNIT_CAP` is a limit for each day, in UTC.** Each question first reserves its length in characters, plus 1,024 units for the answer. When the model reports what it used, the rest is given back. If it does not, or the answer is stopped, the whole reservation counts. After that, the gateway refuses new questions until the next day.
-- **Groq has its own limits, and they may be tighter.** On 26 Dec 2026 its public page listed 10 requests a minute, 100 a day and 200,000 tokens a day for `openai/gpt-oss-20b`, without making clear for which plan. Check yours in your Groq account. If the wait is 15 seconds or less, the gateway waits and tries again. If it is longer, people are told when to come back and are not charged.
-- **`QUESTIONS_PER_VISITOR_PER_DAY` stops one address from using the whole day.** It is off unless you set it. First check that the server sees each visitor's own address, or everyone shares one limit. People on one mobile network can also share an address, so do not set it low.
+- **Groq has its own limits, and they may be tighter.** On 26 Dec 2026 its public page listed 10 requests a minute, 100 a day and 200,000 tokens a day for `openai/gpt-oss-20b`, without making clear for which plan. Our account allows 100 questions a day, shared by everyone. Check yours in your Groq account. If the wait is 15 seconds or less, the gateway waits and tries again. If it is longer, people are told when to come back and are not charged.
+- **`QUESTIONS_PER_VISITOR_PER_DAY` stops one address from using the whole day.** It is off unless you set it, and `render.yaml` sets it to 15. People on one network can share an address, and then they share the 15. The count starts again after a restart.
+- **`TRUSTED_PROXIES` must be right before you set that share**, or strangers use up each other's questions. On Render it is 3. We found no official number, so we measured it on 26 Dec 2026. With 1 and 2, requests from one computer were spread over several counters. With 3, all 27 landed on one, and made-up addresses did not get a new one. Render could change this. The default for other hosts is 1, which we have not checked on Railway.
 - **Questions go to Groq.** The page says so before anyone opens a session.
 - **Do not delete the volume while sessions are open.** It holds the keys that close them. Buyers could still take their deposit back themselves, after a wait of about an hour.
 - **A new deployment stops the chat for a moment.** Sessions carry on afterwards, because they are saved on the volume.
