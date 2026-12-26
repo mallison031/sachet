@@ -11,13 +11,16 @@ import {
 } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
 import type { Keypair } from '@stellar/stellar-sdk'
-import { Store } from 'mppx'
+import { Credential, Store } from 'mppx'
 import { Mppx } from 'mppx/client'
 import { z } from 'zod'
 import { deployChannel, NATIVE_TOKEN, type Signer } from './testnet.js'
 
 /** Longest refund wait a buyer accepts, about a day. */
 const MAX_REFUND_WAIT_LEDGERS = 17_280
+
+/** Waits before each try to reconnect in the middle of an answer. */
+const RECONNECT_WAITS_MS = [1000, 2000, 4000, 8000]
 
 /** Most messages a gateway accepts in one request. */
 const MAX_MESSAGES = 200
@@ -57,8 +60,8 @@ const chunkSchema = z.union([
   }),
 ])
 const closeSchema = z.object({ closedTx: z.string().nullable(), statement: statementSchema.nullable() })
-/** Matches a payment request made before anything was paid. */
-const nothingPaid = z.object({ methodDetails: z.object({ cumulativeAmount: z.literal('0') }) })
+/** The part of a payment request that says how much the gateway has been paid so far. */
+const paidSoFar = z.object({ methodDetails: z.object({ cumulativeAmount: base }) })
 const errorSchema = z.object({ code: z.string(), message: z.string() })
 
 /** What a gateway offers. */
@@ -198,22 +201,32 @@ export interface Buyer {
   close: () => Promise<{ closedTx: string | null; statement: Statement | null }>
 }
 
+/** A payment that was signed for one chunk. */
+interface Payment {
+  amount: bigint
+  /** Everything signed for in the session, with this payment. */
+  total: bigint
+  isFirst: boolean
+}
+
 /**
  * Creates the paying side of a session. It never signs for more than the
  * agreed price of a full chunk, plus the opening charge on the first payment. Keep `store` between runs, it holds the total signed so far.
+ * When the connection drops in the middle of an answer it reconnects, and never pays for another chunk while a paid one is missing.
  */
 export function createBuyer(
   url: string,
   session: OpenSession,
   commitmentKey: Keypair,
   store: Store.Store = Store.memory(),
+  reconnectWaitsMs: readonly number[] = RECONNECT_WAITS_MS,
 ): Buyer {
   const path = `${url}/v1/sessions/${session.id}`
   // Also covers sessions a browser saved before the size was checked.
   const maxUnits = Math.min(session.chunkUnits, MAX_CHUNK_UNITS)
-  let asked = 0n
-  let isFirst = false
-  let paid: bigint | null = null
+  let signed: Payment | null = null
+  /** Signed for, but its text has not arrived. */
+  let missing: Payment | null = null
   const mppx = Mppx.create({
     polyfill: false,
     maxPaymentRetries: 1,
@@ -229,34 +242,71 @@ export function createBuyer(
       const amount = base.parse(challenge.request['amount'])
       // The SDK signs from the lower of the gateway's total and its own. So when the gateway says
       // zero, the signed total cannot pass one chunk and one opening charge, however often it asks.
-      isFirst = nothingPaid.safeParse(challenge.request).success
+      const gatewayTotal = paidSoFar.safeParse(challenge.request).data?.methodDetails.cumulativeAmount
+      const isFirst = gatewayTotal === 0n
       if (amount > paymentPrice(isFirst, maxUnits, session)) {
         throw new GatewayError('overpriced', 'The gateway asked for more than the agreed price.')
       }
-      asked = amount
-      return createCredential()
+      // While a chunk is missing, only the same total may be signed again. More would pay for a second chunk.
+      if (missing && (gatewayTotal === undefined || gatewayTotal + amount > missing.total)) throw lostPiece()
+      const credential = await createCredential()
+      const { payload } = Credential.deserialize<{ amount: string }>(credential)
+      signed = { amount, total: base.parse(payload.amount), isFirst }
+      return credential
     },
   })
 
+  /** Asks again for a chunk that was paid for. Returns null when the gateway does not have it. */
+  const resend = async ({ total }: Payment) => {
+    try {
+      const chunk = chunkSchema.parse(await readJson(await fetch(`${path}/last-chunk`)))
+      // A lower total is an earlier chunk, so this payment never arrived.
+      return !chunk.done && chunk.paidBase >= total ? chunk : null
+    } catch (error) {
+      // Older gateways answer not_found.
+      if (error instanceof GatewayError && ['nothing_to_resend', 'not_found'].includes(error.code)) return null
+      throw error
+    }
+  }
+
+  /** Gets the next chunk and the payment made for it. Reconnects when the connection drops. */
+  const nextChunk = async () => {
+    for (let attempt = 0; ; attempt++) {
+      // A piece sent without a payment request must not pass as paid for at the last price.
+      signed = null
+      try {
+        const resent = missing && (await resend(missing))
+        if (resent) return { chunk: resent, payment: missing }
+        const chunk = chunkSchema.parse(await readJson(await mppx.fetch(`${path}/chunk`, { method: 'POST' })))
+        if (chunk.done && missing) throw lostPiece()
+        // The answer ended in reply to a payment, so the browser sent it twice and lost the first reply.
+        if (chunk.done && signed) throw new GatewayError('unreachable', 'The connection dropped. Try again.')
+        return { chunk, payment: signed as Payment | null }
+      } catch (error) {
+        missing = signed ?? missing
+        const waitMs = reconnectWaitsMs[attempt]
+        if (!isDropped(error) || waitMs === undefined) throw error
+        await new Promise((resolve) => setTimeout(resolve, waitMs))
+      }
+    }
+  }
+
   return {
     async *ask(messages) {
+      // Asking again is the buyer's own choice to go on without a chunk that was lost.
+      missing = null
       await post(`${path}/chat`, { messages })
       for (;;) {
-        // A piece sent without a payment request must not pass as paid for at the last price.
-        asked = 0n
-        const response = await mppx.fetch(`${path}/chunk`, { method: 'POST' })
-        const chunk = chunkSchema.parse(await readJson(response))
+        const { chunk, payment } = await nextChunk()
         if (chunk.done) return
+        missing = null
         const { seq, units, text, paidBase } = chunk
-        const priceBase = paymentPrice(isFirst, units, session)
-        // After a restart the earlier total is unknown, so the first chunk only checks its own price.
-        const totalIsWrong = paid !== null && paidBase !== paid + priceBase
+        const priceBase = paymentPrice(payment?.isFirst ?? false, units, session)
         // Every piece holds at least one character, so more pieces than characters is a lie.
         const isPadded = units > maxUnits || units > text.length
-        if (asked !== priceBase || isPadded || totalIsWrong) {
+        if (payment?.amount !== priceBase || payment.total !== paidBase || isPadded) {
           throw new GatewayError('wrong_charge', 'The gateway charged for something it did not send. Close this session.')
         }
-        paid = paidBase
         yield { seq, units, text, paidBase, priceBase }
       }
     },
@@ -270,6 +320,18 @@ export function createBuyer(
   }
 }
 
+function lostPiece(): GatewayError {
+  return new GatewayError('lost_piece', 'A piece you paid for was lost when the connection dropped. You can ask again.')
+}
+
+/**
+ * Tells a lost connection from an answer the gateway meant to give. Browsers and Node report one as a TypeError.
+ * Browsers may also send the payment again by themselves, and the gateway refuses the repeat as a wrong voucher.
+ */
+function isDropped(error: unknown): boolean {
+  return error instanceof TypeError || (error instanceof GatewayError && ['unreachable', 'wrong_voucher'].includes(error.code))
+}
+
 async function post(url: string, body: object = {}): Promise<unknown> {
   return readJson(
     await fetch(url, {
@@ -281,8 +343,9 @@ async function post(url: string, body: object = {}): Promise<unknown> {
 }
 
 async function readJson(response: Response): Promise<unknown> {
+  // Null also means the connection dropped halfway through the reply.
   const body: unknown = await response.json().catch(() => null)
-  if (response.ok) return body
+  if (response.ok && body !== null) return body
   const known = errorSchema.safeParse(body)
   if (known.success) throw new GatewayError(known.data.code, known.data.message)
   throw new GatewayError('unreachable', 'The gateway is not answering. Try again in a minute.')

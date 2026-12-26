@@ -102,6 +102,11 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
     response.send(Buffer.from(await paid.arrayBuffer()))
   })
 
+  app.get('/v1/sessions/:id/last-chunk', async (request, response) => {
+    const sold = await sessions.resend(sessionId(request))
+    response.set('Cache-Control', 'no-store').json(sold)
+  })
+
   app.post('/v1/sessions/:id/close', async (request, response) => {
     const { closedTx, statement } = await sessions.close(sessionId(request))
     response.json({

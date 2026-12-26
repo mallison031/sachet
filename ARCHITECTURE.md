@@ -161,6 +161,7 @@ What the statement cannot prove: that the unit counts are honest, the prices whe
 | `POST /v1/sessions` | Register a funded channel with its opening transaction a signature over a zero voucher and a signature over the price list. Refused with `terms_changed` when the prices differ from the gateway's. Returns the price list. Repeating it returns the same session. |
 | `POST /v1/sessions/:id/chat` | Submit a prompt and begin the paused generation. |
 | `POST /v1/sessions/:id/chunk` | Paid request that returns the next chunk. Uses the MPP 402 flow. |
+| `GET /v1/sessions/:id/last-chunk` | The last paid chunk of the current answer again, free, for when the connection dropped before it arrived. Kept in memory only. |
 | `POST /v1/sessions/:id/close` | Close the channel with the highest voucher. Returns the statement, or none if nothing was paid. |
 | `GET /v1/sessions/:id/statement` | Statement JSON, after close. |
 | `GET /healthz` | Liveness. |
@@ -214,5 +215,6 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | Zero voucher signature to register | Accept any channel address | Proves the buyer holds the key, and lets an unused channel be closed and refunded. |
 | Horizon for statement checks | Soroban RPC | Horizon keeps older history. |
 | `generatedAt` is an input to the statement builder | Reading the clock inside it | The same input always gives the same statement. |
+| Send a paid chunk again after a dropped connection | Let the buyer lose it | Phones lose their connection, and an honest seller would look like a cheat on the bill. The client signs nothing more while a paid chunk is missing. |
 | Buyer signs the price list with the session key | Trust the price list on the bill | Vouchers sign only totals, so a bill with half the price and twice the pieces still added up. The bytes are JSON text, so they can never pass as a voucher. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |

@@ -6,7 +6,9 @@ import { createBuyer, fitHistory, readGatewayInfo, registerChannel, type PaidChu
 import { NATIVE_TOKEN } from '@sachet/cli/testnet'
 import { checkReceived, hasNotes, MAX_CHUNK_UNITS, parseStatement, verifyStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
+import { Challenge } from 'mppx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readVoucherAmount } from './paywall.js'
 import * as t from './testing.js'
 
 let gateway: Awaited<ReturnType<typeof t.startGateway>>
@@ -18,6 +20,11 @@ afterEach(async () => {
   await gateway.stop()
   vi.restoreAllMocks()
 })
+
+/** Waits between reconnections, kept short for tests. */
+const SOON = [1, 1, 1]
+const urlOf = (input: RequestInfo | URL) => (input instanceof Request ? input.url : String(input))
+const isPayment = (input: RequestInfo | URL, init?: RequestInit) => new Request(input, init).headers.has('authorization')
 
 const register = (pricePer1kUnitsBase: bigint) =>
   registerChannel(gateway.root, { ...t.TERMS, pricePer1kUnitsBase }, t.buyer, t.channelId, t.registration.openedTx)
@@ -147,15 +154,171 @@ describe('the opening charge', () => {
     const real = globalThis.fetch
     let lose = true
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (lose && new Request(input, init).headers.has('authorization')) {
+      if (lose && isPayment(input, init)) {
         lose = false
         throw new TypeError('connection lost')
       }
       return real(input, init)
     })
-    const buyer = createBuyer(gateway.root, await open(25n), t.buyer)
-    await expect(buyer.ask(hi).next()).rejects.toThrow('connection lost')
+    const session = await open(25n)
+    const buyer = createBuyer(gateway.root, session, t.buyer, undefined, SOON)
     expect((await buyer.ask(hi).next()).value).toMatchObject({ seq: 1, priceBase: 29n, paidBase: 29n })
+    expect(lose).toBe(false)
+    expect(gateway.store.latestVoucher(session.id)).toMatchObject({ seq: 1, cumulativeBase: 29n })
+  })
+})
+
+describe('a dropped connection', () => {
+  const hi = [{ role: 'user' as const, content: 'hi' }]
+  const offline = () => {
+    throw new TypeError('connection lost')
+  }
+  /** Lets the gateway take the chosen payment, then changes what comes back. */
+  const loseReply = (which: number, lost: (response: Response) => Response, resend?: () => Response) => {
+    const real = globalThis.fetch
+    let payments = 0
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (resend && urlOf(input).endsWith('/last-chunk')) return resend()
+      const paying = isPayment(input, init)
+      const response = await real(input, init)
+      return paying && ++payments === which ? lost(response) : response
+    })
+  }
+  const collect = async (answer: AsyncGenerator<PaidChunk>, chunks: PaidChunk[]) => {
+    for await (const chunk of answer) chunks.push(chunk)
+  }
+  const nothingToResend = () => Response.json({ code: 'nothing_to_resend', message: 'none' }, { status: 404 })
+  const connect = async () => createBuyer(gateway.root, await register(1000n), t.buyer, undefined, SOON)
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['the first reply is lost', 1, offline],
+    ['the last reply is lost', 2, offline],
+    ['a reply is cut off halfway', 1, () => new Response('{"done":fal')],
+    ['a proxy answers instead', 1, () => new Response('<html>', { status: 502 })],
+  ])('costs nothing when %s', async (_name, which, lost) => {
+    loseReply(which, lost)
+    const buyer = await connect()
+    const chunks: PaidChunk[] = []
+    await collect(buyer.ask(hi), chunks)
+    await collect(buyer.ask(hi), chunks)
+    expect(chunks.map(({ text, paidBase }) => [text, paidBase])).toEqual([
+      ['abcd', 4n],
+      ['ef', 6n],
+      ['abcd', 10n],
+      ['ef', 12n],
+    ])
+    const { statement } = await buyer.close()
+    expect(checkReceived(statement!, chunks).problems).toEqual([])
+  })
+
+  it('costs nothing when the browser sends the same payment again by itself', async () => {
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init)
+      if (request.headers.has('authorization')) await real(request.clone())
+      return real(request)
+    })
+    const buyer = await connect()
+    const chunks: PaidChunk[] = []
+    await collect(buyer.ask(hi), chunks)
+    expect(chunks.map(({ text, paidBase }) => [text, paidBase])).toEqual([['abcd', 4n], ['ef', 6n]])
+    const { statement } = await buyer.close()
+    expect(checkReceived(statement!, chunks).problems).toEqual([])
+  })
+
+  it('costs nothing when the end of the answer is lost', async () => {
+    const real = globalThis.fetch
+    let lost = 0
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await real(input, init)
+      if (lost > 0 || !urlOf(input).endsWith('/chunk') || !(await response.clone().text()).includes('"done":true')) return response
+      lost++
+      return offline()
+    })
+    const chunks: PaidChunk[] = []
+    await collect((await connect()).ask(hi), chunks)
+    expect(lost).toBe(1)
+    expect(chunks.map(({ text }) => text)).toEqual(['abcd', 'ef'])
+  })
+
+  it('that stays down gives up, and the next question still works', async () => {
+    const real = globalThis.fetch
+    let isDown = false
+    let hasDropped = false
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (isDown) offline()
+      const paying = isPayment(input, init)
+      const response = await real(input, init)
+      if (paying && !hasDropped) {
+        isDown = hasDropped = true
+        offline()
+      }
+      return response
+    })
+    // The payment library keeps the fetch it finds when the buyer is made.
+    const buyer = await connect()
+    await expect(buyer.ask(hi).next()).rejects.toThrow('connection lost')
+    isDown = false
+    const chunks: PaidChunk[] = []
+    await collect(buyer.ask(hi), chunks)
+    expect(chunks.map(({ paidBase }) => paidBase)).toEqual([8n, 10n])
+  })
+
+  it.each([
+    ['in the middle', 1, 4n],
+    ['at the end', 2, 6n],
+  ])('never pays for another piece when one is gone for good %s', async (_name, which, paid) => {
+    loseReply(which, offline, nothingToResend)
+    const session = await register(1000n)
+    const buyer = createBuyer(gateway.root, session, t.buyer, undefined, SOON)
+    await expect(collect(buyer.ask(hi), [])).rejects.toMatchObject({ code: 'lost_piece' })
+    expect(gateway.store.latestVoucher(session.id)?.cumulativeBase).toBe(paid)
+  })
+
+  it('cannot be used to win extra payments by reporting slightly less than was paid', async () => {
+    const real = globalThis.fetch
+    const signed: bigint[] = []
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (urlOf(input).endsWith('/last-chunk')) return nothingToResend()
+      if (isPayment(input, init)) {
+        signed.push(readVoucherAmount(new Request(input, init))!)
+        return offline()
+      }
+      const response = await real(input, init)
+      if (response.status !== 402 || signed.length === 0) return response
+      const challenge = Challenge.fromResponse(response)
+      const methodDetails = { ...(challenge.request['methodDetails'] as object), cumulativeAmount: `${signed.at(-1)! - 1n}` }
+      const changed = Challenge.serialize({ ...challenge, request: { ...challenge.request, methodDetails } })
+      return new Response(null, { status: 402, headers: { 'www-authenticate': changed } })
+    })
+    const buyer = await connect()
+    await expect(buyer.ask(hi).next()).rejects.toMatchObject({ code: 'lost_piece' })
+    expect(signed).toEqual([4n])
+  })
+
+  it.each([
+    ['text', { text: 'a' }],
+    ['units', { units: 3 }],
+    ['total', { paidBase: '5' }],
+  ])('does not let the gateway change the %s of the piece it sends again', async (_name, change) => {
+    const piece = { done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4' }
+    loseReply(1, offline, () => Response.json({ ...piece, ...change }))
+    await expect((await connect()).ask(hi).next()).rejects.toMatchObject({ code: 'wrong_charge' })
+  })
+
+  it('leads to a resend only of a paid piece of the current answer', async () => {
+    const id = await gateway.register()
+    const resend = async () => fetch(`${gateway.url}/sessions/${id}/last-chunk`)
+    await gateway.say(id)
+    expect((await resend()).status).toBe(404)
+    await gateway.buy(id)
+    const response = await resend()
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4' })
+    await gateway.say(id)
+    expect((await resend()).status).toBe(404)
+    expect((await fetch(`${gateway.url}/sessions/unknown/last-chunk`)).status).toBe(404)
   })
 })
 

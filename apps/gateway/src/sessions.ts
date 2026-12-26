@@ -50,12 +50,25 @@ export interface CloseResult {
   statement: Statement | null
 }
 
+/** A paid chunk, as sent to the buyer. */
+export interface SoldChunk {
+  done: false
+  seq: number
+  units: number
+  text: string
+  paidBase: string
+}
+
 /** In-memory state of an open session. Losing it in a restart loses no money. */
 interface Live {
   paywall: Paywall
   generation: Generation | null
   /** A chunk that is priced and waiting for its voucher. */
   offer: { chunk: Chunk; text: string } | null
+  /** The last paid chunk of this answer, in case the connection dropped before it arrived. */
+  sold: SoldChunk | null
+  /** The model finished this answer, so asking for more is not a mistake. */
+  isFinished: boolean
   idleTimer: NodeJS.Timeout | undefined
   unpaidStarts: number
 }
@@ -141,6 +154,8 @@ export class SessionService {
         throw new ApiError(503, 'model_budget_spent', 'This gateway has used up its model budget.')
       }
       this.#stopAnswer(live)
+      live.sold = null
+      live.isFinished = false
       live.unpaidStarts++
       live.generation = new Generation(upstream, messages, config.UPSTREAM_TIMEOUT_MS)
       this.#restartIdleTimer(live)
@@ -152,6 +167,7 @@ export class SessionService {
     return this.#withLock(id, async () => {
       const record = this.#requireOpen(id)
       const live = this.#getLive(id)
+      if (live.isFinished) return Response.json({ done: true })
       if (!live.generation) throw new ApiError(409, 'no_answer', 'Send a message first.')
       // The timer measures how long the buyer waits, not how long the model takes.
       clearTimeout(live.idleTimer)
@@ -186,10 +202,18 @@ export class SessionService {
     await this.#recordPayment(record.session)
     live.offer = null
     live.unpaidStarts = 0
-    const body = { done: false, seq: chunk.seq, units: chunk.units, text }
-    return result.withReceipt(
-      Response.json({ ...body, paidBase: `${chunk.cumulativeBase}` }),
-    )
+    live.sold = { done: false, seq: chunk.seq, units: chunk.units, text, paidBase: `${chunk.cumulativeBase}` }
+    return result.withReceipt(Response.json(live.sold))
+  }
+
+  /** Sends the last paid chunk again, free. Waits for a payment that is still being processed. */
+  resend(id: string): Promise<SoldChunk> {
+    return this.#withLock(id, async () => {
+      this.#requireSession(id)
+      const sold = this.#live.get(id)?.sold
+      if (!sold) throw new ApiError(404, 'nothing_to_resend', 'There is no paid piece to send again.')
+      return sold
+    })
   }
 
   /** Closes the channel with the highest voucher. Safe to call again after a failure. */
@@ -330,6 +354,7 @@ export class SessionService {
     }
     if (pieces.length === 0) {
       this.#stopAnswer(live)
+      live.isFinished = true
       return null
     }
     // Finish any payment a crash interrupted, before its chunk record is replaced.
@@ -408,6 +433,8 @@ export class SessionService {
       }),
       generation: null,
       offer: null,
+      sold: null,
+      isFinished: false,
       idleTimer: undefined,
       unpaidStarts: 0,
     }
