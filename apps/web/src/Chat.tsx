@@ -1,5 +1,6 @@
 import { fitHistory, type GatewayInfo, type PaidChunk } from '@sachet/cli/client'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Answer } from './Answer.js'
 import { Meter } from './Meter.js'
 import { Recovery } from './Recovery.js'
 import { buyerFor, explain, payerName, toMessages, type Saved, type Turn } from './session.js'
@@ -107,12 +108,10 @@ export function Chat({ saved, info, onChange }: Props) {
             turn.role === 'user' ? (
               <p key={index} className="question">{turn.text}</p>
             ) : (
-              <p key={index} className="answer">
-                {turn.chunks.map(({ seq, text }) => (
-                  <span key={seq} data-selected={selected === seq || undefined}>{text}</span>
-                ))}
-                {busy === 'answering' && index === turns.length - 1 && <span className="waiting">Paying for the next piece…</span>}
-              </p>
+              <div key={index} className="answer">
+                <Answer chunks={turn.chunks} selected={selected} />
+                {busy === 'answering' && index === turns.length - 1 && <p className="waiting">Paying for the next piece…</p>}
+              </div>
             ),
           )}
           <div ref={end} />

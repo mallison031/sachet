@@ -144,7 +144,7 @@ export async function open(
     }
   }
   if (saved.deposit) {
-    onStep('Connecting to the gateway')
+    onStep('Connecting to Sachet')
     const { channelId, openedTx } = saved.deposit
     saved.session = await registerChannel(GATEWAY, info, commitmentKey, channelId, openedTx)
   } else {
@@ -161,7 +161,7 @@ export async function open(
       saved.deposit = { channelId, openedTx }
       saved.pendingDeposit = null
       save(saved)
-      onStep('Connecting to the gateway')
+      onStep('Connecting to Sachet')
     }
     const onSigned = (transactionXdr: string) => {
       saved.pendingDeposit = transactionXdr
@@ -229,7 +229,7 @@ export async function completeRecovery(saved: Saved, approve: Approve): Promise<
 /** Turns an error into something a person can act on. */
 export function explain(error: unknown): string {
   if (error instanceof GatewayError) return error.message
-  if (error instanceof TypeError) return 'Could not connect. Check your internet and that the gateway is running.'
+  if (error instanceof TypeError) return 'Could not connect. Check your internet, wait a minute, then try again.'
   return error instanceof Error ? error.message : 'Something went wrong. Try again.'
 }
 

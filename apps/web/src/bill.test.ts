@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { verifyStatement, type CloseRecord } from '@sachet/core'
 import { describe, expect, it } from 'vitest'
 import { doublePrices, readBill } from './bill.js'
+import { plainName } from './check-names.js'
 
 const sample = readBill(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
 const { session, vouchers, totals } = sample
@@ -20,6 +21,11 @@ const failed = async (bill: typeof sample) =>
   (await verifyStatement(bill, async () => closed)).checks.filter(({ problems }) => problems.length > 0).map(({ name }) => name)
 
 describe('checking a bill', () => {
+  it('has everyday words for every check', async () => {
+    const { checks } = await verifyStatement(sample, async () => closed)
+    expect(checks.filter(({ name }) => plainName(name) === name)).toEqual([])
+  })
+
   it('passes the real sample', async () => {
     expect(await failed(sample)).toEqual([])
   })

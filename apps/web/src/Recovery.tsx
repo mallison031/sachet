@@ -29,11 +29,11 @@ export function Recovery({ saved, onChange }: { saved: Saved; onChange: (saved: 
 
   return (
     <section className="recovery">
-      <h2>Take your deposit back without the gateway</h2>
+      <h2>Take your deposit back yourself</h2>
       <p>
         {started
           ? 'The wait has started. When it ends, collect whatever is left in your deposit.'
-          : 'If closing keeps failing, start this on Stellar yourself. The gateway then has about an hour to collect what you paid. After that, the rest is yours.'}
+          : 'If closing keeps failing, start this on Stellar yourself. The seller then has about an hour to collect what you paid. After that, the rest is yours.'}
       </p>
       {prompt ? (
         <ApprovalPrompt prompt={prompt} />

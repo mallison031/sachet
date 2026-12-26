@@ -76,7 +76,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
                 {failure} <button type="button" className="quiet" onClick={check}>Check again</button>
               </p>
             )}
-            <p>The check ran in your browser, not on the gateway. It covers prices, payments, signatures and the text you received. It cannot prove which model answered or that the text was split into pieces fairly.</p>
+            <p>The check ran in your browser, not on the seller’s server. It covers prices, payments, signatures and the text you received. It cannot prove which model answered or that the text was split into pieces fairly.</p>
           </section>
 
           <div className="actions">

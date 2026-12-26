@@ -53,6 +53,8 @@ sachet/
 │           ├── App.tsx          Picks the screen
 │           ├── StartView.tsx    Choose a deposit and open
 │           ├── Chat.tsx
+│           ├── Answer.tsx       An answer with bold text, lists and tables
+│           ├── format.ts        Reads those marks in an answer, with tests
 │           ├── Meter.tsx        Payments so far
 │           ├── Money.tsx        An amount in naira, with the exact XLM
 │           ├── Recovery.tsx     Take the deposit back without the gateway
@@ -60,6 +62,7 @@ sachet/
 │           ├── BillCheck.tsx    Check any bill without a session
 │           ├── check.tsx        Starts the public page, which only checks bills
 │           ├── Checks.tsx       The list of checks, shared by both
+│           ├── check-names.ts   Everyday words for the checks
 │           ├── bill.ts          Read a bill file and forge one, with tests
 │           ├── Fallback.tsx     Shown if a screen crashes
 │           ├── session.ts       Keys, saved session, open and recover, with tests

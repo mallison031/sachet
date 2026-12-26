@@ -127,9 +127,18 @@ a { color: var(--print); font-weight: 600; }
 .empty { max-width: 30rem; font-size: 1.1875rem; }
 .question { align-self: flex-end; max-width: 85%; font-weight: 600; background: var(--white); padding: 0.7rem 1rem; border-radius: 4px; }
 .question, .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
-.answer span[data-selected] { background: var(--sun); box-shadow: 0 0 0 3px var(--sun); }
+.answer span[data-selected] { background: var(--sun); box-shadow: 0 3px var(--sun), 0 -3px var(--sun); }
 .waiting { color: var(--print); font-weight: 600; }
-.answer span + .waiting { margin-left: 0.35em; }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.answer h2 { font-size: 1.1875rem; }
+.answer ul { display: grid; gap: 0.35rem; }
+.answer li { display: flex; gap: 0.5rem; }
+.answer li > span { flex: none; min-width: 1.1em; }
+.answer .table, .answer pre { overflow-x: auto; }
+.answer table { border-collapse: collapse; font-size: 0.9375rem; }
+.answer th, .answer td { min-width: 6rem; padding: 0.45rem 0.7rem; border: 1px solid var(--ink); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.answer pre { margin: 0; padding: 0.7rem 1rem; background: var(--white); border-radius: 4px; white-space: pre; overflow-wrap: normal; }
+.answer :is(code, pre) { font-family: ui-monospace, monospace; font-size: 0.9em; }
 .notice { background: var(--white); color: var(--stop); font-weight: 600; padding: 0.7rem 1rem; border-radius: 4px; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.75rem; align-items: end; }
 .chat form label { grid-column: 1 / -1; font-weight: 600; }
