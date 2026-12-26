@@ -10,7 +10,7 @@ AI for the days you need it, and a bill you can check. Put down a small deposit 
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
 
-You see every piece you pay for. When you finish, your own browser or terminal checks your signature on the price list and on every payment, and compares the total with the closing transaction on Stellar.
+Sachet does not make the AI model. It adds a way to pay for one that you can check. You see every piece you pay for. When you finish, your own browser or terminal checks your signature on the price list and on every payment, and compares the total with the closing transaction on Stellar.
 
 Everything here runs on **Stellar testnet with free test XLM**.
 

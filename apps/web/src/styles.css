@@ -73,7 +73,10 @@ a { color: var(--print); font-weight: 600; }
   gap: 1.75rem;
 }
 .pack h1 { font-size: clamp(4.5rem, 17vw, 9rem); font-stretch: 62%; font-weight: 850; letter-spacing: -0.02em; line-height: 0.8; }
-.pack .pitch { font-size: 1.3125rem; line-height: 1.4; max-width: 27rem; }
+.pack .pitch { display: grid; gap: 0.9rem; justify-items: start; font-size: 1.125rem; line-height: 1.45; max-width: 27rem; }
+.pack .pitch strong { font-size: 1.625rem; line-height: 1.15; font-stretch: 78%; font-weight: 750; }
+.pack button.quiet { color: var(--white); font-size: 1.0625rem; }
+.pack button.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 15%); }
 .pack legend { padding: 0; margin-bottom: 0.6rem; font-weight: 600; }
 .pack :focus-visible { outline-color: var(--white); }
 .deposits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }

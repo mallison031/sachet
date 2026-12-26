@@ -77,7 +77,12 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
     <main className="start">
       <div className="pack">
         <h1>Sachet</h1>
-        <p className="pitch">AI for the days you need it, with no monthly plan. Put down a small deposit, pay for each piece of the answer as it arrives, and take back what you don’t use.</p>
+        <div className="pitch">
+          <p><strong>Pay for AI by the piece, and check the bill yourself.</strong></p>
+          <p>Put down a small deposit, pay for each piece of an answer as it arrives, and take back what you don’t use. No monthly plan.</p>
+          <p>Sachet does not make the AI. It adds a way to pay for it that you can check: if anyone changes the amounts on your bill, your own browser catches it.</p>
+          <button type="button" className="quiet" onClick={onCheckBill} disabled={step !== null}>See a real bill and a forged one</button>
+        </div>
 
         {info && !unfinished && (
           <fieldset disabled={step !== null}>
@@ -132,9 +137,6 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
       </div>
 
       <div className="small-print">
-        <div>
-          <button type="button" className="quiet" onClick={onCheckBill} disabled={step !== null}>Check a bill</button>
-        </div>
         {info && (
           <p>
             1,000 pieces, roughly 1,000 short words, cost {priced(info.pricePer1kUnitsBase)}. {info.openingFeeBase ? `Your first payment also includes ${priced(info.openingFeeBase)} for closing the session on Stellar. ` : ''}Answers come from {info.model}.{info.modelHost ? ` Your questions are sent to ${info.modelHost}, which runs the model, so do not type anything private.` : ''}
