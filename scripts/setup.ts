@@ -1,14 +1,15 @@
 /**
- * Prepares a testnet gateway: writes .env with new keys, funds the gateway's
- * account from friendbot, and uploads the channel contract if testnet lacks it.
+ * Prepares a testnet gateway: gives its account free test money, writes .env with new keys
+ * the first time, and uploads the channel contract if testnet lacks it.
  * Safe to run again. Never overwrites .env and never prints a secret.
  *
  *   pnpm setup:testnet
  */
-import { createHash, randomBytes } from 'node:crypto'
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { Keypair, Operation, xdr } from '@stellar/stellar-sdk'
 import * as testnet from '@sachet/cli/testnet'
+import { ensureSeller } from './seller-account.js'
 
 const ENV_PATH = process.env['ENV_FILE'] || '.env'
 const WASM_PATH = 'contracts/channel.wasm'
@@ -29,43 +30,35 @@ async function nairaRate(): Promise<Record<string, string>> {
   }
 }
 
-async function writeEnv(): Promise<void> {
-  const exists = await access(ENV_PATH).then(
-    () => true,
-    () => false,
-  )
-  if (exists) return console.log(`${ENV_PATH} exists, keeping it`)
-  const values: Record<string, string> = {
-    ...STAND_IN,
-    ...(await nairaRate()),
-    GATEWAY_SIGNER_SECRET: Keypair.random().secret(),
-    MPP_SECRET_KEY: randomBytes(32).toString('hex'),
-  }
-  const template = await readFile('.env.example', 'utf8')
-  const lines = template.split('\n').map((line) => {
-    const name = line.split('=')[0] ?? ''
-    return name in values ? `${name}=${values[name]}` : line
-  })
-  await writeFile(ENV_PATH, lines.join('\n'), { mode: 0o600, flag: 'wx' })
-  console.log(`Wrote ${ENV_PATH} with new keys and the stand-in model`)
-}
-
 async function main(): Promise<void> {
   await testnet.assertTestnet()
-  await writeEnv()
+  const address = await ensureSeller({
+    envPath: ENV_PATH,
+    template: await readFile('.env.example', 'utf8'),
+    firstSettings: async () => ({ ...STAND_IN, ...(await nairaRate()) }),
+    fund: testnet.fundIfMissing,
+    log: console.log,
+    env: process.env,
+  })
+  console.log(`Gateway account ${address} has test money`)
+  // On a server the gateway starts in this same process and reads these.
   process.loadEnvFile(ENV_PATH)
-  const secret = process.env['GATEWAY_SIGNER_SECRET']
-  if (!secret) throw new Error('GATEWAY_SIGNER_SECRET is empty')
-  const signer = Keypair.fromSecret(secret)
-  await testnet.fundIfMissing(signer.publicKey())
-  console.log(`Gateway account ${signer.publicKey()} is funded`)
 
   const wasm = await readFile(WASM_PATH)
   const hash = createHash('sha256').update(wasm).digest()
   const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }))
   const { entries } = await testnet.server.getLedgerEntries(key)
-  if (entries.length === 0) await testnet.submit(Operation.uploadContractWasm({ wasm }), signer)
+  if (entries.length === 0) {
+    await testnet.submit(Operation.uploadContractWasm({ wasm }), Keypair.fromSecret(process.env['GATEWAY_SIGNER_SECRET'] ?? ''))
+  }
   console.log(`Channel contract ${hash.toString('hex').slice(0, 8)} is on testnet`)
 }
 
-await main()
+try {
+  await main()
+} catch (error) {
+  const message = error instanceof Error ? error.message : 'Something went wrong.'
+  const isOffline = /fetch failed|network error|ENOTFOUND|ECONN|ETIMEDOUT/i.test(message)
+  console.error(`Setup stopped. ${isOffline ? 'Stellar’s test network is not answering. Check your internet connection, then try again.' : message}`)
+  process.exit(1)
+}

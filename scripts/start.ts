@@ -1,5 +1,5 @@
 /**
- * Runs everything on this computer: sets up testnet on the first run, then
+ * Runs everything on this computer: checks the testnet account, making it on the first run, then
  * starts the gateway and the web app. When .env asks for the stand-in model, a
  * real one is used instead if Ollama is running here with one installed.
  *
@@ -8,7 +8,6 @@
  *   pnpm start --public      one address for the page and the gateway, ready for a tunnel
  */
 import { spawn, type ChildProcess } from 'node:child_process'
-import { access } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { findLocalModel } from '../apps/gateway/src/local-model.js'
 
@@ -49,11 +48,8 @@ function isFree(port: number): Promise<boolean> {
   })
 }
 
-const hasEnv = await access('.env').then(
-  () => true,
-  () => false,
-)
-if (!hasEnv) await finish('setup:testnet')
+// Runs every time. Testnet is sometimes reset, and a seller without an account cannot close a session.
+await finish('setup:testnet')
 process.loadEnvFile('.env')
 const webPort = process.env['WEB_PORT'] || DEFAULT_WEB_PORT
 if (!isPublic && !(await isFree(Number(webPort)))) {
