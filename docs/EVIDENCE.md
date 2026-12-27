@@ -51,6 +51,14 @@ One suggested question on the same live site, filmed on 26 Dec 2026 through the 
 - Opening took 13.4 seconds, and closing with the bill check 10.7 seconds.
 - The bill passed every check.
 
+### A short terminal chat on the live site, 27 Dec 2026
+
+One question with `pnpm chat`, through the same kind of relay, just after a new version went live. We ran this ourselves.
+
+- Deposit 1 XLM. Paid 0.00315 XLM in 5 payments for 65 pieces. Returned 0.99685 XLM.
+- Closed: [`96f3f3644ae11623d513a51b171301f4b25afa7d179a8035be407ede82bd09dc`](https://stellar.expert/explorer/testnet/tx/96f3f3644ae11623d513a51b171301f4b25afa7d179a8035be407ede82bd09dc)
+- The bill passed every check.
+
 ## A dropped connection, 26 Dec 2026
 
 Two questions in the web app on our own computer, with the stand-in model. A relay lost the reply to the first payment and cut the reply to the third one halfway.

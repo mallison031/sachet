@@ -159,6 +159,8 @@ The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 - If the buyer starts closing alone, the gateway still collects exactly what it earned.
 - If there is no gateway at all, the buyer gets the deposit back.
 
+**Simulated, not real people:** the tests also run 105 scripted buyers through the real gateway and client, with a pretend chain and made-up answers. Some leave in the middle of an answer, spend the whole deposit, or press close twice. Every bill they get adds up. This shows the billing holds. It does not show that people understand Sachet or want it.
+
 Checking a voucher took a median of 3 ms, or more than a second with the SDK's default chain read. See [docs/LATENCY.md](docs/LATENCY.md) for how it was measured.
 
 ## Limits

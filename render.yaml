@@ -7,8 +7,8 @@ services:
     plan: free
     region: frankfurt
     healthCheckPath: /healthz
-    # Every push to main goes live once GitHub's checks pass. Each deploy closes open sessions, so set this to 'off' to hold one back.
-    autoDeployTrigger: checksPass
+    # Off while the hackathon is judged, because each deploy closes open sessions. 'checksPass' puts every push live once GitHub's checks pass.
+    autoDeployTrigger: 'off'
     envVars:
       - key: DATA_DIR
         value: /tmp

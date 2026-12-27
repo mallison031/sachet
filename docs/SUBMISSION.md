@@ -45,6 +45,8 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 - The sample bill on the live page, the first with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266
 - All other sessions and recovery tests: https://github.com/mallison031/sachet/blob/main/docs/EVIDENCE.md
 
+**Tested with scripted buyers, not people:** 105 simulated buyers go through the real gateway in our tests, on a pretend chain with made-up answers, and every bill adds up. We have not run a planned test with people outside the project, so we do not know yet if they understand it or want it.
+
 **What does not yet:** it is testnet only and uses test XLM. It shows naira but cannot take it (`docs/NAIRA.md`). If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with two models: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. The bill cannot prove which model answered, or that text was split into pieces fairly. The app shows how much text each piece held, so a padded count is easier to notice. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. We have not yet run a planned test with people outside the project. Scripted buyers test it on a fake chain, but they are not real users.
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. Windows has not been tested. Or use the live chat below, with nothing to install.
