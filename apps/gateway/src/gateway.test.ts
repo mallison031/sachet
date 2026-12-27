@@ -52,6 +52,46 @@ describe('a full session', () => {
     expect(await unpaid.text()).not.toContain('abcd')
   })
 
+  it.each([
+    ['a long piece', ['abcdefghi'], ['abcd', 'efgh', 'i']],
+    ['short and long pieces', ['a', 'bcdef', 'g'], ['abcd', 'efg']],
+    ['an emoji on the edge of a payment', ['abc🙂', '🙂d'], ['abc🙂', '🙂d']],
+    ['an emoji the model sent in two halves', ['abc\ud83d', '\ude42d'], ['abc🙂', 'd']],
+    ['Yoruba and Japanese', ['ẹ\u0300kọ́', '日本語'], undefined],
+  ])('charges for each character of %s', async (_name, pieces, sold) => {
+    const gateway = await start({ upstream: t.fixedModel(pieces) })
+    const id = await gateway.register()
+    await gateway.say(id)
+    const got: string[] = []
+    let total = 0
+    for (;;) {
+      const chunk: Record<string, unknown> = await read(await gateway.buy(id))
+      if (chunk['done']) break
+      const text = String(chunk['text'])
+      total += [...text].length
+      expect(chunk).toMatchObject({ units: [...text].length, paidBase: `${total}` })
+      got.push(text)
+    }
+    expect(got.join('')).toBe(pieces.join(''))
+    if (sold) expect(got).toEqual(sold)
+  })
+
+  it('does not sell in a session that agreed to another unit, but closes it', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    await gateway.buy(id)
+    const real = gateway.store.getSession.bind(gateway.store)
+    vi.spyOn(gateway.store, 'getSession').mockImplementation((key) => {
+      const record = real(key)
+      if (record) record.session.priceList.unitDefinition = 'one streamed piece of text from the model'
+      return record
+    })
+    expect(await read(await gateway.say(id))).toMatchObject({ status: 409, code: 'old_unit' })
+    expect(await read(await gateway.post(`/sessions/${id}/close`))).toMatchObject({ closedTx: t.CLOSE_TX })
+    expect(gateway.chain.closes).toMatchObject([{ amountBase: 4n }])
+  })
+
   it('stays exact over 200 chunks', async () => {
     const chain = new t.FakeChain((await start()).chain.info.asset)
     chain.info.depositedBase = 10_000n

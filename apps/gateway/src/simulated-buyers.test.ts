@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
 
 // Scripted buyers on a fake chain, with today's default prices. No real people and no test money.
-const PRICE = 100_000n
+const PRICE = 25_000n
 const FEE = 25_000n
 const DEPOSIT = 10_000_000n
 const WORDS = ['Good', ' morning', ' ẹ káàárọ̀', ' ₦500', ' 🙂', '\n', ' how', ' far', '?', ' "quoted"', ' 日本語']
@@ -32,7 +32,7 @@ afterEach(async () => {
 async function open(deposit = DEPOSIT) {
   chain = new t.FakeChain(Asset.native().contractId(Networks.TESTNET))
   gateway = await t.startGateway({
-    env: { CHUNK_UNITS: '16', PRICE_PER_1K_UNITS_BASE: `${PRICE}`, OPENING_FEE_BASE: `${FEE}` },
+    env: { CHUNK_UNITS: '64', PRICE_PER_1K_UNITS_BASE: `${PRICE}`, OPENING_FEE_BASE: `${FEE}` },
     upstream: async function* () {
       yield* answer
       return undefined
@@ -40,7 +40,7 @@ async function open(deposit = DEPOSIT) {
     chain,
   })
   chain.info.depositedBase = deposit
-  const terms = { ...t.TERMS, chunkUnits: 16, pricePer1kUnitsBase: PRICE, openingFeeBase: FEE }
+  const terms = { ...t.TERMS, chunkUnits: 64, pricePer1kUnitsBase: PRICE, openingFeeBase: FEE }
   const session = await registerChannel(gateway.root, terms, t.buyer, t.channelId, t.registration.openedTx)
   return createBuyer(gateway.root, session, t.buyer)
 }

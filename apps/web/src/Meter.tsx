@@ -40,11 +40,11 @@ export function Meter({ chunks, depositBase, openingFeeBase, naira, selected, on
               type="button"
               className="packet"
               aria-pressed={selected === seq}
-              aria-label={`Payment ${seq}, ${formatTokens(priceBase)} XLM for ${units} pieces. ${seq === 1 && openingFeeBase > 0n ? `Includes the ${formatTokens(openingFeeBase)} XLM opening charge. ` : ''}Show its text.`}
+              aria-label={`Payment ${seq}, ${formatTokens(priceBase)} XLM for ${units} ${units === 1 ? 'character' : 'characters'}. ${seq === 1 && openingFeeBase > 0n ? `Includes the ${formatTokens(openingFeeBase)} XLM opening charge. ` : ''}Show its text.`}
               onClick={() => onSelect(selected === seq ? null : seq)}
             >
               <span>{formatTokens(priceBase)}</span>
-              <small>{units} {units === 1 ? 'piece' : 'pieces'}{seq === 1 && openingFeeBase > 0n && ' + fee'}</small>
+              <small>{units} {units === 1 ? 'character' : 'characters'}{seq === 1 && openingFeeBase > 0n && ' + fee'}</small>
             </button>
           </li>
         ))}

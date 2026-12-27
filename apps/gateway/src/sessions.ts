@@ -7,6 +7,7 @@ import {
   minimumDeposit,
   isVoucherSignatureValid,
   UNIT_DEFINITION,
+  countCharacters,
   type Chunk,
   type Statement,
   type StatementSession,
@@ -141,7 +142,10 @@ export class SessionService {
   chat(id: string, messages: Message[]): Promise<void> {
     return this.#withLock(id, async () => {
       const { config, store, upstream } = this.#deps
-      this.#requireOpen(id)
+      // Counting characters at a price agreed for something else would overcharge.
+      if (this.#requireOpen(id).session.priceList.unitDefinition !== UNIT_DEFINITION) {
+        throw new ApiError(409, 'old_unit', 'Sachet now charges by the character, and this session agreed to something else. You were not charged. Close it to get your change, then open a new one.')
+      }
       const characters = messages.reduce((sum, { content }) => sum + content.length, 0)
       if (characters > config.MAX_PROMPT_CHARS) {
         throw new ApiError(413, 'prompt_too_long', `This conversation is too long. The limit is ${config.MAX_PROMPT_CHARS} characters.`)
@@ -345,9 +349,9 @@ export class SessionService {
     generation: Generation,
   ): Promise<Live['offer']> {
     const { config, store, log } = this.#deps
-    let pieces: string[]
+    let text: string
     try {
-      pieces = await generation.read(session.chunkUnits)
+      text = await generation.read(session.chunkUnits)
     } catch (error) {
       // A stopped or failed answer keeps its whole reservation, because the model may have worked on it.
       if (error instanceof ModelBusyError) this.#settleUsage(live, 0)
@@ -359,16 +363,16 @@ export class SessionService {
       throw new ApiError(502, 'model_failed', 'The model stopped answering. You were not charged.')
     }
     if (generation.usedUnits !== undefined) this.#settleUsage(live, generation.usedUnits)
-    if (pieces.length === 0) {
+    if (text === '') {
       this.#stopAnswer(live)
       live.isFinished = true
       return null
     }
     // Finish any payment a crash interrupted, before its chunk record is replaced.
     await this.#recordPayment(session)
-    const text = pieces.join('')
+    const units = countCharacters(text)
     const previous = store.latestVoucher(session.id)
-    const priceBase = paymentPrice(!previous, pieces.length, session.priceList)
+    const priceBase = paymentPrice(!previous, units, session.priceList)
     const cumulativeBase = (previous?.cumulativeBase ?? 0n) + priceBase
     if (cumulativeBase > session.depositBase || cumulativeBase > config.MAX_SESSION_SPEND_BASE) {
       this.#stopAnswer(live)
@@ -376,7 +380,7 @@ export class SessionService {
     }
     const chunk: Chunk = {
       seq: (previous?.seq ?? 0) + 1,
-      units: pieces.length,
+      units,
       textSha256: createHash('sha256').update(text).digest('hex'),
       priceBase,
       cumulativeBase,

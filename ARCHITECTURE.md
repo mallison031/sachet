@@ -66,7 +66,7 @@ Design A (P0): every chunk is one ordinary paid request through the SDK's 402 fl
 
 Design B (fallback if latency is too high): one SSE stream with vouchers sent through a separate endpoint. Only build this if the spike shows Design A is too slow. It needs a custom voucher format, so avoid it if possible.
 
-Chunk size is a setting (default 16 units). Larger chunks reduce round trips and raise the worst-case loss for either side. 64 is the most, enforced by the buyer's client and not only by the gateway. Measure and report.
+Chunk size is a setting (default 64 characters). Larger chunks reduce round trips and raise the worst-case loss for either side. 64 is the most, enforced by the buyer's client and not only by the gateway. Measure and report.
 
 Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered.
 
@@ -75,6 +75,7 @@ Idle rule: if a chunk is not requested within a timeout (default 30 seconds), th
 ## 6. Money math
 
 - All amounts are `bigint` in the channel asset's base units. No floats anywhere in billing.
+- One unit is one character (Unicode code point) of the answer. Both sides count it with `countCharacters` in `packages/core/src/terms.ts`.
 - `price_per_1k_units` is stored in base units per 1,000 units.
 - Chunk price = ceil(units_in_chunk x price_per_1k_units / 1000). Round up per chunk. Document this in the README.
 - The first payment in a session also carries a flat opening charge, `OPENING_FEE_BASE`, default 25,000. It covers the network fee for closing the channel, which was 22,697 stroops on 24 Dec 2026. It is fixed when the session is registered. A session with no payments is not charged.
@@ -147,11 +148,11 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
 6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
 
-The buyer's own apps add one more check, `checkReceived` in `packages/core`: each billed piece must have the same units, price and SHA-256 as the piece that arrived. It needs the delivered text, which statements leave out, so `sachet verify` cannot run it.
+The buyer's own apps add one more check, `checkReceived` in `packages/core`: each billed piece must have the same units, price and SHA-256 as the piece that arrived, and as many units as the text has characters. It needs the delivered text, which statements leave out, so `sachet verify` cannot run it.
 
-P1 recount: for open models with a public tokenizer, re-tokenize the delivered text (hashes must match the stored text) and compare units. Mismatches are reported as warnings, not proof, because tokenizers and stream deltas can differ.
+The buyer's client makes the same count after each payment, and stops before the next one if it differs.
 
-What the statement cannot prove: that the unit counts are honest, the prices when the bill has no signed price list, that the right model produced the text, or that the delivered text was good. Say so in the README.
+What the statement cannot prove: the unit counts without the delivered text, the prices when the bill has no signed price list, that the right model produced the text, or that the delivered text was good. Say so in the README.
 
 ## 9. Gateway API
 
@@ -218,4 +219,5 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | `generatedAt` is an input to the statement builder | Reading the clock inside it | The same input always gives the same statement. |
 | Send a paid chunk again after a dropped connection | Let the buyer lose it | Phones lose their connection, and an honest seller would look like a cheat on the bill. The client signs nothing more while a paid chunk is missing. |
 | Buyer signs the price list with the session key | Trust the price list on the bill | Vouchers sign only totals, so a bill with half the price and twice the pieces still added up. The bytes are JSON text, so they can never pass as a voucher. |
+| Charge by the character | By the streamed piece, or by the model's tokens | The buyer can count characters without trusting anyone. Pieces depend on how the seller cuts the text, and tokens on which tokenizer it says it used. A session that agreed to the older unit is refused, because its price does not fit. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |

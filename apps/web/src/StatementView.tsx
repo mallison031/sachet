@@ -2,10 +2,11 @@ import type { GatewayInfo } from '@sachet/cli/client'
 import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkReceived,
-  describePieces,
+  countCharacters,
   hasNotes,
   renderStatementHtml,
   serializeStatement,
+  UNIT_DEFINITION,
   verifyStatement,
   type VerificationReport,
 } from '@sachet/core'
@@ -39,7 +40,8 @@ export function StatementView({ saved, naira, onRestart }: Props) {
 
   const chunks = useMemo(() => saved.turns.flatMap((turn) => (turn.role === 'assistant' ? turn.chunks : [])), [saved.turns])
   const received = useMemo(() => statement && checkReceived(statement, chunks), [statement, chunks])
-  const pieces = useMemo(() => describePieces(chunks), [chunks])
+  const characters = useMemo(() => chunks.reduce((sum, { text }) => sum + countCharacters(text), 0), [chunks])
+  const isCounted = statement?.session.priceList.unitDefinition === UNIT_DEFINITION && received?.problems.length === 0
   const payer = payerAddress(saved)
   const change = {
     name: `The change went to ${payerName(saved)}, ${shortAddress(payer)}`,
@@ -76,8 +78,8 @@ export function StatementView({ saved, naira, onRestart }: Props) {
                 {failure} <button type="button" className="quiet" onClick={check}>Check again</button>
               </p>
             )}
-            {pieces && <p>{pieces}</p>}
-            <p>The check ran in your browser, not on the seller’s server. It covers prices, payments, signatures and the text you received. It cannot prove which model answered or that the text was split into pieces fairly.</p>
+            {isCounted && <p>We counted the {characters.toLocaleString('en')} characters you received. They match the bill.</p>}
+            <p>The check ran in your browser, not on the seller’s server. It covers prices, payments, signatures and the text you received. It cannot prove which model answered.</p>
           </section>
 
           <div className="actions">

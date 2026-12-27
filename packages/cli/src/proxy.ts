@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { GatewayError, type Buyer, type GatewayInfo, type Message } from './client.js'
 
 const MAX_BODY_BYTES = 256 * 1024
+/** Apps count tokens and buyers pay by the character. Four is a rough figure for English. */
+const CHARACTERS_PER_TOKEN = 4
 
 const textPart = z.object({ type: z.literal('text'), text: z.string() })
 const requestSchema = z.object({
@@ -69,7 +71,7 @@ async function handle(
   }
   if (route !== 'POST /v1/chat/completions') throw new RequestProblem(404, 'not_found', 'Sachet only offers chat completions.')
 
-  const { messages, stream, maxPieces } = await readRequest(request, info.maxPromptChars)
+  const { messages, stream, maxCharacters } = await readRequest(request, info.maxPromptChars)
   await inTurn(async () => {
     // The app may have given up while waiting for its turn.
     if (response.destroyed) return
@@ -80,11 +82,11 @@ async function handle(
       response.write(`data: ${JSON.stringify({ ...about, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason }] })}\n\n`)
 
     let text = ''
-    let pieces = 0
+    let characters = 0
     let finish = 'stop'
     for await (const chunk of buyer.ask(messages)) {
       text += chunk.text
-      pieces += chunk.units
+      characters += chunk.units
       if (stream) {
         if (!response.headersSent) {
           response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
@@ -94,7 +96,7 @@ async function handle(
       }
       // Leaving the loop stops paying.
       if (response.destroyed) return
-      if (pieces >= maxPieces) {
+      if (characters >= maxCharacters) {
         finish = 'length'
         break
       }
@@ -105,12 +107,13 @@ async function handle(
       response.end('data: [DONE]\n\n')
       return
     }
+    const tokens = Math.ceil(characters / CHARACTERS_PER_TOKEN)
     sendJson(response, 200, {
       ...about,
       object: 'chat.completion',
       choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: finish }],
-      // Pieces are what was paid for. Questions are free, so they count as zero.
-      usage: { prompt_tokens: 0, completion_tokens: pieces, total_tokens: pieces },
+      // An estimate, because apps expect tokens and buyers pay by the character. Questions are free, so they count as zero.
+      usage: { prompt_tokens: 0, completion_tokens: tokens, total_tokens: tokens },
     })
   })
 }
@@ -139,7 +142,7 @@ async function readRequest(request: IncomingMessage, maxChars: number) {
   if (messages.reduce((sum, { content }) => sum + content.length, 0) > maxChars) {
     throw new RequestProblem(400, 'context_length_exceeded', `The limit is ${maxChars} characters. Start a new conversation in your app.`)
   }
-  return { messages, stream: stream === true, maxPieces: max_completion_tokens ?? max_tokens ?? Infinity }
+  return { messages, stream: stream === true, maxCharacters: (max_completion_tokens ?? max_tokens ?? Infinity) * CHARACTERS_PER_TOKEN }
 }
 
 /** Compares without leaking, through timing, how much of the key was right. */

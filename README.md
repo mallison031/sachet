@@ -6,7 +6,7 @@
 
 **A receipt for AI that you can check yourself.**
 
-AI is often billed by the token, and the seller does the counting. With Sachet you put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. Then your own browser checks the bill: your signature on the price list and on every payment, and the total against the closing transaction on Stellar.
+AI is often billed by the token, and the seller does the counting. With Sachet you put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. **Your app counts every character you pay for**, so a padded count is caught at once. Then your own browser checks the bill: your signature on the price list and on every payment, and the total against the closing transaction on Stellar.
 
 **See it in a minute, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away.
 
@@ -37,22 +37,22 @@ Everything here runs on **Stellar testnet with free test XLM**. Sachet does not 
 
 | | ChatGPT free | ChatGPT Go | Sachet, at its test prices |
 |---|---|---|---|
-| Price | ₦0, with limits | ₦7,000 a month | About ₦1.59 for 1,000 pieces, plus about ₦2.78 a session |
+| Price | ₦0, with limits | ₦7,000 a month | About ₦0.40 for 1,000 characters, plus about ₦2.78 a session |
 | 8 days of use in a month | ₦0 | ₦7,000 | About ₦60 |
 | A month without use | ₦0 | ₦7,000, unless you cancel | ₦0 |
 | Quality of answers | Likely better | Likely better | Depends on the seller's model. Our live chat uses `openai/gpt-oss-20b`, an open model |
 | Real money | Yes | Yes | No, testnet only |
 | A bill you can check | Not needed, it is free | Not needed, the price is flat | Yes |
 
-How we worked this out, on 25 Dec 2026:
+How we worked this out, on 27 Dec 2026:
 
 - ChatGPT Go was [reported at ₦7,000 a month, payable in naira](https://technext24.com/2025/10/17/chatgpt-naira-pricing/) in October 2025. [A competitor's page](https://www.zemith.com/en/learn/chatgpt-price-nigeria) listed the same price in December 2026. We did not check it with OpenAI.
-- One day of use means one session and 3,000 pieces, about ten medium answers. A session's fixed cost is the 0.0025 XLM opening charge and the 0.0149 XLM network fee one wallet paid to open. 1 XLM is taken as ₦159.49, the rate on 23 Dec 2026.
-- **Our price is a test price, not a business.** It does not cover a computer or a strong hosted model. What matters is the room it leaves: for someone who uses AI 8 days a month, Sachet stays cheaper than Go until a seller charges about ₦290 for 1,000 pieces.
+- One day of use means one session and 11,400 characters, about ten medium answers. A session's fixed cost is the 0.0025 XLM opening charge and the 0.0149 XLM network fee one wallet paid to open. 1 XLM is taken as ₦159.49, the rate on 23 Dec 2026.
+- **Our price is a test price, not a business.** It does not cover a computer or a strong hosted model. What matters is the room it leaves: for someone who uses AI 8 days a month, Sachet stays cheaper than Go until a seller charges about ₦76 for 1,000 characters.
 
 ### Why a checkable bill
 
-A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces. The app refuses more pieces than there are characters, but it cannot tell whether a fair split was used.
+A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. You pay by the character, so your app counts the text itself. If the seller bills for even one character too many, your app stops before it pays again.
 
 ## How to run
 
@@ -128,9 +128,9 @@ Type `/close` or press Ctrl+C to finish. Both close the session and return your 
 ## How it works
 
 1. Your own wallet, or a test wallet made in your browser, locks a deposit in a one-way payment channel on Stellar.
-2. The gateway reads the next piece of the answer from the model and asks for its price. It sends no text yet.
+2. The gateway reads the next piece of the answer from the model, up to 64 characters, and asks for its price. It sends no text yet.
 3. Your browser signs a voucher for the new running total. This happens off chain, so it costs no network fee.
-4. The gateway checks and saves the voucher, then sends the text.
+4. The gateway checks and saves the voucher, then sends the text. Your browser counts its characters before it pays for more.
 5. Closing sends one transaction. The gateway gets the last total and you get the rest.
 
 A session needs two transactions from you and the gateway together, however many pieces you buy.
@@ -168,8 +168,9 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 - The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
-- The bill proves the prices you agreed to and what you paid, because you sign both. It **cannot** prove which model answered or that text was split into pieces fairly. To help you judge the split, the app says how many characters each piece held on average, next to 3.8 from [our own test chat](docs/EVIDENCE.md). Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
-- A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
+- The bill proves the prices you agreed to and what you paid, because you sign both. Your app also counts the characters you received. Neither can prove which model answered, that the answer is good, or that the seller did not make it longer than needed. A bill file does not hold the text, so only the buyer's own app can check the count. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
+- A character is one Unicode code point. An emoji or an accented Yoruba letter can be more than one. Spaces and formatting marks, such as the stars around bold text, count too.
+- Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The two videos and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.
 - Two real models have been tested: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. Their answers can be wrong.

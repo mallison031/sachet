@@ -116,11 +116,11 @@ it('recognises a session that a real gateway closed', async () => {
   expect(open).toHaveBeenCalledWith(94n)
 })
 
-const offer = { pricePer1kUnitsBase: 1000n, openingFeeBase: 10n, chunkUnits: 16, model: 'a' } as GatewayInfo
+const offer = { pricePer1kUnitsBase: 1000n, openingFeeBase: 10n, chunkUnits: 16, model: 'a', unitDefinition: 'one' } as GatewayInfo
 
 it('does not deposit again when anything in the offer changed', () => {
   expect(() => requireSameOffer(offer, { ...offer })).not.toThrow()
-  for (const change of [{ pricePer1kUnitsBase: 999n }, { openingFeeBase: 11n }, { model: 'b' }, { chunkUnits: 8 }, { recipient: 'G' }]) {
+  for (const change of [{ pricePer1kUnitsBase: 999n }, { openingFeeBase: 11n }, { model: 'b' }, { chunkUnits: 8 }, { unitDefinition: 'two' }, { recipient: 'G' }]) {
     expect(() => requireSameOffer(offer, { ...offer, ...change })).toThrow('Restart pnpm proxy')
   }
 })

@@ -49,7 +49,7 @@ it('answers in the OpenAI format and pays for it, with a bill that verifies', as
   expect(answer).toMatchObject({
     object: 'chat.completion',
     choices: [{ message: { role: 'assistant', content: 'abcdef' }, finish_reason: 'stop' }],
-    usage: { prompt_tokens: 0, completion_tokens: 6 },
+    usage: { prompt_tokens: 0, completion_tokens: 2 },
   })
   const { statement } = await buyer.close()
   expect((await verifyStatement(statement!, async () => gateway.chain.closeRecord())).ok).toBe(true)
@@ -79,8 +79,8 @@ it('refuses a wrong key, tools, images and long questions without paying', async
 
 it('stops paying at the limit the app set', async () => {
   const { ask, paid } = await setup()
-  const answer = await (await ask({ messages: HELLO, max_tokens: 3 })).json()
-  // Pieces are sold four at a time here, so one more than the limit arrives.
+  const answer = await (await ask({ messages: HELLO, max_tokens: 1 })).json()
+  // One token counts as four characters, which is one payment here.
   expect(answer).toMatchObject({ choices: [{ message: { content: 'abcd' }, finish_reason: 'length' }] })
   expect(paid).toHaveLength(1)
 })

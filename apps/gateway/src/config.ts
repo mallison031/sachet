@@ -33,7 +33,8 @@ const schema = z
     // For each UTC day.
     HOSTED_UNIT_CAP: z.coerce.number().int().positive().optional(),
     QUESTIONS_PER_VISITOR_PER_DAY: z.coerce.number().int().positive().optional(),
-    PRICE_PER_1K_UNITS_BASE: base(100_000n),
+    // A unit is one character of the answer.
+    PRICE_PER_1K_UNITS_BASE: base(25_000n),
     OPENING_FEE_BASE: z
       .string()
       .regex(/^(0|[1-9]\d*)$/, 'must be a whole number of base units')
@@ -42,9 +43,10 @@ const schema = z
     NGN_PER_TOKEN: z.string().regex(/^\d+(\.\d+)?$/).optional(),
     NGN_RATE_DATE: z.iso.date().optional(),
     // Buyers refuse to pay for more than this at once.
-    CHUNK_UNITS: z.coerce.number().int().positive().max(MAX_CHUNK_UNITS).default(16),
+    CHUNK_UNITS: z.coerce.number().int().positive().max(MAX_CHUNK_UNITS).default(64),
     MAX_DEPOSIT_BASE: base(100_000_000n),
     MAX_SESSION_SPEND_BASE: base(50_000_000n),
+    // Model tokens, not characters.
     MAX_UNITS_PER_REQUEST: whole(1024),
     MAX_PROMPT_CHARS: whole(8000),
     CHUNK_TIMEOUT_MS: whole(30_000),

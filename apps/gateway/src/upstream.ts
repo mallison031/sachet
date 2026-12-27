@@ -7,7 +7,7 @@ export interface Message {
   content: string
 }
 
-/** Streams a model's answer. Each yielded piece is one billable unit. Ends with the tokens used, if the model says. */
+/** Streams a model's answer. How the text is cut does not matter, because buyers pay by the character. Ends with the tokens used, if the model says. */
 export type Upstream = (messages: Message[], signal: AbortSignal) => AsyncGenerator<string, number | undefined>
 
 /** Settings for {@link openAiUpstream}. */
@@ -15,6 +15,7 @@ export interface UpstreamOptions {
   baseUrl: string
   apiKey?: string | undefined
   model: string
+  /** Most pieces to read from the model. This limits the model's work, not what buyers pay. */
   maxUnits: number
   reasoningEffort?: string | undefined
   /** Ask the model how many tokens each answer used. */

@@ -23,10 +23,12 @@ In `.env`:
 
 | Setting | Meaning | Now |
 |---|---|---|
-| `PRICE_PER_1K_UNITS_BASE` | Price of 1,000 pieces. 10,000,000 is 1 XLM | `100000`, or 0.01 XLM |
+| `PRICE_PER_1K_UNITS_BASE` | Price of 1,000 characters of answer. 10,000,000 is 1 XLM | `25000`, or 0.0025 XLM |
 | `OPENING_FEE_BASE` | Added once to a buyer's first payment, to cover your closing fee | `25000`, or 0.0025 XLM |
-| `CHUNK_UNITS` | Pieces sold in one payment. 64 at most, because buyers refuse more | `16` |
+| `CHUNK_UNITS` | Characters sold in one payment. 64 at most, because buyers refuse more | `64` |
 | `MAX_OPEN_SESSIONS` | Most buyers at once | `200` |
+
+**If your `.env` is from before 28 Dec 2026,** it still says `100000` and `16`, for the older and bigger unit. Change both to the numbers above, or you charge four times too much.
 
 Restart after a change. Buyers sign your price list when they open a session, so an open session keeps its old prices.
 

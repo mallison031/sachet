@@ -340,7 +340,9 @@ describe('a dishonest gateway', () => {
   it.each([
     ['sends fewer pieces than it charged for', { units: 1 }],
     ['sends no text', { text: '' }],
-    ['claims four pieces for one letter', { text: 'a' }],
+    ['claims four characters for one letter', { text: 'a' }],
+    ['claims one character too many', { text: 'abc' }],
+    ['counts an emoji twice', { text: 'ab🙂' }],
   ])('is caught when it %s', async (_name, change) => {
     const session = await register(1000n)
     tamper('/chunk', (body) => Object.assign(body, change))
@@ -351,6 +353,11 @@ describe('a dishonest gateway', () => {
   it('is refused before any deposit when it sells too much at once', async () => {
     tamper('/config', (body) => Object.assign(body, { asset: NATIVE_TOKEN, chunkUnits: MAX_CHUNK_UNITS + 1 }))
     await expect(readGatewayInfo(gateway.root)).rejects.toMatchObject({ code: 'large_chunks' })
+  })
+
+  it.each([['another unit', 'one word'], ['no unit', undefined]])('is refused before any deposit when it names %s', async (_name, unitDefinition) => {
+    tamper('/config', (body) => Object.assign(body, { asset: NATIVE_TOKEN, unitDefinition }))
+    await expect(readGatewayInfo(gateway.root)).rejects.toMatchObject({ code: 'unknown_unit' })
   })
 
   it('is refused when it raises the chunk size at registration', async () => {

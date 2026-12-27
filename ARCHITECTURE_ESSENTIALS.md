@@ -20,7 +20,8 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - `contracts/one-way-channel`: vendored, unmodified.
 
 ## Payment loop
-- Each chunk (default 16 units) is one paid request through the SDK's 402 flow.
+- One unit is one character of the answer. The buyer's client counts it after each payment.
+- Each chunk (default 64 units) is one paid request through the SDK's 402 flow.
 - The server releases a chunk only after the cumulative voucher covers it.
 - Voucher is written to SQLite before the chunk is released.
 - Close: server submits the highest voucher. Remainder refunds to the funder.

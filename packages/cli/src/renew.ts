@@ -73,7 +73,7 @@ export function createRenewingBuyer({ buyer, depositBase, minimumBase, open, fin
   }
 }
 
-const OFFER_FIELDS = ['recipient', 'model', 'pricePer1kUnitsBase', 'openingFeeBase', 'chunkUnits', 'minRefundWaitLedgers'] as const
+const OFFER_FIELDS = ['recipient', 'model', 'pricePer1kUnitsBase', 'openingFeeBase', 'chunkUnits', 'unitDefinition', 'minRefundWaitLedgers'] as const
 
 /**
  * Refuses to deposit again when the gateway offers anything else than the person accepted.

@@ -7,6 +7,7 @@ import {
   statementSchema,
   termsBytes,
   UNIT_DEFINITION,
+  countCharacters,
   type Statement,
 } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
@@ -34,6 +35,8 @@ const infoSchema = z.object({
   maxDepositBase: base,
   maxPromptChars: z.number().int().positive(),
   chunkUnits: z.number().int().positive(),
+  /** What one unit is. Older gateways do not say. */
+  unitDefinition: z.string().optional(),
   model: z.string(),
   /** Who else reads each question, when the model is not beside the gateway. Older gateways do not say. */
   modelHost: z.string().nullish(),
@@ -115,8 +118,11 @@ export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   if (info.asset !== NATIVE_TOKEN) {
     throw new GatewayError('unknown_asset', 'This seller asks for a token Sachet does not support.')
   }
+  if (info.unitDefinition !== UNIT_DEFINITION) {
+    throw new GatewayError('unknown_unit', 'This seller does not charge by the character, so Sachet cannot check its count.')
+  }
   if (info.chunkUnits > MAX_CHUNK_UNITS) {
-    throw new GatewayError('large_chunks', `This seller sells more than ${MAX_CHUNK_UNITS} pieces at a time, which puts too much of your deposit at risk.`)
+    throw new GatewayError('large_chunks', `This seller sells more than ${MAX_CHUNK_UNITS} characters at a time, which puts too much of your deposit at risk.`)
   }
   if (info.minRefundWaitLedgers > MAX_REFUND_WAIT_LEDGERS) {
     throw new GatewayError('long_wait', 'This seller could lock your deposit for more than a day.')
@@ -177,7 +183,7 @@ export async function registerChannel(
   }
   const { id, depositBase, chunkUnits } = session
   if (chunkUnits > info.chunkUnits) {
-    throw new GatewayError('chunk_size_changed', 'The seller now sells more pieces at a time than it advertised.')
+    throw new GatewayError('chunk_size_changed', 'The seller now sells more characters at a time than it advertised.')
   }
   return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model }
 }
@@ -302,8 +308,8 @@ export function createBuyer(
         missing = null
         const { seq, units, text, paidBase } = chunk
         const priceBase = paymentPrice(payment?.isFirst ?? false, units, session)
-        // Every piece holds at least one character, so more pieces than characters is a lie.
-        const isPadded = units > maxUnits || units > text.length
+        // The buyer counts the text, so a padded count is caught here, before the next payment.
+        const isPadded = units > maxUnits || units !== countCharacters(text)
         if (payment?.amount !== priceBase || payment.total !== paidBase || isPadded) {
           throw new GatewayError('wrong_charge', 'The seller charged for something it did not send. Close this session.')
         }

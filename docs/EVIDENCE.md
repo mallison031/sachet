@@ -2,6 +2,8 @@
 
 Real output from real testnet runs only.
 
+Every session here was sold by the streamed piece, the unit Sachet used until 27 Dec 2026, unless its section says otherwise.
+
 ## The first bill with a signed price list, 25 Dec 2026
 
 One terminal question, answered by Qwen 2.5 0.5B on Ollama. The bill is `sample-statement.json`.

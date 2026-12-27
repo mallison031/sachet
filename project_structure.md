@@ -76,7 +76,7 @@ sachet/
 │   │   └── src/
 │   │       ├── types.ts
 │   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
-│   │       ├── terms.ts         The price list a buyer signs, with tests
+│   │       ├── terms.ts         The price list a buyer signs and the character count, with tests
 │   │       ├── other-seller.test.ts  A bill from a seller that is not our chat
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements

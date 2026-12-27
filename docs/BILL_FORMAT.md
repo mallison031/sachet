@@ -35,4 +35,4 @@ There is a real bill to look at in [`sample-statement.json`](sample-statement.js
 | Did the seller take exactly that much? | Yes, from the closing transaction on Stellar |
 | Did the buyer receive these exact items? | Only if the buyer kept them. `checkReceived(...)` compares them with the bill |
 | Was the item good, or made by the named model? | **No** |
-| Was the work split into units fairly? | **No.** Choose a unit your buyer can count |
+| Was the count fair? | Only if your buyer can count the unit. Our chat sells characters, and the buyer's app counts them. For your own unit, tell buyers how to count it |

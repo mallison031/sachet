@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { checkReceived, describePieces, type ReceivedChunk } from './received.js'
+import { checkReceived, type ReceivedChunk } from './received.js'
 import { parseStatement } from './statement.js'
+import { countCharacters, UNIT_DEFINITION } from './terms.js'
 
 const sample = parseStatement(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
 const received: ReceivedChunk[] = sample.chunks.map(({ seq, units, priceBase }) => ({
@@ -37,19 +38,13 @@ it.each([
   expect(problems[0]).toContain(problem)
 })
 
-it('says how much text each piece held', () => {
-  const chunks = [{ units: 16, text: 'a'.repeat(60) }, { units: 4, text: 'b'.repeat(16) }]
-  expect(describePieces(chunks)).toContain('held 3.8 characters on average')
-})
-
-it('shows a padded count as a low number', () => {
-  expect(describePieces([{ units: 32, text: 'a'.repeat(60) }])).toContain('held 1.9 characters on average')
-})
-
-it('counts an accented letter or an emoji once', () => {
-  expect(describePieces([{ units: 2, text: '\u1eb9\u0300🙂' }])).toContain('held 1.0 characters')
-})
-
-it('says nothing when no pieces arrived', () => {
-  expect(describePieces([])).toBeNull()
+it('finds a payment billed for more characters than arrived', () => {
+  const priceList = { ...statement.session.priceList, unitDefinition: UNIT_DEFINITION }
+  const billFor = (extra: number) => {
+    const chunks = received.map((chunk) => ({ ...chunk, units: countCharacters(chunk.text) + (chunk.seq === 1 ? extra : 0) }))
+    const lines = statement.chunks.map((line, index) => ({ ...line, units: chunks[index]!.units }))
+    return checkReceived({ ...statement, session: { ...statement.session, priceList }, chunks: lines }, chunks).problems
+  }
+  expect(billFor(0)).toEqual([])
+  expect(billFor(1)).toEqual([expect.stringContaining('Piece 1 is billed as')])
 })

@@ -1,4 +1,4 @@
-import { CHANNEL_WASM_HASH, serializeStatement } from '@sachet/core'
+import { CHANNEL_WASM_HASH, serializeStatement, UNIT_DEFINITION } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import express, { type ErrorRequestHandler, type Express, type Request as HttpRequest, type RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
@@ -67,6 +67,7 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
       maxPromptChars: config.MAX_PROMPT_CHARS,
       maxUnitsPerRequest: config.MAX_UNITS_PER_REQUEST,
       chunkUnits: config.CHUNK_UNITS,
+      unitDefinition: UNIT_DEFINITION,
       idleCloseMs: config.IDLE_CLOSE_MS,
       model: config.UPSTREAM_MODEL,
       modelHost: modelHost(config.UPSTREAM_BASE_URL),
