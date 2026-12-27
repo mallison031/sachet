@@ -77,6 +77,7 @@ sachet/
 │   │       ├── types.ts
 │   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
 │   │       ├── terms.ts         The price list a buyer signs, with tests
+│   │       ├── other-seller.test.ts  A bill from a seller that is not our chat
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
 │   │       ├── received.ts      Compare a statement with what the buyer got
@@ -116,6 +117,7 @@ sachet/
 │   ├── logo.svg, logo.png      The logo, for the README and DoraHacks
 │   ├── web-app.jpg              Screenshot for the README
 │   ├── SUBMISSION.md            Draft text for the DoraHacks page
+│   ├── BILL_FORMAT.md           How another seller can use the bill and its checker
 │   ├── SELLING.md               Guide to selling answers from your own computer
 │   ├── HOSTING.md               Guide to putting the chat on a server
 │   ├── TESTERS.md               Plan and questions for testing with real people

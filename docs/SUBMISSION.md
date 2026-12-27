@@ -2,23 +2,32 @@
 
 **Name:** Sachet
 
-**One line:** AI for the days you need it, paid by the piece on Stellar, with a bill you can check yourself.
+**One line:** A receipt for AI that you can check yourself, paid by the piece on Stellar.
 
 **Description**
 
-In Nigeria, small sachets sell because people can buy just what they need today. AI plans work the other way: you pay for the whole month.
+AI is often billed by the token, and the seller does the counting. A 2026 paper (https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate the count by a lot without being caught.
 
-**Who it is for:** people who need AI a few days a month, such as a student in exam week or a freelancer with one job on. ChatGPT now has a plan reported at ₦7,000 a month and payable in naira, so a missing card is no longer the main problem. Paying for 30 days to use 8 is. At our test prices those 8 days cost about ₦60. A real seller would charge more, and Sachet would stay cheaper until about ₦290 for 1,000 pieces. If a free plan covers you, or you use AI every day, Sachet is not for you. The README shows the working.
+Sachet gives the buyer a bill they can check. You put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. Then your own browser checks every price and signature, and compares the total with Stellar.
 
-**Who sells:** anyone who can run a model, such as a campus tech club or a cyber cafe. `docs/SELLING.md` shows how.
+**See it in a minute, with nothing to install:** https://sachet-bill.vercel.app checks a real bill, then catches a forged one whose sums all add up.
 
-Sachet lets you put down a small deposit, pay for each piece of an answer as it arrives, and take back what you do not use. It uses Stellar's MPP payment channels, so a whole session needs only an opening and a closing transaction.
+**What is in it:**
+
+- **The bill format and checker.** Any seller who takes payment through the same Stellar channel contract can use them, for AI or anything else sold in small pieces. `docs/BILL_FORMAT.md` shows how, and a test checks a bill from a pretend translation service. No other seller uses it yet.
+- **A working AI chat that uses it:** https://sachet-bill.vercel.app/chat. Free test money, no account, no wallet needed.
+
+**Who it is for:** developers who sell by the piece and want buyers to be able to check the bill, and people who need AI a few days a month, such as a student in exam week. In Nigeria, small sachets sell because people can buy just what they need today. ChatGPT has a plan reported at ₦7,000 a month. At our test prices, 8 days of use cost about ₦60. A real seller would charge more, and Sachet would stay cheaper until about ₦290 for 1,000 pieces. If a free plan covers you, or you use AI every day, the chat is not for you. The README shows the working.
+
+**Who sells AI with it:** anyone who can run a model, such as a campus tech club or a cyber cafe. `docs/SELLING.md` shows how.
+
+It uses Stellar's MPP payment channels, so a whole session needs only an opening and a closing transaction.
 
 You can pay the deposit from your own Stellar wallet, and the change goes straight back to it. The wallet approves the deposit once, so nothing pops up for each piece. If you have no wallet, Sachet makes a free test one for you.
 
 Closing a channel costs the gateway a network fee, so your first payment includes a flat opening charge of 0.0025 XLM. You see it before you deposit, and you pay nothing if you ask nothing. In a live test on 24 Dec 2026, a short chat paid 0.00282 XLM in total and the closing fee was 0.0022697 XLM.
 
-**Why the bill matters:** AI is often billed by the token, and the seller does the counting. A 2026 paper (https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate the count by a lot without being caught. With Sachet you see every piece you pay for, and hidden text is never charged for.
+**How the bill is checked:** you see every piece you pay for, and hidden text is never charged for.
 
 When you finish, your browser checks the bill itself. You sign the seller's price list when you open a session, so a bill with changed prices fails, even if all its sums add up. The browser checks that signature, every price and every payment signature, then compares the total with the closing transaction on Stellar. It also compares the bill with the answer you received, so a piece that is missing, changed or never arrived shows up. Anyone else can check a bill too: the web app has a page for it that needs no wallet, session or gateway. If the gateway disappears, you can take back the money you did not spend.
 

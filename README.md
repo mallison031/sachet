@@ -4,27 +4,32 @@
 
 ![Sachet's chat screen. Each payment for the answer hangs in a strip on the right. Sample data.](docs/web-app.jpg)
 
+**A receipt for AI that you can check yourself.**
+
+AI is often billed by the token, and the seller does the counting. With Sachet you put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. Then your own browser checks the bill: your signature on the price list and on every payment, and the total against the closing transaction on Stellar.
+
+**See it in a minute, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away.
+
+There are two parts:
+
+- **The bill and its checker.** Any seller who takes payment through the same Stellar channel contract can write this bill, for AI or anything else sold in small pieces. See [docs/BILL_FORMAT.md](docs/BILL_FORMAT.md). No other seller uses it yet.
+- **A working AI chat that uses it.** Try it at **https://sachet-bill.vercel.app/chat**. There is no monthly plan, no account and no wallet to set up. In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
+
+Everything here runs on **Stellar testnet with free test XLM**. Sachet does not make the AI model.
+
+**Before you open the chat:** it runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. If the chat is offline, the bill page still works, because it runs without our server. Questions go to Groq, which runs the model, so do not type anything private.
+
 [Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (10 MB). It shows a real chat on the live site, paid with test money. The waits are sped up.
 
 [Download the iPhone video](https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4) (12 MB, under 2 minutes). One long live chat on an iPhone simulator: ten kinds of question, then the bill. The AI's answers are shown as they came, mistakes included.
-
-AI for the days you need it, and a bill you can check. Put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. No monthly plan and no account.
-
-In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
-
-Sachet does not make the AI model. It adds a way to pay for one that you can check. You see every piece you pay for. When you finish, your own browser or terminal checks your signature on the price list and on every payment, and compares the total with the closing transaction on Stellar.
-
-Everything here runs on **Stellar testnet with free test XLM**.
-
-**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. If the chat is offline, the bill page below runs without our server. Questions go to Groq, which runs the model, so do not type anything private.
-
-**Try the main idea now, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, use the chat link above, or run Sachet yourself as below.
 
 ## Who it is for
 
 **Buyers:** people who need AI a few days a month, not every day, and do not want to pay for the whole month. A student in exam week or a freelancer with one job on is the person we have in mind. We have not run a planned test with them yet.
 
-**Sellers:** anyone with a computer that can run a model, such as a campus tech club or a cyber cafe. They set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
+**Developers who sell by the piece:** they can use the bill format so their buyers can check a bill instead of taking it on trust. See [docs/BILL_FORMAT.md](docs/BILL_FORMAT.md).
+
+**Sellers of AI:** anyone with a computer that can run a model, such as a campus tech club or a cyber cafe. They set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
 
 **Who should not use it:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are likely better.
 
@@ -47,7 +52,7 @@ How we worked this out, on 25 Dec 2026:
 
 ### Why a checkable bill
 
-AI is often billed by the token, and the seller does the counting. A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces. The app refuses more pieces than there are characters, but it cannot tell whether a fair split was used.
+A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. Every payment is matched to text you received. A seller could still cut the same text into more pieces. The app refuses more pieces than there are characters, but it cannot tell whether a fair split was used.
 
 ## How to run
 
@@ -180,7 +185,7 @@ The last two send real testnet transactions from throwaway accounts.
 
 ## Related work
 
-Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check and on people who need AI only some days.
+Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check, in a format other sellers can use.
 
 ## Provenance
 
