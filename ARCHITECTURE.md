@@ -48,7 +48,7 @@ Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, r
 
 | Package | Responsibility |
 |---|---|
-| `packages/core` | Types, pricing math, statement building, statement verification. No network code except an injected RPC reader. |
+| `packages/core` | Types, pricing math, signatures, statements, proofs, verification, and `createBill` for other sellers. No network code: callers pass in functions that read Stellar. |
 | `apps/gateway` | Express server, upstream model adapter, voucher store, session lifecycle, close. |
 | `apps/web` | Chat UI, session controls, live meter, statement download. |
 | `packages/cli` | Agent command line client and the `verify` command. |
@@ -61,14 +61,15 @@ Design A (P0): every chunk is one ordinary paid request through the SDK's 402 fl
 1. Client sends the prompt to `POST /v1/sessions/:id/chat`. The server opens the upstream stream when the first chunk is requested and reads it a chunk at a time.
 2. Client requests the next chunk from `POST /v1/sessions/:id/chunk`. The server reads that chunk from the model first, because the last one may be short, then answers 402 with its price. It sends no text yet.
 3. The SDK on the client signs a new cumulative commitment and retries. The server verifies and stores it.
-4. The server returns the next N units of text and a receipt.
-5. Repeat until the model finishes, the client closes, or the deposit is exhausted.
+4. The server returns the next N units of text, a receipt, and its own signature on what it billed.
+5. The client counts the text and checks that signature. If the count is too high, or the signature is missing or wrong, it buys nothing more in that session. A signed claim with a count that is too high is kept as proof.
+6. Repeat until the model finishes, the client closes, or the deposit is exhausted.
 
 Design B (fallback if latency is too high): one SSE stream with vouchers sent through a separate endpoint. Only build this if the spike shows Design A is too slow. It needs a custom voucher format, so avoid it if possible.
 
 Chunk size is a setting (default 64 characters). Larger chunks reduce round trips and raise the worst-case loss for either side. 64 is the most, enforced by the buyer's client and not only by the gateway. Measure and report.
 
-Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered.
+Who risks what: the server releases a chunk only after its voucher arrives, so it never delivers unpaid text. It can lose the cost of generating one unpaid chunk per answer, and allows five unpaid answers in a row. Its earnings are still at risk until it closes. The funder can call `close_start`, wait out the refund period, then call `refund`, which returns the entire remaining balance, including money the server earned but did not collect. The gateway looks for started closes every 15 seconds and closes with its highest voucher. It refuses channels with a refund wait under 720 ledgers, about an hour. The buyer risks at most one paid chunk that is not delivered, or is billed for more than it holds.
 
 Idle rule: if a chunk is not requested within a timeout (default 30 seconds), the server aborts the upstream stream and keeps the session open for close. After `IDLE_CLOSE_MS` without a payment (default one hour) and with no answer in progress, the gateway closes the session with its highest voucher, or at zero if nothing was paid. It checks again under the session lock, so it never closes on a buyer who has just asked.
 
@@ -145,20 +146,29 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 2. Recompute each chunk price from its units and the price list, with the opening charge on the first chunk only. Compare. Then check the buyer's signature over the price list, chunk size, model name, channel and opening transaction. A bill without one gets a note, not a failure.
 3. Recompute cumulative totals. Compare with each voucher.
 4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
-5. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
-6. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
+5. When any line carries a seller signature, check that every line has a valid one, by the account the channel pays. Bills from before 28 Dec 2026 have none, and skip this.
+6. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
+7. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
 
 The buyer's own apps add one more check, `checkReceived` in `packages/core`: each billed piece must have the same units, price and SHA-256 as the piece that arrived, and as many units as the text has characters. It needs the delivered text, which statements leave out, so `sachet verify` cannot run it.
 
 The buyer's client makes the same count after each payment, and stops before the next one if it differs.
 
-What the statement cannot prove: the unit counts without the delivered text, the prices when the bill has no signed price list, that the right model produced the text, or that the delivered text was good. Say so in the README.
+### Seller signatures and proofs
+
+- The seller signs one line of text per chunk with SEP-53, Stellar's standard for messages, using the recipient's key. The line holds the format name, network, channel, unit definition, sequence number, units, text hash, price and running total. See `pieceMessage` in `packages/core/src/piece-signature.ts`.
+- SEP-53 hashes the message with its own prefix, so this signature can never be used as a transaction. The signature over the same line is always the same, so the gateway signs again when it writes the bill and stores nothing extra.
+- A proof (`packages/core/src/proof.ts`) is one signed line plus the text of that chunk. `checkProof` passes only when the seller signed the line, the text has the signed hash, the text holds fewer characters than the line claims, and Stellar says the channel pays that account.
+- The channel's own `to()` function names that account. When the channel is too old to read, the closing transaction in the proof does. Only its first transfer counts, and only for the closing amount, because the buyer's change leaves the same channel.
+
+What the statement cannot prove: the unit counts without the delivered text (a proof can, for one chunk), the prices when the bill has no signed price list, that the right model produced the text, or that the delivered text was good. Say so in the README.
 
 ## 9. Gateway API
 
 | Route | Purpose |
 |---|---|
-| `GET /v1/config` | What a client needs before opening a channel: recipient, token, contract hash, price and limits. |
+| `GET /v1/config` | What a client needs before opening a channel: recipient, token, contract hash, price, limits and how the seller signs. |
+| `POST /v1/test-money` | Asks Friendbot to fund a buyer's test wallet, for buyers whose network cannot reach it. Five a minute for each visitor. |
 | `POST /v1/sessions` | Register a funded channel with its opening transaction a signature over a zero voucher and a signature over the price list. Refused with `terms_changed` when the prices differ from the gateway's. Returns the price list. Repeating it returns the same session. |
 | `POST /v1/sessions/:id/chat` | Submit a prompt and begin the paused generation. |
 | `POST /v1/sessions/:id/chunk` | Paid request that returns the next chunk. Uses the MPP 402 flow. |
@@ -221,3 +231,6 @@ Refund path if the recipient never closes: the funder calls `close_start`, waits
 | Buyer signs the price list with the session key | Trust the price list on the bill | Vouchers sign only totals, so a bill with half the price and twice the pieces still added up. The bytes are JSON text, so they can never pass as a voucher. |
 | Charge by the character | By the streamed piece, or by the model's tokens | The buyer can count characters without trusting anyone. Pieces depend on how the seller cuts the text, and tokens on which tokenizer it says it used. A session that agreed to the older unit is refused, because its price does not fit. |
 | Naira as display only | Real fiat flows | No custody, no KYC, honest scope. |
+| The seller signs every chunk (27 Dec 2026) | Only the buyer's app counts, a seller bond on chain | Counting alone stops the loss but convinces nobody else. Another project already counts from the received text. A bond needs a new contract, which we rule out |
+| Seller signatures use the recipient's key and SEP-53 | A separate signing key, raw Ed25519 like the vouchers | The channel already names the recipient, so nobody has to trust a second key. SEP-53 cannot collide with a transaction, and other tools can check it |
+| Other sellers install a package from our own page (27 Dec 2026) | npm, a copied folder | npm needs an account that only the owner can open. A copied folder never gets fixes |

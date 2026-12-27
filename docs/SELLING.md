@@ -36,6 +36,8 @@ The price now is for testing. It was not worked out from electricity, a computer
 
 You pay a network fee each time a session closes. It was 0.0022697 XLM in our runs. If a buyer opens a session and asks nothing, you pay it and earn nothing.
 
+Your key also signs every piece you sell: the count, a fingerprint of the text and the price. Buyers' apps refuse a seller who does not sign, and a buyer keeps your signature as proof of what you billed.
+
 ## 4. Let other people in
 ```
 pnpm start --public

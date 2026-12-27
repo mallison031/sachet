@@ -50,7 +50,7 @@ The transaction shows that a session took place. It does not prove who used it, 
 
 ## Asking a developer to be the first outside seller
 
-> Hello. I made an open bill format for selling things in small pieces on Stellar testnet. A buyer can check the bill in a browser without trusting the seller. No one outside my project has used it yet, and I would like you to be the first. It takes some TypeScript and an hour or two (my guess). Start from `scripts/example-seller.ts` in https://github.com/mallison031/sachet, sell anything you like, and send me the bill and a link to your code. It uses free test money. May I name you and link to it on the project page? If you get stuck or would not use it, I would like to know why.
+> Hello. I saw that your project takes payments through Stellar payment channels. I made a small package that gives your buyers a bill both sides sign, which anyone can check in a browser. No one outside my project has used it yet, and I would like you to be the first. It sits beside Stellar's payment library and takes a few lines: https://github.com/mallison031/sachet/blob/main/docs/BILL_FORMAT.md. If you try it, please send me one bill and a link to your code. It uses free test money. May I name you and link to it on the project page? If you get stuck or would not use it, I would like to know why.
 
 ## Asking a possible seller
 Send this to a tech club, cyber cafe or developer:

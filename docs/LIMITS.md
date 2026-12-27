@@ -1,15 +1,23 @@
 # Limits
 
+## What a proof of overcharging cannot do
+- Get the money back. It shows that the seller signed a wrong count for one piece. Nothing on Stellar acts on it. The buyer has already paid for that piece: 0.00016 XLM at the current price, or 0.00266 XLM if it was the first payment.
+- Say why. A mistake and a lie look the same.
+- Exist without the seller's signature. A seller can send none, and then the app stops after that piece with nothing to show but its own word.
+- Show who the seller is. It names the Stellar account that signed and that the channel pays, not a person or a company.
+- Hide the text. The file holds the text of that one piece, up to 64 characters.
+
 ## What the bill cannot prove
 - Which model answered. You sign the model name you were offered. That is what was agreed, not proof of what ran.
 - Prices, on a bill without a signed price list. Bills from before 25 Dec 2026 are like this. If someone removes the signature, the checker shows the same warning. `pnpm verify` still exits with 0 in that case, so a script should read its last line.
 - That a seller kept the answer short. The buyer's app counts every character it receives and stops if the bill says more. But a seller can still send a long answer, or add spaces and invisible characters. Those are counted correctly, and the buyer pays for them.
-- The count, from the bill file alone. A statement does not hold the text, so only the app that received it can count. Bills from before 28 Dec 2026 may use the older unit, a streamed piece, which cannot be counted from the text.
+- The count, from the bill file alone. A bill does not hold the text, so a dishonest bill can pass every check. Our own cheating seller's bill does. The buyer's app counts each piece as it arrives, and the proof file shows a wrong count to others. Bills from before 28 Dec 2026 may use the older unit, a streamed piece, which cannot be counted from the text.
+- That the seller signed, on a bill with no seller signatures at all. Bills from before 28 Dec 2026 have none, so the checker leaves that check out. If a seller removes every signature, the file looks like an older bill. The buyer's own app notices, because it kept the signatures that came with the pieces.
 - What was said. Statements contain no prompt or answer text, only a fingerprint of each piece. The web app and terminal chat compare those with the text that arrived. `pnpm verify` cannot, because it only has the file.
 - Why a piece is missing. If the connection drops, the app keeps trying for about 15 seconds and the gateway sends the paid piece again. After that, or if the page is reloaded first, the bill lists a piece that never arrived. An honest gateway and a dishonest one look the same here.
 
 ## Who can lose what
-- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client never pays for another by itself while one is missing. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment. A chunk is up to 64 characters, or 0.00016 XLM at the current price. The client refuses any gateway that sells more than that at a time, or that charges by anything other than the character.
+- **Buyer:** at most one chunk. If the gateway takes a voucher and does not send the text, the buyer has paid for that chunk and can stop. The client never pays for another by itself while one is missing. The client refuses to sign for more than the agreed price of a full chunk, plus the opening charge on the first payment. A chunk is up to 64 characters, or 0.00016 XLM at the current price. The client refuses any gateway that sells more than that at a time, or that charges by anything other than the character, or that does not sign what it sends. After a wrong count or a missing signature it buys nothing more in that session.
 - **Buyer, if the gateway disappears:** nothing beyond what was signed, after a wait of about an hour. The web app has a button for this. The terminal client keeps its test keys only in memory, so it cannot recover a deposit after it exits. It closes the session when you press Ctrl+C or close the window. If it is killed outright or loses its connection, the gateway closes the session after an hour, but the change goes to a wallet whose key is gone.
 - **Buyer, if the page closes while opening:** the web app saves the signed deposit before sending it, and finds it again when the page is reopened within about 7 days. After that, Stellar's public server may no longer remember it. The terminal client does not do this, so there the test deposit is stuck.
 - **Buyer, if the seller changes its prices during opening:** the session is refused after the deposit is on chain. In the web app, reload to accept the new prices or take the deposit back. In the terminal the test deposit is stuck.

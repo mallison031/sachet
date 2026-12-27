@@ -4,34 +4,40 @@
 
 ![Sachet's chat screen. Each payment for the answer hangs in a strip on the right. Sample data.](docs/web-app.jpg)
 
-**A receipt for AI that you can check yourself.**
+**A bill for AI that both sides sign.**
 
-AI is often billed by the token, and the seller does the counting. With Sachet you put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. **Your app counts every character you pay for**, so a padded count is caught at once. Then your own browser checks the bill: your signature on the price list and on every payment, and the total against the closing transaction on Stellar.
+AI is often billed by the token, and the seller does the counting. With Sachet you lock a small deposit on Stellar and pay for each piece of an answer as it arrives. Your app counts every character, and **the seller signs every piece**. If the seller bills 12 characters for 10, your app stops paying, and you hold proof that anyone can check.
 
-**See it in a minute, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away.
+**See it in a minute, with nothing to install: https://sachet-bill.vercel.app** (the same page is [on GitHub](https://mallison031.github.io/sachet/))
 
-There are two parts:
+- **Watch the film** on that page. It is under a minute.
+- **Check a real proof of overcharging.** We made our own test seller bill 12 characters for 10. Its bill adds up and every signature on it is good. Only the proof shows the lie.
+- **Check a real bill, then a forged one.** In the forged bill every price is doubled and all the sums still add up. The signatures and Stellar's record give it away.
+- **Try the chat** at https://sachet-bill.vercel.app/chat. No account and no wallet needed.
 
-- **The bill and its checker.** Any seller who takes payment through the same Stellar channel contract can write this bill, for AI or anything else sold in small pieces. See [docs/BILL_FORMAT.md](docs/BILL_FORMAT.md). No other seller uses it yet.
-- **A working AI chat that uses it.** Try it at **https://sachet-bill.vercel.app/chat**. There is no monthly plan, no account and no wallet to set up. In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
+Everything runs on **Stellar testnet with free test XLM**. Sachet does not make the AI model.
 
-Everything here runs on **Stellar testnet with free test XLM**. Sachet does not make the AI model.
-
-**Before you open the chat:** it runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. If the chat is offline, the bill page still works, because it runs without our server. Questions go to Groq, which runs the model, so do not type anything private.
-
-[Download the 51-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (11 MB). In the first 15 seconds a real bill passes and a forged one fails. Then a pretend seller bills 12 characters for 10 and is caught, and a real chat on the live site is paid by the character and gives its change back. The waits are sped up.
-
-[Download the iPhone video](https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4) (12 MB, under 2 minutes). One long live chat on an iPhone simulator: ten kinds of question, then the bill. The AI's answers are shown as they came, mistakes included.
+**Before you open the chat:** it runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. The bill page needs no server, so it works even when the chat is down. Questions go to Groq, which runs the model, so do not type anything private.
 
 ## Who it is for
 
-**Buyers:** people who need AI a few days a month, not every day, and do not want to pay for the whole month. A student in exam week or a freelancer with one job on is the person we have in mind. We have not run a planned test with them yet.
+**Anyone who sells in small pieces over Stellar payment channels, and their buyers.** AI answers, translations, search results, API calls. When such a payment goes through, the receipt in Stellar's own payment library says that it worked, and when. It does not say what was bought, how it was counted or at what price. Sachet's bill does, and both sides sign it.
 
-**Developers who sell by the piece:** they can use the bill format so their buyers can check a bill instead of taking it on trust. See [docs/BILL_FORMAT.md](docs/BILL_FORMAT.md).
+People are already using these channels. From 21 to 27 December 2026, 3,868 were opened on Stellar testnet, to 746 accounts. Anyone can open one, so many are probably tests. Run `pnpm channels` to count again.
 
-**Sellers of AI:** anyone with a computer that can run a model, such as a campus tech club or a cyber cafe. They set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
+**To add the bill to your own service,** install one small package. It works beside Stellar's payment library, and nothing here needs our server:
 
-**Who should not use it:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are likely better.
+```
+npm install https://sachet-bill.vercel.app/sachet-bill.tgz
+```
+
+[docs/BILL_FORMAT.md](docs/BILL_FORMAT.md) shows the few lines you need. No seller outside this project uses it yet.
+
+**The AI chat is the working example.** It is for people who need AI a few days a month, such as a student in exam week, and do not want to pay for the whole month. In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way. We have not run a planned test with people outside the project yet.
+
+**To sell AI yourself,** you need a computer that can run a model. You set a price and are paid directly. See [docs/SELLING.md](docs/SELLING.md).
+
+**Who should not use the chat:** if a free plan covers you, use the free plan. If you use AI most days, a monthly plan is simpler and its answers are likely better.
 
 ### What it costs next to ChatGPT
 
@@ -54,9 +60,19 @@ How we worked this out, on 27 Dec 2026:
 
 A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. You pay by the character, so your app counts the text itself. If the seller bills for even one character too many, your app stops before it pays again.
 
+Catching it is only half the job. The seller signs every piece it sends, with the account that gets paid: the count, a fingerprint of the text and the price. So a seller who lies either signs the proof against itself, or sends no signature and loses the buyer after one payment.
+
 ## How to run
 
-You need Node 22.23.4 or newer and pnpm 11. We run it on macOS, and GitHub runs the tests and the web build on Linux. Windows has not been tested.
+**With Docker,** one command, on any system:
+
+```
+docker compose up
+```
+
+Open **http://localhost:8787**. Answers are a fixed practice text, so you can test payments without a model. GitHub runs this on Linux. We have not run it on Windows.
+
+**Without Docker,** you need Node 22.23.4 or newer and pnpm 11. We run it on macOS, and GitHub runs the tests and the web build on Linux.
 
 ```
 pnpm install
@@ -67,7 +83,7 @@ The first install took about 80 seconds on our laptop, because it builds the pay
 
 `pnpm start` is the only command that starts the demo. You do not need to set any environment variables. All of them are listed in `.env.example`.
 
-Open **http://127.0.0.1:5173**. The first start creates keys in `.env`, funds a test account and checks that the channel contract is on testnet.
+Open **http://127.0.0.1:5173**. The first start makes a test account with free money, saves its keys in `.env` and checks that the channel contract is on testnet. Every later start checks the account again. If Stellar's free money service is down, it says so, and you can simply start again.
 
 If port 5173 is taken, start with `WEB_PORT=5174 pnpm start` and open that port instead. If port 8787 is taken, set `PORT` in `.env` to another number. `pnpm chat` then needs `GATEWAY_URL=http://127.0.0.1:` and that number in front.
 
@@ -141,7 +157,7 @@ Type `/close` or press Ctrl+C to finish. Both close the session and return your 
 1. Your own wallet, or a test wallet made in your browser, locks a deposit in a one-way payment channel on Stellar.
 2. The gateway reads the next piece of the answer from the model, up to 64 characters, and asks for its price. It sends no text yet.
 3. Your browser signs a voucher for the new running total. This happens off chain, so it costs no network fee.
-4. The gateway checks and saves the voucher, then sends the text. Your browser counts its characters before it pays for more.
+4. The gateway checks and saves the voucher, then sends the text with its own signature on what it billed. Your browser counts the characters and checks that signature before it pays for more.
 5. Closing sends one transaction. The gateway gets the last total and you get the rest.
 
 A session needs two transactions from you and the gateway together, however many pieces you buy.
@@ -150,7 +166,7 @@ A session needs two transactions from you and the gateway together, however many
 |---|---|
 | `apps/web` | Web app |
 | `apps/gateway` | Sells the answers, stores vouchers in SQLite, closes channels |
-| `packages/core` | Prices, voucher signatures, statements and the verifier |
+| `packages/core` | Prices, signatures, bills, proofs, the checker and the add-on for other sellers |
 | `packages/cli` | `chat`, `proxy` and `verify`, plus the client the web app shares |
 | `contracts/one-way-channel` | Stellar's official contract, not modified |
 
@@ -164,6 +180,7 @@ One web app session on testnet, with a signed price list and an answer from a re
 
 The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
+- A seller we made cheat on purpose, on testnet. The buyer stopped after one padded piece and kept proof that checks. The proof is in [`docs/sample-proof.json`](docs/sample-proof.json).
 - Full sessions from the web app, the terminal and a script, with bills that verify.
 - A full session on the public chat, with answers from `openai/gpt-oss-20b`.
 - A changed bill fails the check.
@@ -179,9 +196,11 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 - The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
-- The bill proves the prices you agreed to and what you paid, because you sign both. Your app also counts the characters you received. Neither can prove which model answered, that the answer is good, or that the seller did not make it longer than needed. A bill file does not hold the text, so only the buyer's own app can check the count. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
+- The bill proves the prices you agreed to and what you paid. A proof file shows that the seller signed a wrong count. Neither can prove which model answered, that the answer is good, or that the seller did not make it longer than needed.
+- A proof does not get your money back. You lose at most the one padded payment. At the current price that is 0.00016 XLM, or 0.00266 XLM if it is the first payment.
+- A bill file does not hold the text, so on its own it cannot show a wrong count. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
 - A character is one Unicode code point. An emoji or an accented Yoruba letter can be more than one. Spaces and formatting marks, such as the stars around bold text, count too.
-- Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The iPhone video and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
+- Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The longer [iPhone video](https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4) and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) names a company that says it turns naira into money in a Stellar wallet, and says what is still missing.
 - Two real models have been tested: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. Their answers can be wrong.
@@ -191,15 +210,18 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 ```
 pnpm check                    lint, types and tests
+pnpm verify <file>            check a bill or a proof of overcharging
+pnpm channels                 count the payment channels opened on testnet this week
+pnpm example-seller --live    a seller that is not an AI chat. Add --cheat to see it caught
 pnpm e2e --live               real session through the running gateway
 pnpm recovery-check --live    both ways a buyer gets money back
 ```
 
-The last two send real testnet transactions from throwaway accounts.
+Those with `--live` send real testnet transactions from throwaway accounts.
 
 ## Related work
 
-Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Sachet focuses on a bill the buyer can check, in a format other sellers can use.
+Paying for AI by the token is not a new idea. Stellar's MPP channel demo, Trickle, Sip, MeterTab, Leash Orbit Mou, Tollstream and ToPayXLM all work on it or something close. Leash Orbit Mou also counts from the text the buyer receives. Sachet focuses on a bill both sides sign, proof the buyer can show to others, and a package other sellers can use.
 
 ## Provenance
 

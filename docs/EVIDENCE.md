@@ -4,6 +4,49 @@ Real output from real testnet runs only.
 
 Every session here was sold by the streamed piece, the unit Sachet used until 27 Dec 2026, unless its section says otherwise.
 
+## A seller caught cheating, with proof, 27 Dec 2026
+
+`pnpm example-seller --live --cheat` runs our own small seller of translated phrases, which adds two characters to the count of one phrase on purpose. We ran this ourselves, with free test money.
+
+Channel `CBQY5BGNTDO2Q4ZR6F4BGLYNM4UHIPMGAAKOTBD2LMQBVSLILCGO53KN`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | [`bb9c91cab7b581e28e2d43bfc25c19e44af7d7b10a6fed2a16b94e42d2810009`](https://stellar.expert/explorer/testnet/tx/bb9c91cab7b581e28e2d43bfc25c19e44af7d7b10a6fed2a16b94e42d2810009) |
+| Close, 25,850 paid and 9,974,150 returned | [`c65e5d818d544c02fd6e2a619985470f75f861dd0bd41ef8c164edcf48213ea0`](https://stellar.expert/explorer/testnet/tx/c65e5d818d544c02fd6e2a619985470f75f861dd0bd41ef8c164edcf48213ea0) |
+
+The third piece was "Bonne nuit", which has 10 characters. The seller billed 12 and signed that. The buyer stopped, and never asked for the fourth phrase. The seller's bill passes all eight checks, because its sums and signatures are right. The proof, `sample-proof.json`, shows the lie. We ran `pnpm verify` on four versions of it:
+
+| Version | Result |
+|---|---|
+| As saved | `PROVEN`, 12 characters billed for a piece that holds 10 |
+| Count changed to 14 | `NOT PROVEN`, this account did not sign this piece with this count |
+| One letter of the text removed | `NOT PROVEN`, this is not the text the seller signed for |
+| Another seller named | `NOT PROVEN`, wrong signature, and the channel pays another account |
+
+The same command without `--cheat` sold all four phrases. Its bill, signed by both sides, passed every check.
+
+| Step | Transaction |
+|---|---|
+| Open | [`ad2e8f94b7d119d8cf6f950f89349ef1f30f1f449c25228f35075f6c520535d9`](https://stellar.expert/explorer/testnet/tx/ad2e8f94b7d119d8cf6f950f89349ef1f30f1f449c25228f35075f6c520535d9) |
+| Close, 26,025 paid and 9,973,975 returned | [`9491d020579e4c57e92acf55c75d7996fe1ff5eeaa1301b060e89d2d9b89d8dc`](https://stellar.expert/explorer/testnet/tx/9491d020579e4c57e92acf55c75d7996fe1ff5eeaa1301b060e89d2d9b89d8dc) |
+
+**In the web app:** we also opened the chat against a seller changed to send two characters fewer than it billed, on our own computer. The page stopped after that piece, kept the proof through a reload, and gave the change back. The saved proof passed `pnpm verify`. Closed in [`8dc2b4b48b33ee8d20a49b9f9eaa87076fee3d8270a46741881fff8b08a2f386`](https://stellar.expert/explorer/testnet/tx/8dc2b4b48b33ee8d20a49b9f9eaa87076fee3d8270a46741881fff8b08a2f386).
+
+## How many payment channels others open, 21 to 27 Dec 2026
+
+`pnpm channels` counts the public events of the one-way channel contract, from anyone's builds of it. We ran it on 27 Dec 2026 at about 22:12 UTC:
+
+```
+One-way payment channels opened on Stellar testnet, 2026-12-21T00:32 to 2026-12-27T22:12 UTC
+  3,868 channels
+  746 accounts they were opened to
+  1,839 accounts that opened them
+  2,304 where the receiver was paid
+```
+
+At least 37 of them were ours. Anyone can open a channel on testnet, so many are probably tests and automated runs, and we do not know who is behind them. Stellar's public server keeps about seven days, so a later count covers other days.
+
 ## The first bill charged by the character, 27 Dec 2026
 
 One question with `pnpm chat` on the live site, answered by `openai/gpt-oss-20b`, just after the change went live. It went through a relay on our own computer. We ran this ourselves. The bill is `sample-statement.json`.

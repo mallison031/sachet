@@ -7,6 +7,7 @@ sachet/
 ├── README.md                    Run steps, limits, related work, provenance statement
 ├── LICENSE
 ├── Dockerfile, .dockerignore   Runs the gateway and web app on a server
+├── compose.yaml                The whole demo with one command, `docker compose up`
 ├── render.yaml                 Settings for Render's free plan
 ├── AGENTS.md                    Rules for any coding agent
 ├── CLAUDE.md                    Claude Code specifics
@@ -44,6 +45,7 @@ sachet/
 │   │       ├── renew.test.ts    Opening again after an idle close
 │   │       ├── public.test.ts   Serving the web app, and limits for visitors
 │   │       ├── testing.ts       Fake chain and model for tests
+│   │       ├── any-seller.test.ts  Another developer's service on Stellar's payment library, with our add-on
 │   │       └── simulated-buyers.test.ts  Scripted buyers, not real people
 │   └── web/
 │       ├── pages/index.html     Public bill checker, built by vite.pages.config.ts
@@ -52,6 +54,8 @@ sachet/
 │           ├── main.tsx
 │           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
 │           ├── App.tsx          Picks the screen
+│           ├── Welcome.tsx      Top of the public page: what Sachet is, and the film
+│           ├── ProofNotice.tsx  Shown when the seller billed too much
 │           ├── Replay.tsx       A recorded chat and a seller who pads the count, with no server
 │           ├── recorded-*.ts    The recorded chat and its pieces, with tests
 │           ├── free-money.ts    Free test money, through the server if the network blocks it, with tests
@@ -83,9 +87,13 @@ sachet/
 │   │       ├── types.ts
 │   │       ├── pricing.ts       Integer math, rounding and voucher amount rule
 │   │       ├── terms.ts         The price list a buyer signs and the character count, with tests
-│   │       ├── other-seller.test.ts  A bill from a seller that is not our chat
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
+│   │       ├── piece-signature.ts  The seller's signature on each piece, with tests
+│   │       ├── proof.ts         Proof that a seller billed too much, with tests
+│   │       ├── seller.ts        `createBill`, the add-on for other sellers, with tests
+│   │       ├── fingerprint.ts   SHA-256 of a piece's text
+│   │       ├── fields.ts        Field rules shared by bills and proofs
 │   │       ├── piece-check.ts   A buyer's count of each piece, in one file to copy, with tests
 │   │       ├── received.ts      Compare a statement with what the buyer got
 │   │       ├── verify.ts        Verify statements
@@ -112,7 +120,11 @@ sachet/
 │   ├── start.ts                 Runs everything, sets up on the first run
 │   ├── setup.ts                 Keys, test account and contract upload
 │   ├── hosted.ts                Starts everything on a server
-│   ├── example-seller.ts        A seller that is not an AI chat, to copy
+│   ├── example-seller.ts        A seller that is not an AI chat, to copy. It can also cheat, to show it caught
+│   ├── channels.ts              Counts the payment channels opened on testnet, with channel-count.ts
+│   ├── pack-bill.ts             Packs the bill for other projects
+│   ├── try-package.mjs          Checks that package in an empty project
+│   ├── seller-account.ts        Makes the seller's keys and test account, with tests
 │   ├── usage.ts                 Checks and adds up a folder of bills
 │   ├── usage-summary.ts         The adding up, with tests
 │   ├── stub-model.ts            Stand-in model that repeats a fixed text
@@ -121,6 +133,7 @@ sachet/
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
 │   ├── spike-result.json        Raw output of the first full spike
+│   ├── sample-proof.json        Real proof, from our own seller made to cheat on purpose
 │   ├── sample-statement.json    Real bill charged by the character, for `pnpm verify` and the public page
 │   ├── piece-statement.json     Older real bill, charged by the streamed piece
 │   ├── spike-statement.json     Real bill from the first spike, without one
@@ -140,7 +153,8 @@ sachet/
     ├── sound.py                 Makes the voice, music and clicks
     ├── index.html, compositions/  Written by build.py, do not edit
     ├── assets/                  The recording of a real chat, the sound and a font
-    ├── sachet-demo.mp4          The finished video
+    ├── sachet-demo.mp4          The finished video, also played on the public page
+    ├── poster.jpg               The still shown before it plays
     └── sachet-iphone-chat.mp4   A longer live chat on an iPhone simulator
 ```
 

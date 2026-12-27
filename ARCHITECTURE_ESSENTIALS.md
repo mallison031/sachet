@@ -4,7 +4,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 
 ## What it is
 - Pay-per-token AI chat on Stellar testnet using the official MPP channel (session) intent and the official one-way-channel contract.
-- Differentiators: no monthly plan, naira-first display, and a downloadable statement that a verifier checks against the chain.
+- Differentiators: a bill that buyer and seller both sign, proof the buyer can show when the seller pads the count, and a package other sellers can install.
 
 ## Stack
 - TypeScript strict, Node 22.23.4+, pnpm workspaces.
@@ -13,7 +13,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - Upstream model: OpenAI-compatible. Default local (Ollama). Hosted only with a hard cap.
 
 ## Packages
-- `packages/core`: types, pricing, statements, verification.
+- `packages/core`: types, pricing, signatures, statements, proofs, verification, `createBill` for other sellers. No network code.
 - `apps/gateway`: server, voucher store, session lifecycle.
 - `apps/web`: chat and live meter.
 - `packages/cli`: terminal chat, `verify`, and `proxy`, which lets AI apps pay from a session.
@@ -24,6 +24,7 @@ Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, as
 - Each chunk (default 64 units) is one paid request through the SDK's 402 flow.
 - The server releases a chunk only after the cumulative voucher covers it.
 - Voucher is written to SQLite before the chunk is released.
+- The server signs each chunk's count, text hash and price with the recipient's key (SEP-53). A buyer who gets a wrong count or no signature buys nothing more, and keeps a signed wrong count as proof.
 - Close: server submits the highest voucher. Remainder refunds to the funder.
 - The funder can start a close and reclaim everything after the waiting period. The gateway must watch for this and close first.
 

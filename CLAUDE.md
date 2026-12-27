@@ -16,7 +16,9 @@ pnpm check            lint, typecheck and tests
 pnpm test             unit and integration tests
 pnpm dev:gateway      run the gateway, settings from .env
 pnpm usage <folder>   check and add up a folder of bills
-pnpm example-seller --live  a seller that is not an AI chat (spends testnet funds, ask first)
+pnpm example-seller --live  a seller that is not an AI chat, add --cheat to see it caught (spends testnet funds, ask first)
+pnpm channels         count the payment channels opened on testnet this week
+pnpm build:pages      build the public page and the package beside it
 pnpm stub-model       stand-in model for trying the gateway without a real one
 pnpm e2e --live       real session through a running gateway (spends testnet funds, ask first)
 pnpm recovery-check --live  both ways a buyer gets money back (spends testnet funds, ask first)
@@ -28,7 +30,7 @@ pnpm start --public   one address for page and gateway, ready for a tunnel
 pnpm build:contract   build the vendored contract (needs stellar CLI and Rust)
 pnpm spike            Day 1 spike, dry run (sends nothing)
 pnpm spike --live     real testnet run (spends testnet funds, ask first)
-pnpm verify <file>    verify a statement
+pnpm verify <file>    verify a statement or a proof of overcharging
 ```
 
 ## How to work
