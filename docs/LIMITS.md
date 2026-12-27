@@ -38,7 +38,7 @@
 - Testnet only. There is no mainnet setting.
 - The token is test XLM, not USDC.
 - The naira rate is saved at setup and does not update.
-- Naira cannot be used to pay. See `NAIRA.md` for what is missing.
+- Naira cannot be used to pay. `NAIRA.md` names a possible route, which we have read about but not tried, and what is missing.
 - The price is a test price. It does not cover a computer or a hosted model.
 - The public chat shares one AI budget for each day. Someone with many internet addresses can still use it up. It comes back the next day.
 

@@ -111,6 +111,29 @@ export function payerName({ wallet }: Saved): string {
   return wallet ? 'your wallet' : 'your test wallet'
 }
 
+/** A session that has not started: only the keys, and who pays. */
+function blank(funderSecret: string | null, wallet: WalletRef | null): Saved {
+  return {
+    funderSecret,
+    wallet,
+    commitmentSecret: Keypair.random().secret(),
+    pendingDeposit: null,
+    deposit: null,
+    session: null,
+    turns: [],
+    closed: null,
+    recoverFrom: null,
+  }
+}
+
+/** Saves the free test wallet before any deposit, so a top-up and the deposit after it use the same one. */
+export function readyTestWallet(previous: Saved | null): Saved {
+  if (isUnfinished(previous)) throw new Error('Finish opening your session first. It still holds a deposit.')
+  const saved = blank(previous?.funderSecret ?? Keypair.random().secret(), null)
+  save(saved)
+  return saved
+}
+
 /**
  * Deposits and registers. The deposit comes from `wallet`, or from a new test wallet
  * when it is null. Reports each step and saves after each one.
@@ -123,17 +146,9 @@ export async function open(
   wallet: WalletRef | null,
   approve: Approve,
 ): Promise<Saved> {
-  const saved: Saved = previous && isUnfinished(previous) ? { ...previous } : {
-    funderSecret: wallet ? null : (previous?.funderSecret ?? Keypair.random().secret()),
-    wallet,
-    commitmentSecret: Keypair.random().secret(),
-    pendingDeposit: null,
-    deposit: null,
-    session: null,
-    turns: [],
-    closed: null,
-    recoverFrom: null,
-  }
+  const saved: Saved = previous && isUnfinished(previous)
+    ? { ...previous }
+    : blank(wallet ? null : (previous?.funderSecret ?? Keypair.random().secret()), wallet)
   save(saved)
   const commitmentKey = Keypair.fromSecret(saved.commitmentSecret)
   if (saved.pendingDeposit && !saved.deposit) {

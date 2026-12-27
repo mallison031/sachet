@@ -35,7 +35,7 @@ Primary: a person who uses AI occasionally, holds no international card, and can
 
 Secondary: a developer or agent that wants to pay an OpenAI-compatible endpoint per token without an account.
 
-Honest limit: getting USDC onto Stellar is a real barrier. MoneyGram Ramps cash-in has a 15 USDC minimum (third-party guide, re-check), which is far above a $2 session. Several Nigerian Stellar projects are still only evaluating naira anchors. This product does not solve the on-ramp. It shows prices in naira and keeps funding simple, and the README says plainly what is simulated.
+Honest limit: getting USDC onto Stellar is a real barrier. MoneyGram Ramps cash-in has a 15 USDC minimum (third-party guide, re-check), which is far above a $2 session. Several Nigerian Stellar projects are still only evaluating naira anchors. Checked again on 27 Dec 2026: Fonbnk lists naira bank transfers into USDC on Stellar from ₦1,408, with a BVN. We have not tried it. This product does not solve the on-ramp. It shows prices in naira and keeps funding simple, and the README says plainly what is simulated.
 
 ## 4. What we are building
 
@@ -71,7 +71,7 @@ Should have (P1):
 
 Could have (P2):
 
-- SEP-24 top-up demonstration against the SDF test anchor. It issues a test asset, so it can show the flow but cannot fund the channel. Label it as a demonstration.
+- SEP-24 top-up demonstration against the SDF test anchor. It now also pays out native test XLM, so it can fund a session. Label it as a demonstration, because no real bank is involved.
 - Shared credit: one funded channel with capped sub-keys for several users. Needs a smart-account design that is not yet worked out.
 - Demo video built in Remotion.
 

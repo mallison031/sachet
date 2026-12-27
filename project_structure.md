@@ -52,6 +52,7 @@ sachet/
 │           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
 │           ├── App.tsx          Picks the screen
 │           ├── StartView.tsx    Choose a deposit and open
+│           ├── TopUp.tsx        Offers a practice bank transfer into the test wallet
 │           ├── Chat.tsx
 │           ├── Progress.tsx     The loading bar for waits on Stellar
 │           ├── Answer.tsx       An answer with bold text, lists and tables
@@ -67,6 +68,7 @@ sachet/
 │           ├── check-names.ts   Everyday words for the checks
 │           ├── bill.ts          Read a bill file and forge one, with tests
 │           ├── Fallback.tsx     Shown if a screen crashes
+│           ├── cash-in.ts       Talks to Stellar's test cash-in service, with tests
 │           ├── session.ts       Keys, saved session, open and recover, with tests
 │           ├── wallet.ts        Connects Varial and Albedo, with tests
 │           ├── approval.tsx     Waits for the buyer to approve in their wallet

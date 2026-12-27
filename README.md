@@ -183,7 +183,7 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 - A character is one Unicode code point. An emoji or an accented Yoruba letter can be more than one. Spaces and formatting marks, such as the stars around bold text, count too.
 - Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The two videos and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
 - The channel contract has not been audited.
-- You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.
+- You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) names a company that says it turns naira into money in a Stellar wallet, and says what is still missing.
 - Two real models have been tested: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. Their answers can be wrong.
 - We have not yet run a planned test with people outside the project. [docs/TESTERS.md](docs/TESTERS.md) is the plan for it.
 

@@ -330,6 +330,8 @@ button.quiet:hover:not(:disabled) {
   opacity: 0.8;
 }
 
+.top-up { display: grid; gap: 0.75rem; }
+
 .connected {
   font-family: var(--font-touch);
   font-size: 0.85rem;

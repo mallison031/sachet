@@ -17,6 +17,17 @@ Channel `CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O`:
 
 Four payments of 64, 64, 64 and 39 characters, plus the 25,000 stroop opening charge. The buyer's app counted 231 characters, with Japanese and an emoji among them, and the bill says 231. It passed every check.
 
+## Practice bank top-ups, 27 Dec 2026
+
+Stellar's official test cash-in service plays the bank. No real money or naira is involved, and it keeps 10% as a practice fee. We used made-up details. We ran these ourselves.
+
+| Test | Transaction |
+|---|---|
+| A script, before the button existed: 1 asked for, 0.9 test XLM arrived | [`8d32c518b7c27facc0656c862bb3abe49b8db6f3ee5e0722c095ee5796f6d7f3`](https://stellar.expert/explorer/testnet/tx/8d32c518b7c27facc0656c862bb3abe49b8db6f3ee5e0722c095ee5796f6d7f3) |
+| The button in the app, on our own computer: 5 asked for, 4.5 test XLM arrived | [`4e39e228c7b0ff5e0c651b23001e6f856e080785abaca663b080089dc0b1acac`](https://stellar.expert/explorer/testnet/tx/4e39e228c7b0ff5e0c651b23001e6f856e080785abaca663b080089dc0b1acac) |
+
+A paid chat with the same version of the app closed in [`557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f`](https://stellar.expert/explorer/testnet/tx/557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f) and passed every check. It used another test wallet, so paying from a topped-up wallet has only been covered by a test with a pretend chain.
+
 ## A real AI app pays through `pnpm proxy`, 27 Dec 2026
 
 The app was [`llm`](https://github.com/simonw/llm) 0.38, an open-source command-line tool made by someone else. It was not changed, only given the proxy's address, model name and key. It used the live site through a relay on our own computer, charged by the character, with answers from `openai/gpt-oss-20b`. We ran this ourselves.

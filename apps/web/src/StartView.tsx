@@ -7,6 +7,7 @@ import { Money } from './Money.js'
 import { Progress } from './Progress.js'
 import { Recovery } from './Recovery.js'
 import { EmptyWallet, explain, isUnfinished, load, open, type Saved } from './session.js'
+import { TopUp } from './TopUp.js'
 import { connectWallet, prepareWallet, shortAddress, WALLETS, type WalletId, type WalletRef } from './wallet.js'
 
 const DEPOSITS = [10_000_000n, 20_000_000n, 50_000_000n]
@@ -30,6 +31,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
   const [isChoosing, setIsChoosing] = useState(false)
   const [wallet, setWallet] = useState<WalletRef | null>(null)
   const [isEmpty, setIsEmpty] = useState(false)
+  const [isToppingUp, setIsToppingUp] = useState(false)
   const { prompt, approve } = useApproval()
   const priced = (amount: bigint) =>
     info?.naira ? `about ${formatNaira(amount, info.naira.perToken)} (${formatTokens(amount)} XLM)` : `${formatTokens(amount)} XLM`
@@ -104,8 +106,11 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
         {info && !unfinished && !isChoosing && (
           <div className="payer">
             <p>Paid from a free test wallet, made for you in this browser.</p>
-            <button type="button" onClick={() => setIsChoosing(true)} disabled={step !== null}>Use another wallet</button>
+            <button type="button" onClick={() => setIsChoosing(true)} disabled={step !== null || isToppingUp}>Use another wallet</button>
           </div>
+        )}
+        {info && !unfinished && !isChoosing && (
+          <TopUp previous={previous} isDisabled={step !== null} onBusy={setIsToppingUp} onWallet={onOpened} />
         )}
         {info && !unfinished && isChoosing && (
           <fieldset disabled={step !== null}>
@@ -138,7 +143,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
         ) : choice && !isConnected && !unfinished ? (
           <button type="button" onClick={() => void connect(choice)} disabled={!info}>Connect {WALLETS[choice].name}</button>
         ) : (
-          <button type="button" onClick={() => void start()} disabled={!info}>
+          <button type="button" onClick={() => void start()} disabled={!info || isToppingUp}>
             {unfinished ? 'Finish opening' : 'Open a sachet'}
           </button>
         )}

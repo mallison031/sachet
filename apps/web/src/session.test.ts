@@ -26,7 +26,7 @@ const client = vi.hoisted(() => ({ openSession: vi.fn(), registerChannel: vi.fn(
 vi.mock('@sachet/cli/testnet', () => testnet)
 vi.mock('@sachet/cli/client', () => ({ ...client, createBuyer: vi.fn(), GatewayError: class extends Error {} }))
 
-const { beginRecovery, EmptyWallet, explain, isUnfinished, load, open, payerAddress } = await import('./session.js')
+const { beginRecovery, EmptyWallet, explain, isUnfinished, load, open, payerAddress, readyTestWallet } = await import('./session.js')
 
 const info = {} as GatewayInfo
 const wallet = { id: 'varial' as const, address: Keypair.random().publicKey() }
@@ -138,4 +138,16 @@ test.each([
   [new Error('You cancelled. Nothing was sent.'), 'You cancelled. Nothing was sent.'],
 ])('explains %s in plain words', (error, words) => {
   expect(explain(error)).toBe(words)
+})
+
+test('the test wallet that was topped up is the one that pays, also after a reload', async () => {
+  const address = payerAddress(readyTestWallet(null))
+  expect(payerAddress(readyTestWallet(load()))).toBe(address)
+  expect(payerAddress(await openWith(null))).toBe(address)
+})
+
+test('a top-up never replaces a session that holds a deposit', async () => {
+  const saved = await openWith(null)
+  expect(() => readyTestWallet(saved)).toThrow('still holds a deposit')
+  expect(load()).toMatchObject({ commitmentSecret: saved.commitmentSecret })
 })
