@@ -4,6 +4,8 @@ For a developer who sells something in small pieces over a Stellar payment chann
 
 **Where this stands:** the format and checker work today, on testnet. No other seller uses them yet. A test in this repo writes a bill for a pretend translation service and checks it: [`other-seller.test.ts`](../packages/core/src/other-seller.test.ts). It uses a pretend chain.
 
+**Start from an example:** [`example-seller.ts`](../scripts/example-seller.ts) sells four translated phrases, closes the channel and writes a bill. Run it with `pnpm example-seller --live`, which spends free test money. Then change `SERVICE` and `translate` to your own. We wrote it, so it does not count as an outside seller.
+
 ## What you need
 
 - Payments through Stellar's [one-way channel contract](../contracts/one-way-channel), which MPP's channel mode uses.
@@ -22,6 +24,16 @@ The item's name goes in the field called `model`, because the format started wit
 - In a browser, with nothing to install: open https://sachet-bill.vercel.app and choose the file.
 - In a terminal, from this repo: `pnpm verify bill.json`
 - In your own code: `verifyStatement(bill, readClose)`. `readClose` looks up the closing transaction. Ours is in [`horizon.ts`](../packages/cli/src/horizon.ts).
+
+## Count what you receive
+
+If you sell by the character, your buyer can check every piece before paying for the next one. [`piece-check.ts`](../packages/core/src/piece-check.ts) is one short file that imports nothing, so any app can copy it:
+
+```ts
+for await (const { text } of checkedPieces(piecesFromTheSeller)) show(text)
+```
+
+If a seller bills 12 characters for a piece that holds 10, it throws `WrongCountError` and asks for nothing more. Ask for each piece only after paying for the last one, and a wrong count costs at most one payment. To see it, press "Bill 12 characters for 10" on https://sachet-bill.vercel.app.
 
 There is a real bill to look at in [`sample-statement.json`](sample-statement.json). Every field is defined in [`types.ts`](../packages/core/src/types.ts).
 

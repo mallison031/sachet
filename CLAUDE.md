@@ -15,6 +15,8 @@ pnpm start            set up testnet on first run, then run everything
 pnpm check            lint, typecheck and tests
 pnpm test             unit and integration tests
 pnpm dev:gateway      run the gateway, settings from .env
+pnpm usage <folder>   check and add up a folder of bills
+pnpm example-seller --live  a seller that is not an AI chat (spends testnet funds, ask first)
 pnpm stub-model       stand-in model for trying the gateway without a real one
 pnpm e2e --live       real session through a running gateway (spends testnet funds, ask first)
 pnpm recovery-check --live  both ways a buyer gets money back (spends testnet funds, ask first)

@@ -18,6 +18,8 @@ import {
 const RPC_URL = 'https://soroban-testnet.stellar.org'
 const FRIENDBOT_URL = 'https://friendbot.stellar.org'
 const TIMEOUT_SECONDS = 60
+/** It usually answers within 10 seconds. Some networks never reach it at all. */
+const FRIENDBOT_TIMEOUT_MS = 20_000
 /** A person needs time to read and approve in their wallet. */
 const WALLET_TIMEOUT_SECONDS = 300
 const POLL_ATTEMPTS = 60
@@ -73,7 +75,8 @@ export async function accountExists(address: string): Promise<boolean> {
 }
 
 async function fund(address: string): Promise<void> {
-  const response = await fetch(`${FRIENDBOT_URL}/?addr=${address}`)
+  const response = await fetch(`${FRIENDBOT_URL}/?addr=${address}`, { signal: AbortSignal.timeout(FRIENDBOT_TIMEOUT_MS) }).catch(() => null)
+  if (!response) throw new Error('Stellar\'s free test money service is not answering on this network. Wait a minute, then try again, or use another connection.')
   if (!response.ok) {
     const reason = response.status === 429 ? 'has had too many requests' : 'is not working right now'
     throw new Error(`Stellar's free test money service ${reason}. Wait a minute, then try again. (Friendbot ${response.status})`)

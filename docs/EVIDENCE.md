@@ -17,6 +17,14 @@ Channel `CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O`:
 
 Four payments of 64, 64, 64 and 39 characters, plus the 25,000 stroop opening charge. The buyer's app counted 231 characters, with Japanese and an emoji among them, and the bill says 231. It passed every check.
 
+## The session in the demo video, 27 Dec 2026
+
+One question on the live site, answered by `openai/gpt-oss-20b` and filmed through a relay on our own computer. We ran this ourselves. The seller billed 337 characters in 6 payments and the buyer's app counted 337. It paid 0.0033425 XLM, got 0.9966575 back and passed every check. Closed in [`8fb574906e00a22d3e2e440b460b33365c0951835374c10eeaa1252f957634f3`](https://stellar.expert/explorer/testnet/tx/8fb574906e00a22d3e2e440b460b33365c0951835374c10eeaa1252f957634f3).
+
+An earlier take of the same scene billed and counted 306 characters, and closed in [`f3b710b08b9e4a1cb78d8a2e27f8a3d5fbefcb08814d817c5bb04d3c7f409e6b`](https://stellar.expert/explorer/testnet/tx/f3b710b08b9e4a1cb78d8a2e27f8a3d5fbefcb08814d817c5bb04d3c7f409e6b). We did not use it, because the recording showed extra mouse pointers.
+
+The video's first scenes use the bill checker page. The forged bill and the seller who bills 12 characters for 10 are made up on purpose, and the video says so.
+
 ## Practice bank top-ups, 27 Dec 2026
 
 Stellar's official test cash-in service plays the bank. No real money or naira is involved, and it keeps 10% as a practice fee. We used made-up details. We ran these ourselves.
@@ -85,7 +93,7 @@ Eleven questions in one session on the live site, on 27 Dec 2026, in Safari on X
 - The 5,706 pieces held 21,920 characters, or 3.8 each. Answer by answer it was between 2.9 and 4.4. The lowest were a loan sum and an advert in English, Pidgin and Yoruba.
 - This is one model and one chat. It shows what is normal here, not that every seller is honest.
 
-### The session in the demo video
+### The session in the first demo video, replaced on 27 Dec 2026
 
 One suggested question on the same live site, filmed on 26 Dec 2026 through the same kind of relay. We ran this ourselves too. The video speeds up the waits for opening and closing, and nothing else.
 

@@ -19,7 +19,7 @@ Everything here runs on **Stellar testnet with free test XLM**. Sachet does not 
 
 **Before you open the chat:** it runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. If the chat is offline, the bill page still works, because it runs without our server. Questions go to Groq, which runs the model, so do not type anything private.
 
-[Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (10 MB). It shows a real chat on the live site, paid with test money. The waits are sped up.
+[Download the 51-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (11 MB). In the first 15 seconds a real bill passes and a forged one fails. Then a pretend seller bills 12 characters for 10 and is caught, and a real chat on the live site is paid by the character and gives its change back. The waits are sped up.
 
 [Download the iPhone video](https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4) (12 MB, under 2 minutes). One long live chat on an iPhone simulator: ten kinds of question, then the bill. The AI's answers are shown as they came, mistakes included.
 
@@ -181,7 +181,7 @@ The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 - The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
 - The bill proves the prices you agreed to and what you paid, because you sign both. Your app also counts the characters you received. Neither can prove which model answered, that the answer is good, or that the seller did not make it longer than needed. A bill file does not hold the text, so only the buyer's own app can check the count. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
 - A character is one Unicode code point. An emoji or an accented Yoruba letter can be more than one. Spaces and formatting marks, such as the stars around bold text, count too.
-- Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The two videos and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
+- Until 27 Dec 2026 Sachet charged by the streamed piece, which a buyer could not count. The iPhone video and the older bills in [docs/EVIDENCE.md](docs/EVIDENCE.md) show that unit.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) names a company that says it turns naira into money in a Stellar wallet, and says what is still missing.
 - Two real models have been tested: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. Their answers can be wrong.

@@ -803,6 +803,13 @@ textarea:focus {
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
+.replay-run { display: grid; gap: 1rem; }
+.replay ol { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
+.replay li { display: grid; gap: 0.2rem; padding-left: 0.9rem; border-left: 3px solid var(--aurora-touch); }
+.replay li p { white-space: pre-line; overflow-wrap: anywhere; }
+.replay li[data-ok='false'] { border-color: #ff8a8a; }
+.replay li[data-ok='false'] small { color: #ff8a8a; font-weight: 700; }
+
 @media (prefers-reduced-motion: no-preference) {
   .meter li { animation: hang var(--dur) var(--ease); }
   .track > div { animation: fill var(--seconds) var(--ease); }

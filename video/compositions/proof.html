@@ -10,10 +10,10 @@
   <div id="root" data-composition-id="proof" data-width="1920" data-height="1080">
     <div class="stage">
 
-<div class="head display" id="pr-h">That was a real chat. Anyone can look it up on Stellar’s test network</div>
-<div class="row" id="pr-1">Paid for one answer<div class="num display">0.00382 XLM</div></div>
-<div class="row" id="pr-2" style="left:1000px">Came back<div class="num display">0.99618 XLM</div></div>
-<div class="tx" id="pr-3">Closing transaction 331b6cea…1f3f043c<br>Test money only. Recorded on 26 December 2026.</div>
+<div class="head display" id="pr-h">That was a real paid chat. Anyone can look it up on Stellar</div>
+<div class="row" id="pr-1">Paid for one answer<div class="num display">0.0033425 XLM</div></div>
+<div class="row" id="pr-2" style="left:1000px">Came back<div class="num display">0.9966575 XLM</div></div>
+<div class="tx" id="pr-3">Closing transaction 8fb57490…957634f3<br>Test money only. Recorded on 27 December 2026.</div>
     </div>
   </div>
   <script>
@@ -21,9 +21,9 @@
       const tl = gsap.timeline({ paused: true });
 
       tl.fromTo("#pr-h",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.6,ease:"power3.out"},.05);
-      tl.fromTo("#pr-1",{opacity:0,y:20},{opacity:1,y:0,duration:.25},1.0);
-      tl.fromTo("#pr-2",{opacity:0,y:20},{opacity:1,y:0,duration:.25},1.8);
-      tl.fromTo("#pr-3",{opacity:0},{opacity:1,duration:.25},2.4);
+      tl.fromTo("#pr-1",{opacity:0,y:20},{opacity:1,y:0,duration:.25},.7);
+      tl.fromTo("#pr-2",{opacity:0,y:20},{opacity:1,y:0,duration:.25},1.2);
+      tl.fromTo("#pr-3",{opacity:0},{opacity:1,duration:.25},1.7);
       window.__timelines["proof"] = tl;
     })();
   </script>

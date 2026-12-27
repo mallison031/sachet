@@ -1,6 +1,7 @@
 export * from './commitment.js'
 export * from './html.js'
 export * from './money.js'
+export * from './piece-check.js'
 export * from './pricing.js'
 export * from './received.js'
 export * from './statement.js'

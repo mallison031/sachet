@@ -3,6 +3,7 @@ import { formatTokens, hasNotes, verifyStatement, type Statement, type Verificat
 import { useRef, useState, type ChangeEvent } from 'react'
 import { doublePrices, readBill } from './bill.js'
 import { Checks } from './Checks.js'
+import { Replay } from './Replay.js'
 
 function verdict(report: VerificationReport): string {
   if (!report.ok) return 'Do not trust this bill'
@@ -65,6 +66,7 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
           </section>
         )}
       </div>
+      <Replay />
       <p>The real bill is from a test on 27 December 2026, for one short answer of 231 characters. A bill does not contain the answer, so only the buyer’s own app can count it. A check cannot prove which model answered.</p>
       {onBack ? (
         <button type="button" className="quiet" onClick={onBack}>Back</button>

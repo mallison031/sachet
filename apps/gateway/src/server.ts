@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { modelHost } from './config.js'
 import { ApiError } from './errors.js'
+import { giveTestMoney } from './free-money.js'
 import { SessionService, type Dependencies } from './sessions.js'
 import { webFiles } from './web-files.js'
 
@@ -15,6 +16,7 @@ const registration = z.strictObject({
   zeroSignatureHex: hex(64),
   termsSignatureHex: hex(64),
 })
+const testWallet = z.strictObject({ address: z.string().refine((value) => StrKey.isValidEd25519PublicKey(value)) })
 const chat = z.strictObject({
   messages: z
     .array(
@@ -79,6 +81,19 @@ export function createApp(deps: Dependencies, sessions: SessionService): Express
           ? { perToken: config.NGN_PER_TOKEN, asOf: config.NGN_RATE_DATE }
           : null,
     })
+  })
+
+  // Free test money only, for buyers whose network cannot reach Stellar's own service.
+  const limitTestMoney = rateLimit({
+    windowMs: 60_000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { code: 'too_many_requests', message: 'Wait a minute and try again.' },
+  })
+  app.post('/v1/test-money', limitTestMoney, async (request, response) => {
+    await giveTestMoney(parse(testWallet, request.body).address)
+    response.json({ funded: true })
   })
 
   app.post('/v1/sessions', limitStarts, async (request, response) => {

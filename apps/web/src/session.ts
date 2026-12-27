@@ -13,7 +13,6 @@ import {
   accountExists,
   finishDeployment,
   finishRecovery,
-  fundIfMissing,
   nativeBalance,
   server,
   startRecovery,
@@ -22,6 +21,7 @@ import {
 import { formatTokens, parseStatement, serializeStatement, type Statement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { Store } from 'mppx'
+import { getTestMoney } from './free-money.js'
 import { walletSigner, type Approve, type WalletRef } from './wallet.js'
 
 /** Failures from inside the libraries, which say nothing useful to a buyer. */
@@ -172,7 +172,7 @@ export async function open(
       onStep('Preparing your deposit')
     } else {
       onStep('Getting free test money')
-      await fundIfMissing(payerAddress(saved))
+      await getTestMoney(payerAddress(saved))
       onStep('Locking your deposit on Stellar')
     }
     const onDeployed = (channelId: string, openedTx: string) => {

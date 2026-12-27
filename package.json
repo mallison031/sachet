@@ -16,6 +16,8 @@
     "recovery-check": "tsx scripts/recovery-check.ts",
     "e2e": "tsx scripts/gateway-e2e.ts",
     "setup:testnet": "tsx scripts/setup.ts",
+    "example-seller": "tsx scripts/example-seller.ts",
+    "usage": "tsx scripts/usage.ts",
     "stub-model": "tsx scripts/stub-model.ts",
     "build:contract": "cd contracts/one-way-channel && stellar contract build --package channel",
     "spike": "tsx scripts/spike.ts",

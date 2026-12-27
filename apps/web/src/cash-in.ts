@@ -1,5 +1,6 @@
-import { fundIfMissing, nativeBalance } from '@sachet/cli/testnet'
+import { nativeBalance } from '@sachet/cli/testnet'
 import { Networks, WebAuth, type Keypair, type Transaction } from '@stellar/stellar-sdk'
+import { getTestMoney } from './free-money.js'
 
 /** Stellar's official practice cash-in service. It is testnet only, and no setting can change it. */
 const DOMAIN = 'testanchor.stellar.org'
@@ -35,7 +36,7 @@ export interface TopUp {
  */
 export async function startTopUp(payer: Keypair, serviceKey = SERVICE_KEY): Promise<TopUp> {
   const address = payer.publicKey()
-  await fundIfMissing(address)
+  await getTestMoney(address)
   const before = await nativeBalance(address)
   const { transaction } = await request(`/auth?account=${address}`)
   const challenge = readChallenge(transaction, address, serviceKey)

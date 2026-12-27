@@ -42,6 +42,12 @@
 - The price is a test price. It does not cover a computer or a hosted model.
 - The public chat shares one AI budget for each day. Someone with many internet addresses can still use it up. It comes back the next day.
 
+## Free test money
+- A new test wallet gets its money from Stellar's Friendbot service. On 27 Dec 2026 our own network gave a wrong address for it, so the page waited forever. The page now gives up after 20 seconds and asks the Sachet server to get the money instead. Tests cover this with a pretend service.
+
+## The bill checker's replay
+- "Play a real chat" is a recording of one paid chat from 27 Dec 2026. "Bill 12 characters for 10" uses a pretend seller, and no payment is made. The page says both.
+
 ## Content
 - There is no moderation. A public service would need a policy, reporting and blocking, and would need to check that the model's license allows resale.
 - The gateway does not store or log prompts or answers. The model server may.

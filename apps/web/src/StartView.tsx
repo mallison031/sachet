@@ -1,8 +1,8 @@
 import type { GatewayInfo } from '@sachet/cli/client'
-import { fundIfMissing } from '@sachet/cli/testnet'
 import { formatNaira, formatTokens } from '@sachet/core'
 import { useState } from 'react'
 import { ApprovalPrompt, useApproval } from './approval.js'
+import { getTestMoney } from './free-money.js'
 import { Money } from './Money.js'
 import { Progress } from './Progress.js'
 import { Recovery } from './Recovery.js'
@@ -68,7 +68,7 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
     })
   const fill = ({ address }: WalletRef) =>
     run('Adding free test money', async () => {
-      await fundIfMissing(address)
+      await getTestMoney(address)
       setIsEmpty(false)
     })
 

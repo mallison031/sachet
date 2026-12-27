@@ -44,7 +44,13 @@ For each person, with no name, school, workplace or contact details:
 
 The transaction shows that a session took place. It does not prove who used it, and the write-up must say so.
 
+**To add up the sessions,** ask each person to press "Download statement" at the end and send you the file. The file has no questions or answers in it, but it does show their test wallet's address. Put the files in one folder outside this repo and run `pnpm usage <folder>`. It checks each bill against Stellar, counts only the ones that pass, and prints sessions, total paid, total returned and bills refused. Say how many files you got, and do not mix in your own sessions.
+
 **Publish the bad answers too.** If most people say they would stay on a free plan, that is the finding.
+
+## Asking a developer to be the first outside seller
+
+> Hello. I made an open bill format for selling things in small pieces on Stellar testnet. A buyer can check the bill in a browser without trusting the seller. No one outside my project has used it yet, and I would like you to be the first. It takes some TypeScript and an hour or two (my guess). Start from `scripts/example-seller.ts` in https://github.com/mallison031/sachet, sell anything you like, and send me the bill and a link to your code. It uses free test money. May I name you and link to it on the project page? If you get stuck or would not use it, I would like to know why.
 
 ## Asking a possible seller
 Send this to a tech club, cyber cafe or developer:

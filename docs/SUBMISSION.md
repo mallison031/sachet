@@ -12,9 +12,9 @@ Sachet gives the buyer a bill they can check. You put down a small deposit, pay 
 
 **Try it, with nothing to install and free test money:**
 
-- **Check a real bill, then catch a forged one whose sums all add up:** https://sachet-bill.vercel.app
+- **Watch it first (51 seconds, 11 MB download):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4. A real bill passes and a forged one fails, then a real chat is paid by the character.
+- **Check a real bill, then catch a forged one whose sums all add up:** https://sachet-bill.vercel.app. It also replays a real paid chat, and shows a pretend seller billing 12 characters for 10 and being caught. It needs no server or AI, so it works even when the chat is down.
 - **Chat and get your own bill:** https://sachet-bill.vercel.app/chat. No account or wallet needed. The first visit can take a minute. Groq runs the model, so do not type anything private.
-- **Watch it (48 seconds, 10 MB download):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
 
 **How it uses Stellar**
 
@@ -24,7 +24,7 @@ Sachet gives the buyer a bill they can check. You put down a small deposit, pay 
 
 **What others can use**
 
-- **The bill format and checker** work for any seller who takes payment through the same channel contract, for AI or anything else sold in small pieces. `docs/BILL_FORMAT.md` shows how. No other seller uses them yet.
+- **The bill format and checker** work for any seller who takes payment through the same channel contract, for AI or anything else sold in small pieces. `docs/BILL_FORMAT.md` shows how, with an example seller to copy and a one-file check that counts what a buyer receives. No seller outside the project uses them yet.
 - **`pnpm proxy`** lets an existing AI app pay through Sachet. We ran it with `llm`, an open-source command-line AI app. All 12 payments on the bill matched the answers the app had saved.
 
 **Who it is for:** developers who sell by the piece and want buyers to be able to check, and people who need AI a few days a month, such as a student in exam week. In Nigeria, small sachets sell because people can buy just what they need today. At our test prices, 8 days of use cost about ₦60. ChatGPT has a plan reported at ₦7,000 a month. A real seller would charge more, and the README shows the working. If a free plan covers you, or you use AI every day, the chat is not for you.
@@ -43,12 +43,11 @@ Sachet gives the buyer a bill they can check. You put down a small deposit, pay 
 - It cannot take naira. It has a practice bank top-up that uses Stellar's cash-in standard with test money. `docs/NAIRA.md` names a company that says it turns naira into USDC on Stellar, and lists what is still missing.
 - The bill cannot prove which model answered, or that the answer is good.
 - 105 scripted buyers pass in our tests, on a pretend chain. We have not run a planned test with people outside the project.
-- The videos were made just before we began charging by the character, so they show the older unit.
 
 All limits: https://github.com/mallison031/sachet/blob/main/docs/LIMITS.md
 
 **Repository:** https://github.com/mallison031/sachet. To run it: `pnpm install`, then `pnpm start`. You need Node 22.23.4 or newer and pnpm 11.
 
-**If the chat is offline:** use the bill checker or `pnpm start`. The checker has a second copy at https://mallison031.github.io/sachet/
+**If the chat is offline:** use the bill checker, which has a recorded chat, or `pnpm start`. The checker has a second copy at https://mallison031.github.io/sachet/
 
-**Longer iPhone video (12 MB download, recorded on an iPhone simulator):** https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4
+**Longer iPhone video (12 MB download, recorded on an iPhone simulator, before we charged by the character):** https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4

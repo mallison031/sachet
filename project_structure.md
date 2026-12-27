@@ -28,6 +28,7 @@ sachet/
 │   ├── gateway/
 │   │   └── src/
 │   │       ├── index.ts         Starts the gateway and the close watcher
+│   │       ├── free-money.ts    Gets free test money for a buyer, with tests
 │   │       ├── server.ts        HTTP routes and typed errors
 │   │       ├── web-files.ts     Serves the built web app, compressed
 │   │       ├── sessions.ts      Session lifecycle and the paid chunk loop
@@ -51,6 +52,9 @@ sachet/
 │           ├── main.tsx
 │           ├── buffer.ts        Gives the Stellar SDK the Buffer it expects
 │           ├── App.tsx          Picks the screen
+│           ├── Replay.tsx       A recorded chat and a seller who pads the count, with no server
+│           ├── recorded-*.ts    The recorded chat and its pieces, with tests
+│           ├── free-money.ts    Free test money, through the server if the network blocks it, with tests
 │           ├── StartView.tsx    Choose a deposit and open
 │           ├── TopUp.tsx        Offers a practice bank transfer into the test wallet
 │           ├── Chat.tsx
@@ -82,6 +86,7 @@ sachet/
 │   │       ├── other-seller.test.ts  A bill from a seller that is not our chat
 │   │       ├── commitment.ts    Voucher bytes and signature check
 │   │       ├── statement.ts     Build statements
+│   │       ├── piece-check.ts   A buyer's count of each piece, in one file to copy, with tests
 │   │       ├── received.ts      Compare a statement with what the buyer got
 │   │       ├── verify.ts        Verify statements
 │   │       ├── html.ts          Printable statement
@@ -107,6 +112,9 @@ sachet/
 │   ├── start.ts                 Runs everything, sets up on the first run
 │   ├── setup.ts                 Keys, test account and contract upload
 │   ├── hosted.ts                Starts everything on a server
+│   ├── example-seller.ts        A seller that is not an AI chat, to copy
+│   ├── usage.ts                 Checks and adds up a folder of bills
+│   ├── usage-summary.ts         The adding up, with tests
 │   ├── stub-model.ts            Stand-in model that repeats a fixed text
 │   ├── gateway-e2e.ts           Real session through a running gateway
 │   └── recovery-check.ts        Both ways a buyer gets money back
