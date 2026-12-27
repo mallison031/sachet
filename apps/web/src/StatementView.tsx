@@ -2,6 +2,7 @@ import type { GatewayInfo } from '@sachet/cli/client'
 import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkReceived,
+  describePieces,
   hasNotes,
   renderStatementHtml,
   serializeStatement,
@@ -36,10 +37,9 @@ export function StatementView({ saved, naira, onRestart }: Props) {
   }, [statement])
   useEffect(check, [check])
 
-  const received = useMemo(
-    () => statement && checkReceived(statement, saved.turns.flatMap((turn) => (turn.role === 'assistant' ? turn.chunks : []))),
-    [statement, saved.turns],
-  )
+  const chunks = useMemo(() => saved.turns.flatMap((turn) => (turn.role === 'assistant' ? turn.chunks : [])), [saved.turns])
+  const received = useMemo(() => statement && checkReceived(statement, chunks), [statement, chunks])
+  const pieces = useMemo(() => describePieces(chunks), [chunks])
   const payer = payerAddress(saved)
   const change = {
     name: `The change went to ${payerName(saved)}, ${shortAddress(payer)}`,
@@ -76,6 +76,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
                 {failure} <button type="button" className="quiet" onClick={check}>Check again</button>
               </p>
             )}
+            {pieces && <p>{pieces}</p>}
             <p>The check ran in your browser, not on the seller’s server. It covers prices, payments, signatures and the text you received. It cannot prove which model answered or that the text was split into pieces fairly.</p>
           </section>
 

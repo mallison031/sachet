@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { checkReceived, formatNaira, formatTokens, serializeStatement } from '@sachet/core'
+import { checkReceived, describePieces, formatNaira, formatTokens, serializeStatement } from '@sachet/core'
 import { fitHistory, type Buyer, type GatewayInfo, type Message, type PaidChunk } from './client.js'
 
 const CLOSE_ATTEMPTS = 3
@@ -66,6 +66,8 @@ export async function finishSession(
   io.write(`You got back ${money(statement.totals.refundedBase)}\n`)
   const { problems } = checkReceived(statement, received)
   if (problems.length > 0) io.write(`This bill does not match what arrived:\n${problems.map((line) => `  ${line}\n`).join('')}`)
+  const pieces = describePieces(received)
+  if (pieces) io.write(`${pieces}\n`)
   io.write(`Closed in ${closedTx}\nCheck the bill with: pnpm verify ${io.statementPath}\n`)
 }
 

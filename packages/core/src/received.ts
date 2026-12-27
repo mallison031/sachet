@@ -32,6 +32,18 @@ export function checkReceived(statement: Statement, received: ReceivedChunk[]): 
   return { name: 'The bill lists exactly what arrived', problems }
 }
 
+/**
+ * Says how much text each paid piece held, so a buyer can notice a padded count.
+ * It is a fact to judge, not a check: a low number has honest causes, such as other languages. Null when nothing arrived.
+ */
+export function describePieces(received: Pick<ReceivedChunk, 'units' | 'text'>[]): string | null {
+  const units = received.reduce((sum, chunk) => sum + chunk.units, 0)
+  if (units === 0) return null
+  const segments = new Intl.Segmenter()
+  const characters = received.reduce((sum, { text }) => sum + [...segments.segment(text)].length, 0)
+  return `Each piece you paid for held ${(characters / units).toFixed(1)} characters on average. In our own test chat, mostly in English, it was 3.8. A much lower number can mean the seller cut the text too small, though some languages and tables are lower too.`
+}
+
 function sha256(text: string): string {
   return Buffer.from(hash(Buffer.from(text, 'utf8'))).toString('hex')
 }

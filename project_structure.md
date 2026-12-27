@@ -127,7 +127,8 @@ sachet/
     ├── sound.py                 Makes the voice, music and clicks
     ├── index.html, compositions/  Written by build.py, do not edit
     ├── assets/                  The recording of a real chat, the sound and a font
-    └── sachet-demo.mp4          The finished video
+    ├── sachet-demo.mp4          The finished video
+    └── sachet-iphone-chat.mp4   A longer live chat on an iPhone simulator
 ```
 
 Layout rules:

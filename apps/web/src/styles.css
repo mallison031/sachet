@@ -627,7 +627,7 @@ button.quiet:hover:not(:disabled) {
 
 textarea {
   font-family: var(--font-secondary);
-  font-size: 0.98rem;
+  font-size: 1rem; /* Any smaller and iPhones zoom in when it is tapped. */
   color: var(--aurora-secondary);
   resize: none;
   padding: 0.8rem 1rem;

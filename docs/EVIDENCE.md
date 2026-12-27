@@ -32,6 +32,16 @@ Two questions in the web app on Render, paid from its free test wallet and answe
 - The first answer held a table. The second question needed the first one to make sense, and was answered.
 - The bill passed every check.
 
+### A long chat on an iPhone simulator, and how much text a piece holds
+
+Eleven questions in one session on the live site, on 27 Dec 2026, in Safari on Xcode's iPhone 18 Pro simulator, through a relay on our own computer. We ran this ourselves. One question was sent half typed by mistake, and the model refused it.
+
+- Deposit 1 XLM. Paid 0.05956 XLM in 361 payments. Returned 0.94044 XLM.
+- Closed: [`48e47bae447f3a88c8a48536b22bae6f37b19007110d2c70c5831b28a18d4562`](https://stellar.expert/explorer/testnet/tx/48e47bae447f3a88c8a48536b22bae6f37b19007110d2c70c5831b28a18d4562)
+- The bill passed every check.
+- The 5,706 pieces held 21,920 characters, or 3.8 each. Answer by answer it was between 2.9 and 4.4. The lowest were a loan sum and an advert in English, Pidgin and Yoruba.
+- This is one model and one chat. It shows what is normal here, not that every seller is honest.
+
 ### The session in the demo video
 
 One suggested question on the same live site, filmed on 26 Dec 2026 through the same kind of relay. We ran this ourselves too. The video speeds up the waits for opening and closing, and nothing else.

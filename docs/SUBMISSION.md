@@ -36,7 +36,7 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 - The sample bill on the live page, the first with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266
 - All other sessions and recovery tests: https://github.com/mallison031/sachet/blob/main/docs/EVIDENCE.md
 
-**What does not yet:** it is testnet only and uses test XLM. It shows naira but cannot take it (`docs/NAIRA.md`). If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with two models: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. The bill cannot prove which model answered. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. We have not yet run a planned test with people outside the project. Scripted buyers test it on a fake chain, but they are not real users.
+**What does not yet:** it is testnet only and uses test XLM. It shows naira but cannot take it (`docs/NAIRA.md`). If Ollama is running, `pnpm start` uses a model you already have. If not, a stand-in repeats fixed text, so nothing needs downloading. Real answers were tested with two models: Qwen 2.5 0.5B on our own computer, and `openai/gpt-oss-20b` on Groq in the public chat. The bill cannot prove which model answered, or that text was split into pieces fairly. The app shows how much text each piece held, so a padded count is easier to notice. Albedo is the only wallet proven in a live session. Varial (formerly Freighter) can be connected too, but has only been tested with a pretend wallet. We have not yet run a planned test with people outside the project. Scripted buyers test it on a fake chain, but they are not real users.
 
 **Run it:** `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173. You need Node 22.23.4 or newer and pnpm 11. Windows has not been tested. Or use the live chat below, with nothing to install.
 
@@ -45,5 +45,7 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 **Live bill checker, nothing to install (see a real bill pass and a forged one fail):** https://sachet-bill.vercel.app. If it does not open, the same page is at https://mallison031.github.io/sachet/
 
 **Demo video (downloads, 10 MB, 48 seconds, with a computer voice; a real chat on the live site paid with test money, waits sped up):** https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4
+
+**Longer iPhone video (downloads, 12 MB, under 2 minutes, one live chat on an iPhone simulator with ten kinds of question, test money, waits sped up):** https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4
 
 **Repository:** https://github.com/mallison031/sachet

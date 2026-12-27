@@ -6,6 +6,8 @@
 
 [Download the 48-second demo video](https://github.com/mallison031/sachet/raw/main/video/sachet-demo.mp4) (10 MB). It shows a real chat on the live site, paid with test money. The waits are sped up.
 
+[Download the iPhone video](https://github.com/mallison031/sachet/raw/main/video/sachet-iphone-chat.mp4) (12 MB, under 2 minutes). One long live chat on an iPhone simulator: ten kinds of question, then the bill. The AI's answers are shown as they came, mistakes included.
+
 AI for the days you need it, and a bill you can check. Put down a small deposit on Stellar, pay for each piece of an answer as it arrives, and take back what you do not use. No monthly plan and no account.
 
 In Nigeria, small sachets sell because people can buy just what they need today. Sachet sells AI the same way.
@@ -14,7 +16,7 @@ Sachet does not make the AI model. It adds a way to pay for one that you can che
 
 Everything here runs on **Stellar testnet with free test XLM**.
 
-**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. Questions go to Groq, which runs the model, so do not type anything private.
+**Try the chat now:** open **https://sachet-bill.vercel.app/chat**. It uses free test money, and you need no wallet. It runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. If the chat is offline, the bill page below runs without our server. Questions go to Groq, which runs the model, so do not type anything private.
 
 **Try the main idea now, with nothing to install:** open **https://sachet-bill.vercel.app** (or the same page [on GitHub](https://mallison031.github.io/sachet/)) and check a real bill, then a forged one. In the forged bill every price is doubled and all the sums still add up. The buyer's signatures and Stellar's record give it away. This page only checks bills. To chat and pay, use the chat link above, or run Sachet yourself as below.
 
@@ -159,7 +161,7 @@ Checking a voucher took a median of 3 ms, or more than a second with the SDK's d
 The main ones are below. The rest are in [docs/LIMITS.md](docs/LIMITS.md).
 
 - The first payment in a session includes an opening charge of 0.0025 XLM, because closing a channel on Stellar costs the gateway a fee. A very short chat costs mostly that. Set `OPENING_FEE_BASE` to change it.
-- The bill proves the prices you agreed to and what you paid, because you sign both. It **cannot** prove which model answered or that text was split into pieces fairly. Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
+- The bill proves the prices you agreed to and what you paid, because you sign both. It **cannot** prove which model answered or that text was split into pieces fairly. To help you judge the split, the app says how many characters each piece held on average, next to 3.8 from [our own test chat](docs/EVIDENCE.md). Bills from before 25 Dec 2026 have no signed price list, and the checker says so.
 - A piece is one streamed update from the model. This is often one token, but not always. In one test answer, 161 pieces matched 162 tokens reported by the model.
 - The channel contract has not been audited.
 - You cannot pay in naira. Amounts are shown in naira first, at a fixed, dated rate that is only a guide. [docs/NAIRA.md](docs/NAIRA.md) says what is missing.
