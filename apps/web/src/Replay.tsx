@@ -22,7 +22,7 @@ interface Run {
 const loadBill = async () => readBill((await import('../../../docs/sample-statement.json?raw')).default)
 
 /** Shows how paying by the character works, with nothing live behind it, so it also works when the chat is down. */
-export function Replay() {
+export function Replay({ onShowProof }: { onShowProof: () => void }) {
   const [run, setRun] = useState<Run | null>(null)
   const turn = useRef(0)
   useEffect(() => () => void turn.current++, [])
@@ -74,6 +74,9 @@ export function Replay() {
             ))}
           </ol>
           <p role="status">{run.ending && <strong>{run.ending}</strong>}</p>
+          {run.kind === 'padded' && run.ending && (
+            <p>In a real sale the seller signs every piece, so the buyer now holds proof. <button type="button" className="link" onClick={onShowProof}>See a real one</button></p>
+          )}
         </div>
       )}
     </section>

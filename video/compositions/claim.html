@@ -1,0 +1,23 @@
+<template>
+  <style>
+#root{position:absolute;inset:0;overflow:hidden}
+#claim-cam{transform-origin:50% 0}
+  </style>
+  <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+    <div class="stage">
+<div class="band"><div class="say" id="claim-say-0">The seller signs every piece</div><div class="say" id="claim-say-1">So you hold proof anyone can check</div><div class="label">Real proof<br>Our own test seller</div></div>
+<div class="view"><div class="cam" id="claim-cam"><video id="claim-film" class="clip" src="assets/footage/claim.mp4" data-start="0" data-duration="6" data-track-index="0" muted playsinline></video></div></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#claim-say-0",{opacity:0,y:16},{opacity:1,y:0,duration:.25,ease:"power2.out"},0);
+      tl.to("#claim-say-0",{opacity:0,duration:.12},1.91);
+      tl.fromTo("#claim-say-1",{opacity:0,y:16},{opacity:1,y:0,duration:.25,ease:"power2.out"},2.05);
+
+      tl.fromTo("#claim-cam",{scale:1},{scale:1.4,duration:.6,ease:"power2.inOut"},2.0);
+      window.__timelines["claim"] = tl;
+    })();
+  </script>
+</template>

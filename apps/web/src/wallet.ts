@@ -81,11 +81,6 @@ export function walletSigner({ id, address }: WalletRef, approve: Approve): Sign
   return { address, sign: (transactionXdr) => approve(name, opensWindow, () => sign(transactionXdr, address)) }
 }
 
-/** Shortens an address for display. */
-export function shortAddress(address: string): string {
-  return `${address.slice(0, 4)}…${address.slice(-4)}`
-}
-
 async function requireTestnet(api: Awaited<ReturnType<typeof loadVarial>>): Promise<void> {
   const { networkPassphrase } = await answer(api.getNetworkDetails())
   if (networkPassphrase !== Networks.TESTNET) {

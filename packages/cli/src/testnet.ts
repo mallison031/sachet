@@ -1,3 +1,4 @@
+import type { CloseReader } from '@sachet/core'
 import {
   Account,
   Address,
@@ -14,6 +15,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk'
+import { readCloseFromHorizon } from './horizon.js'
 
 const RPC_URL = 'https://soroban-testnet.stellar.org'
 const FRIENDBOT_URL = 'https://friendbot.stellar.org'
@@ -81,6 +83,22 @@ async function fund(address: string): Promise<void> {
     const reason = response.status === 429 ? 'has had too many requests' : 'is not working right now'
     throw new Error(`Stellar's free test money service ${reason}. Wait a minute, then try again. (Friendbot ${response.status})`)
   }
+}
+
+/**
+ * Finds the account a channel pays, or null when Stellar does not know the channel.
+ * A channel that is too old to read is looked up by its closing transaction, when that is known.
+ */
+export async function readSeller(
+  { channelId, closedTx }: { channelId: string; closedTx?: string | undefined },
+  readClose: CloseReader = readCloseFromHorizon,
+): Promise<string | null> {
+  const simulation = await simulate(new Contract(channelId).call('to'))
+  if (rpc.Api.isSimulationSuccess(simulation) && simulation.result) return String(scValToNative(simulation.result.retval))
+  const close = closedTx ? await readClose(closedTx) : null
+  // The seller is paid first. The buyer's change leaves the same channel, so the amount has to match too.
+  const payment = close?.successful && close.channelId === channelId ? close.transfers[0] : undefined
+  return payment && payment.amountBase > 0n && payment.amountBase === close?.amountBase ? payment.to : null
 }
 
 /** Returns an account's XLM balance in stroops. */

@@ -9,6 +9,7 @@ import {
   UNIT_DEFINITION,
   countCharacters,
   type Chunk,
+  type PieceLine,
   type Statement,
   type StatementSession,
 } from '@sachet/core'
@@ -24,6 +25,8 @@ import { ModelBusyError, type Message, type Upstream } from './upstream.js'
 
 /** Answers a buyer may start in a row without paying for any of them. */
 const MAX_UNPAID_STARTS = 5
+/** Bills kept in memory. Older ones are written again when someone asks. */
+const MAX_KEPT_BILLS = 100
 
 /** What a buyer sends to register a funded channel. */
 export interface Registration {
@@ -42,6 +45,8 @@ export interface Dependencies {
   chain: Chain
   upstream: Upstream
   recipient: string
+  /** Signs what we say about a piece, with the account that gets paid. Buyers keep it as proof. */
+  signPiece: (channelId: string, unitDefinition: string, line: PieceLine) => string
   log: (message: string) => void
 }
 
@@ -58,6 +63,7 @@ export interface SoldChunk {
   units: number
   text: string
   paidBase: string
+  sellerSignatureHex: string
 }
 
 /** In-memory state of an open session. Losing it in a restart loses no money. */
@@ -82,6 +88,8 @@ export class SessionService {
   readonly #sdkStore: Store.AtomicStore
   readonly #live = new Map<string, Live>()
   readonly #locks = new Map<string, Promise<unknown>>()
+  /** Bills of closed sessions, which never change. Signing every line of a long one takes a while. */
+  readonly #bills = new Map<string, Statement>()
 
   constructor(deps: Dependencies) {
     this.#deps = deps
@@ -210,7 +218,14 @@ export class SessionService {
     await this.#recordPayment(record.session)
     live.offer = null
     live.unpaidStarts = 0
-    live.sold = { done: false, seq: chunk.seq, units: chunk.units, text, paidBase: `${chunk.cumulativeBase}` }
+    live.sold = {
+      done: false,
+      seq: chunk.seq,
+      units: chunk.units,
+      text,
+      paidBase: `${chunk.cumulativeBase}`,
+      sellerSignatureHex: this.#sign(record.session, chunk),
+    }
     return result.withReceipt(Response.json(live.sold))
   }
 
@@ -411,12 +426,23 @@ export class SessionService {
   }
 
   #buildStatement(id: string): Statement | null {
+    const kept = this.#bills.get(id)
+    if (kept) return kept
     const { store } = this.#deps
     const { session, closedTx, closedAt } = this.#requireSession(id)
     const vouchers = store.vouchers(id)
     if (vouchers.length === 0 || !closedTx || !closedAt) return null
-    const chunks = store.paidChunks(id)
-    return buildStatement({ session, chunks, vouchers, closeTxHash: closedTx, generatedAt: closedAt })
+    // Signing a line again gives the signature the buyer already has, so it does not need to be stored.
+    const chunks = store.paidChunks(id).map((chunk) => ({ ...chunk, sellerSignatureHex: this.#sign(session, chunk) }))
+    const statement = buildStatement({ session, chunks, vouchers, closeTxHash: closedTx, generatedAt: closedAt })
+    const [oldest] = this.#bills.keys()
+    if (oldest !== undefined && this.#bills.size >= MAX_KEPT_BILLS) this.#bills.delete(oldest)
+    this.#bills.set(id, statement)
+    return statement
+  }
+
+  #sign({ channelId, priceList }: StatementSession, line: PieceLine): string {
+    return this.#deps.signPiece(channelId, priceList.unitDefinition, line)
   }
 
   #requireSession(id: string): SessionRecord {

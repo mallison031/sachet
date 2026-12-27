@@ -1,17 +1,5 @@
-import { StrKey } from '@stellar/stellar-sdk'
 import { z } from 'zod'
-
-/** Base units travel as decimal strings because JSON cannot hold a bigint. */
-const baseUnits = z
-  .string()
-  .max(39)
-  .regex(/^(0|[1-9]\d*)$/, 'must be a whole number of base units')
-  .transform(BigInt)
-const hex = (bytes: number) =>
-  z.string().regex(new RegExp(`^[0-9a-f]{${bytes * 2}}$`), `must be ${bytes} bytes of lowercase hex`)
-const account = z.string().refine((value) => StrKey.isValidEd25519PublicKey(value), 'must be a G... address')
-const contract = z.string().refine((value) => StrKey.isValidContract(value), 'must be a C... address')
-const count = z.number().int().positive()
+import { account, baseUnits, contract, count, hex } from './fields.js'
 
 const priceListSchema = z.strictObject({
   model: z.string().min(1),
@@ -44,6 +32,8 @@ const chunkSchema = z.strictObject({
   textSha256: hex(32),
   priceBase: baseUnits,
   cumulativeBase: baseUnits,
+  /** The seller's signature on this line, by the account that gets paid. Bills from before 28 Dec 2026 have none. */
+  sellerSignatureHex: hex(64).optional(),
 })
 
 const voucherSchema = z.strictObject({

@@ -1,11 +1,20 @@
-import { parseStatement, splitDeposit, type Statement } from '@sachet/core'
+import { parseProof, parseStatement, splitDeposit, type OverchargeProof, type Statement } from '@sachet/core'
 
 /** Reads a bill file, or throws words that are safe to show. */
 export function readBill(text: string): Statement {
   try {
     return parseStatement(text)
   } catch {
-    throw new Error('This file is not a Sachet bill. Choose the sachet-statement.json you downloaded.')
+    throw new Error('This file is not a Sachet bill or proof. Choose the sachet-statement.json or sachet-proof.json you saved.')
+  }
+}
+
+/** Reads a proof of overcharging, or throws words that are safe to show. */
+export function readProof(text: string): OverchargeProof {
+  try {
+    return parseProof(text)
+  } catch {
+    throw new Error('This proof is damaged or was changed by hand, so it cannot be read.')
   }
 }
 

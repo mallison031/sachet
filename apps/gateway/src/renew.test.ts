@@ -1,5 +1,6 @@
-import { createBuyer, GatewayError, openSession, registerChannel, type Buyer, type GatewayInfo, type Message, type PaidChunk } from '@sachet/cli/client'
+import { createBuyer, GatewayError, OverchargeError, openSession, registerChannel, type Buyer, type GatewayInfo, type Message, type PaidChunk } from '@sachet/cli/client'
 import { createRenewingBuyer, requireSameOffer } from '@sachet/cli/renew'
+import type { OverchargeProof } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
@@ -98,6 +99,21 @@ it('passes on other problems without opening anything', async () => {
   })
   await expect(ask()).rejects.toMatchObject({ code: 'overpriced' })
   expect(open).not.toHaveBeenCalled()
+})
+
+it('counts a padded piece as spent, and keeps it for the bill', async () => {
+  const { sessions, open, finish, ask } = setup()
+  const chunk = piece(30n)
+  sessions[0]!.ask = async function* () {
+    if (sessions[0]!.expired) throw closed()
+    yield* []
+    throw new OverchargeError({ piece: { units: 4 }, text: 'ab' } as OverchargeProof, chunk)
+  }
+  await expect(ask()).rejects.toMatchObject({ code: 'wrong_charge' })
+  sessions[0]!.expired = true
+  await ask()
+  expect(open).toHaveBeenCalledWith(70n)
+  expect(finish).toHaveBeenCalledWith(sessions[0], [chunk])
 })
 
 it('recognises a session that a real gateway closed', async () => {

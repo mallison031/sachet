@@ -1,6 +1,6 @@
 import { Account, Address, Keypair, Networks, Operation, rpc, StrKey, TransactionBuilder, type Transaction } from '@stellar/stellar-sdk'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { deployChannel, finishDeployment, server, startRecovery, type Signer } from './testnet.js'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { deployChannel, finishDeployment, readSeller, server, startRecovery, type Signer } from './testnet.js'
 
 const { SUCCESS, FAILED, NOT_FOUND } = rpc.Api.GetTransactionStatus
 const CHANNEL = StrKey.encodeContract(Buffer.alloc(32, 7))
@@ -117,4 +117,29 @@ test('a deposit is given up only when it can never go through', async () => {
   // The server has forgotten that far back, so a missing record proves nothing.
   find.mockResolvedValue(answer(NOT_FOUND, { latestLedgerCloseTime: now() + 9999, oldestLedgerCloseTime: now() + 3600 }))
   await expect(finishDeployment(saved, 0)).rejects.toThrow('no longer remembers')
+})
+
+describe('who a channel pays', () => {
+  const seller = Keypair.random().publicKey()
+  const says = (result: object) => vi.spyOn(server, 'simulateTransaction').mockResolvedValue(result as rpc.Api.SimulateTransactionResponse)
+  const known = { transactionData: {}, result: { retval: new Address(seller).toScVal() } }
+
+  test('comes from the channel itself', async () => {
+    says(known)
+    expect(await readSeller({ channelId: CHANNEL })).toBe(seller)
+  })
+
+  test('comes from the closing transaction when the channel is too old to read', async () => {
+    says({ error: 'missing' })
+    const close = { successful: true, channelId: CHANNEL, amountBase: 5n, signatureHex: '', transfers: [{ from: CHANNEL, to: seller, asset: 'x', amountBase: 5n }, { from: CHANNEL, to: owner.publicKey(), asset: 'x', amountBase: 95n }] }
+    expect(await readSeller({ channelId: CHANNEL, closedTx: 'aa' }, async () => close)).toBe(seller)
+    // The buyer's change also leaves the channel, and must never name the buyer as the seller.
+    expect(await readSeller({ channelId: CHANNEL, closedTx: 'aa' }, async () => ({ ...close, transfers: close.transfers.slice(1) }))).toBeNull()
+    expect(await readSeller({ channelId: StrKey.encodeContract(Buffer.alloc(32, 9)), closedTx: 'aa' }, async () => close)).toBeNull()
+  })
+
+  test('is unknown for something that is not a channel', async () => {
+    says({ error: 'missing' })
+    expect(await readSeller({ channelId: CHANNEL })).toBeNull()
+  })
 })

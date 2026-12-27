@@ -1,7 +1,8 @@
 import { isVoucherSignatureValid } from './commitment.js'
+import { isPieceSignatureValid } from './piece-signature.js'
 import { checkVoucherAmount, paymentPrice } from './pricing.js'
 import { isTermsSignatureValid } from './terms.js'
-import type { CloseReader, CloseRecord, Statement, Transfer } from './types.js'
+import type { Chunk, CloseReader, CloseRecord, Statement, Transfer } from './types.js'
 
 /** One line of the verification report. */
 export interface Check {
@@ -32,6 +33,7 @@ export async function verifyStatement(
     checkTerms(statement),
     { name: 'Vouchers match the running total', problems: checkRunningTotal(statement) },
     { name: 'Voucher signatures are valid', problems: checkSignatures(statement) },
+    ...checkSellerSignatures(statement),
     { name: 'Totals add up', problems: checkTotals(statement) },
     {
       name: 'Closing transaction matches the chain',
@@ -101,6 +103,18 @@ function checkSignatures({ session, vouchers }: Statement): string[] {
   return vouchers
     .filter((voucher) => !isVoucherSignatureValid(session.channelId, session.commitmentPubkey, voucher))
     .map((voucher) => `Voucher ${voucher.seq} has a bad signature`)
+}
+
+/** Skipped for a bill where no line is signed, because sellers did not sign until 28 Dec 2026. */
+function checkSellerSignatures({ session, chunks }: Statement): Check[] {
+  if (chunks.every(({ sellerSignatureHex }) => sellerSignatureHex === undefined)) return []
+  const { channelId, recipient, priceList } = session
+  const isSigned = ({ sellerSignatureHex, ...line }: Chunk) =>
+    sellerSignatureHex !== undefined && isPieceSignatureValid(recipient, channelId, priceList.unitDefinition, line, sellerSignatureHex)
+  return [{
+    name: 'Seller signatures are valid',
+    problems: chunks.filter((chunk) => !isSigned(chunk)).map(({ seq }) => `Piece ${seq} is not signed by the seller`),
+  }]
 }
 
 function checkTotals({ session, chunks, vouchers, totals }: Statement): string[] {

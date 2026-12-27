@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
-import { checkReceived, countCharacters, formatNaira, formatTokens, serializeStatement } from '@sachet/core'
-import { fitHistory, type Buyer, type GatewayInfo, type Message, type PaidChunk } from './client.js'
+import { checkReceived, countCharacters, formatNaira, formatTokens, serializeProof, serializeStatement, type OverchargeProof } from '@sachet/core'
+import { fitHistory, OverchargeError, type Buyer, type GatewayInfo, type Message, type PaidChunk } from './client.js'
 
 const CLOSE_ATTEMPTS = 3
 
@@ -42,12 +42,40 @@ export async function runChat(
       }
       if (paid > 0n) io.write(`\n[paid so far: ${money(paid)}]\n`)
     } catch (error) {
+      if (error instanceof OverchargeError) received.push(error.chunk)
       io.write(`\n${error instanceof Error ? error.message : 'Something went wrong.'}\n`)
     }
     if (answer) messages.push({ role: 'assistant', content: answer })
   }
 
   await finishSession(buyer, received, info, io)
+}
+
+/**
+ * Saves the proof as soon as a seller bills too much. After the session closes, the file also names
+ * the closing transaction, so it can still be checked when the channel is too old to read.
+ */
+export function keepProof(buyer: Buyer, path: string, write: (text: string) => void): Buyer {
+  let proof: OverchargeProof | null = null
+  return {
+    async *ask(messages) {
+      try {
+        yield* buyer.ask(messages)
+      } catch (error) {
+        if (error instanceof OverchargeError && !proof) {
+          proof = error.proof
+          await writeFile(path, serializeProof(proof))
+          write(`\nYour proof is saved. Check it with: pnpm verify ${path}\n`)
+        }
+        throw error
+      }
+    },
+    async close() {
+      const closed = await buyer.close()
+      if (proof && closed.closedTx) await writeFile(path, serializeProof({ ...proof, closedTx: closed.closedTx }))
+      return closed
+    },
+  }
 }
 
 /** Closes the session, saves its statement and compares it with what arrived. */

@@ -1,10 +1,10 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runChat } from '@sachet/cli/chat'
-import { createBuyer, fitHistory, readGatewayInfo, registerChannel, type PaidChunk } from '@sachet/cli/client'
+import { keepProof, runChat } from '@sachet/cli/chat'
+import { createBuyer, fitHistory, readGatewayInfo, registerChannel, type OverchargeError, type PaidChunk } from '@sachet/cli/client'
 import { NATIVE_TOKEN } from '@sachet/cli/testnet'
-import { checkReceived, hasNotes, MAX_CHUNK_UNITS, parseStatement, verifyStatement } from '@sachet/core'
+import { checkProof, checkReceived, fingerprint, hasNotes, MAX_CHUNK_UNITS, parseProof, parseStatement, verifyStatement } from '@sachet/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import { Challenge } from 'mppx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -302,7 +302,8 @@ describe('a dropped connection', () => {
     ['units', { units: 3 }],
     ['total', { paidBase: '5' }],
   ])('does not let the gateway change the %s of the piece it sends again', async (_name, change) => {
-    const piece = { done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4' }
+    const line = { seq: 1, units: 4, textSha256: fingerprint('abcd'), priceBase: 4n, cumulativeBase: 4n }
+    const piece = { done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4', sellerSignatureHex: t.signAsSeller(line) }
     loseReply(1, offline, () => Response.json({ ...piece, ...change }))
     await expect((await connect()).ask(hi).next()).rejects.toMatchObject({ code: 'wrong_charge' })
   })
@@ -315,7 +316,7 @@ describe('a dropped connection', () => {
     await gateway.buy(id)
     const response = await resend()
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.json()).toEqual({ done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4' })
+    expect(await response.json()).toEqual({ done: false, seq: 1, units: 4, text: 'abcd', paidBase: '4', sellerSignatureHex: expect.stringMatching(/^[0-9a-f]{128}$/) })
     await gateway.say(id)
     expect((await resend()).status).toBe(404)
     expect((await fetch(`${gateway.url}/sessions/unknown/last-chunk`)).status).toBe(404)
@@ -390,16 +391,76 @@ describe('a dishonest gateway', () => {
     await expect(answer.next()).rejects.toMatchObject({ code: 'wrong_charge' })
   })
 
-  it('is caught when it bills for text it did not send', async () => {
-    tamper('/chunk', (body) => {
+  const hi = [{ role: 'user' as const, content: 'hi' }]
+  /** A buyer whose seller changes each piece on the way. The payment library keeps the first fetch it sees, so the change comes first. */
+  const buyFrom = async (change: (body: Record<string, unknown>) => void, more: object = {}) => {
+    const session = { ...(await register(1000n)), ...more }
+    tamper('/chunk', change)
+    return createBuyer(gateway.root, session, t.buyer)
+  }
+  /** Sends less text than was paid for, and signs the claim with the seller's own key. */
+  const overcharge = (body: Record<string, unknown>) => {
+    const line = { seq: Number(body['seq']), units: 4, textSha256: fingerprint('ab'), priceBase: 4n, cumulativeBase: 4n }
+    Object.assign(body, { text: 'ab', sellerSignatureHex: t.signAsSeller(line) })
+  }
+
+  it('leaves the buyer with proof when it signs a padded count, and sells nothing more', async () => {
+    let sold = 0
+    const buyer = await buyFrom((body) => {
+      sold++
+      overcharge(body)
+    })
+    const error = await buyer.ask(hi).next().catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ code: 'wrong_charge', message: expect.stringContaining('billed 4 characters but sent 2') as string })
+    const report = await checkProof((error as OverchargeError).proof, async () => t.TERMS.recipient)
+    expect(report).toMatchObject({ isProven: true, billed: 4, received: 2 })
+
+    await expect(buyer.ask(hi).next()).rejects.toMatchObject({ code: 'wrong_charge' })
+    expect(sold).toBe(1)
+  })
+
+  it.each([
+    ['no signature', undefined],
+    ['nonsense for a signature', 'ab'.repeat(64)],
+    ['a signature for another count', t.signAsSeller({ seq: 1, units: 3, textSha256: fingerprint('abcd'), priceBase: 4n, cumulativeBase: 4n })],
+  ])('is stopped when it sends %s', async (_name, sellerSignatureHex) => {
+    const buyer = await buyFrom((body) => Object.assign(body, { sellerSignatureHex }))
+    await expect(buyer.ask(hi).next()).rejects.toMatchObject({ code: 'unsigned_piece' })
+    await expect(buyer.ask(hi).next()).rejects.toMatchObject({ code: 'unsigned_piece' })
+  })
+
+  it('is caught at once when it sends text it did not sign for', async () => {
+    const buyer = await buyFrom((body) => {
       if (body['seq'] === 2) body['text'] = 'eX'
     })
-    const buyer = createBuyer(gateway.root, await register(1000n), t.buyer)
-    const chunks: PaidChunk[] = []
-    for await (const chunk of buyer.ask([{ role: 'user', content: 'hi' }])) chunks.push(chunk)
-    const { statement } = await buyer.close()
-    expect((await verifyStatement(statement!, async () => gateway.chain.closeRecord())).ok).toBe(true)
-    expect(checkReceived(statement!, chunks).problems).toEqual(['Piece 2 is billed for different text'])
+    const answer = buyer.ask(hi)
+    await answer.next()
+    await expect(answer.next()).rejects.toMatchObject({ code: 'unsigned_piece' })
+  })
+
+  it('is refused before any deposit when it does not sign its pieces', async () => {
+    tamper('/config', (body) => Object.assign(body, { asset: NATIVE_TOKEN, pieceSignature: undefined }))
+    await expect(readGatewayInfo(gateway.root)).rejects.toMatchObject({ code: 'unsigned_pieces' })
+  })
+
+  it('still sells to a session saved before sellers signed', async () => {
+    const buyer = await buyFrom((body) => void delete body['sellerSignatureHex'], { recipient: undefined })
+    expect(await buyer.ask(hi).next()).toMatchObject({ value: { text: 'abcd' } })
+  })
+
+  it('leaves a proof file in the terminal, which names the closing transaction later', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'sachet-proof-'))
+    const proofPath = join(folder, 'proof.json')
+    let output = ''
+    const write = (text: string) => void (output += text)
+    const questions = ['hi', '/close']
+    const io = { question: async () => questions.shift() ?? null, write, statementPath: join(folder, 'bill.json') }
+    await runChat(keepProof(await buyFrom(overcharge), proofPath, write), { maxPromptChars: 8000, naira: null }, io)
+    const proof = parseProof(await readFile(proofPath, 'utf8'))
+    await rm(folder, { recursive: true })
+    expect(proof).toMatchObject({ text: 'ab', piece: { units: 4 }, seller: t.TERMS.recipient, closedTx: t.CLOSE_TX })
+    expect(output).toContain(`pnpm verify ${proofPath}`)
+    expect(output).toContain('Piece 1 is billed as 4 characters, but holds 2')
   })
 
   it('is caught when it sends an unpaid piece at the last price', async () => {

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { formatTokens, minimumDeposit } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
-import { finishSession, runChat } from './chat.js'
+import { finishSession, keepProof, runChat } from './chat.js'
 import { createBuyer, openSession, readGatewayInfo } from './client.js'
 import { readCloseFromHorizon } from './horizon.js'
 import { createProxy } from './proxy.js'
@@ -12,6 +12,7 @@ import { EXIT, runVerify } from './verify.js'
 
 const DEPOSIT = 10_000_000n
 const STATEMENT_PATH = 'sachet-statement.json'
+const PROOF_PATH = 'sachet-proof.json'
 const PROXY_PORT = Number(process.env['PROXY_PORT'] || 8788)
 
 const [command, path] = process.argv.slice(2)
@@ -25,7 +26,7 @@ if (command === 'verify' && path) {
     process.exitCode = 1
   }
 } else {
-  console.error('Usage: pnpm verify <statement.json>\n       pnpm chat\n       pnpm proxy')
+  console.error('Usage: pnpm verify <statement.json or proof.json>\n       pnpm chat\n       pnpm proxy')
   process.exitCode = EXIT.unchecked
 }
 
@@ -47,14 +48,14 @@ async function start() {
   }
   if (info.modelHost) console.log(`Your questions are sent to ${info.modelHost}, which runs the model. Do not type anything private.`)
   const funder = await createFundedAccount()
+  const io = { write: (text: string) => void process.stdout.write(text), statementPath: STATEMENT_PATH }
   const open = async (depositBase: bigint) => {
     const commitmentKey = Keypair.random()
     const session = await openSession(url, info, { funder, commitmentKey }, depositBase)
     console.log(`Channel ${session.channelId}`)
-    return createBuyer(url, session, commitmentKey)
+    return keepProof(createBuyer(url, session, commitmentKey), PROOF_PATH, io.write)
   }
   const buyer = await open(DEPOSIT)
-  const io = { write: (text: string) => void process.stdout.write(text), statementPath: STATEMENT_PATH }
   const reopen = async (depositBase: bigint) => {
     requireSameOffer(info, await readGatewayInfo(url))
     return open(depositBase)

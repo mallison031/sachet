@@ -8,7 +8,8 @@ import { Progress } from './Progress.js'
 import { Recovery } from './Recovery.js'
 import { EmptyWallet, explain, isUnfinished, load, open, type Saved } from './session.js'
 import { TopUp } from './TopUp.js'
-import { connectWallet, prepareWallet, shortAddress, WALLETS, type WalletId, type WalletRef } from './wallet.js'
+import { shortAddress } from './short-address.js'
+import { connectWallet, prepareWallet, WALLETS, type WalletId, type WalletRef } from './wallet.js'
 
 const DEPOSITS = [10_000_000n, 20_000_000n, 50_000_000n]
 const WALLET_IDS = Object.keys(WALLETS) as WalletId[]
@@ -82,10 +83,10 @@ export function StartView({ info, problem, previous, onRetry, onOpened, onCheckB
       <div className="pack">
         <h1>Sachet</h1>
         <div className="pitch">
-          <p><strong>Pay for AI by the piece, and check the bill yourself.</strong></p>
+          <p><strong>Pay for AI by the piece, with a bill both sides sign.</strong></p>
           <p>Put down a small deposit, pay for each piece of an answer as it arrives, and take back what you don’t use. No monthly plan.</p>
-          <p>Sachet does not make the AI. It adds a way to pay for it that you can check: if anyone changes the amounts on your bill, your own browser catches it.</p>
-          <button type="button" className="quiet" onClick={onCheckBill} disabled={step !== null}>See a real bill and a forged one</button>
+          <p>Sachet does not make the AI. Your browser counts every character, and the seller signs every piece. If the seller bills too much, you hold the proof.</p>
+          <button type="button" className="quiet" onClick={onCheckBill} disabled={step !== null}>Check a real bill, a forged one and a proof</button>
         </div>
 
         {info && !unfinished && (

@@ -18,7 +18,7 @@ import {
   startRecovery,
   type Signer,
 } from '@sachet/cli/testnet'
-import { formatTokens, parseStatement, serializeStatement, type Statement } from '@sachet/core'
+import { formatTokens, parseStatement, serializeStatement, type OverchargeProof, type Statement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { Store } from 'mppx'
 import { getTestMoney } from './free-money.js'
@@ -53,6 +53,8 @@ export interface Saved {
   closed: { txHash: string | null; statement: Statement | null } | null
   /** Ledger from which the deposit can be taken back without the gateway. */
   recoverFrom: number | null
+  /** Kept when the seller billed too much. Nothing more is bought in this session. */
+  proof: OverchargeProof | null
 }
 
 /** Reads the saved session, or null when there is none or it cannot be read. */
@@ -60,11 +62,12 @@ export function load(): Saved | null {
   const text = localStorage.getItem(KEY)
   if (!text) return null
   try {
-    const stored = JSON.parse(text, (_key, value: unknown) =>
-      typeof value === 'string' && /^\d+n$/.test(value) ? BigInt(value.slice(0, -1)) : value,
+    // Only amounts are read as numbers, because a question or an answer can also be text like "2n".
+    const stored = JSON.parse(text, (key, value: unknown) =>
+      key.endsWith('Base') && typeof value === 'string' && /^\d+n$/.test(value) ? BigInt(value.slice(0, -1)) : value,
     ) as Saved & { closed: { statement: string | null } | null }
-    // Sessions saved before wallets could be connected lack these two.
-    const saved = { ...stored, wallet: stored.wallet ?? null, pendingDeposit: stored.pendingDeposit ?? null }
+    // Sessions saved by older versions lack these.
+    const saved = { ...stored, wallet: stored.wallet ?? null, pendingDeposit: stored.pendingDeposit ?? null, proof: stored.proof ?? null }
     if (!saved.closed) return saved
     const { statement } = saved.closed
     return { ...saved, closed: { ...saved.closed, statement: statement ? parseStatement(statement) : null } }
@@ -123,6 +126,7 @@ function blank(funderSecret: string | null, wallet: WalletRef | null): Saved {
     turns: [],
     closed: null,
     recoverFrom: null,
+    proof: null,
   }
 }
 

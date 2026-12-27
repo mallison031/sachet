@@ -8,6 +8,9 @@ import {
   termsBytes,
   UNIT_DEFINITION,
   countCharacters,
+  claimFrom,
+  PIECE_SIGNATURE,
+  type OverchargeProof,
   type Statement,
 } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
@@ -37,6 +40,8 @@ const infoSchema = z.object({
   chunkUnits: z.number().int().positive(),
   /** What one unit is. Older gateways do not say. */
   unitDefinition: z.string().optional(),
+  /** How the seller signs each piece. Older gateways do not sign. */
+  pieceSignature: z.string().optional(),
   model: z.string(),
   /** Who else reads each question, when the model is not beside the gateway. Older gateways do not say. */
   modelHost: z.string().nullish(),
@@ -60,6 +65,7 @@ const chunkSchema = z.union([
     units: z.number().int().positive(),
     text: z.string(),
     paidBase: base,
+    sellerSignatureHex: z.string().optional(),
   }),
 ])
 const closeSchema = z.object({ closedTx: z.string().nullable(), statement: statementSchema.nullable() })
@@ -81,6 +87,8 @@ export interface OpenSession {
   /** Added once, to the first payment. Missing means none. */
   openingFeeBase?: bigint | undefined
   model: string
+  /** The account that gets paid, which also signs each piece. Sessions saved before 28 Dec 2026 lack it, and their pieces are not checked for a signature. */
+  recipient?: string | undefined
 }
 
 /** A piece of the answer that has been paid for. */
@@ -91,6 +99,8 @@ export interface PaidChunk {
   priceBase: bigint
   /** Total paid in the session so far. */
   paidBase: bigint
+  /** The seller's signature on this piece. */
+  sellerSignatureHex?: string | undefined
 }
 
 /** One message of the conversation. */
@@ -109,6 +119,18 @@ export class GatewayError extends Error {
   }
 }
 
+/** The seller billed more characters than it sent, and signed that claim. */
+export class OverchargeError extends GatewayError {
+  constructor(
+    readonly proof: OverchargeProof,
+    /** The piece itself. It was paid for, so it belongs in the buyer's own record. */
+    readonly chunk: PaidChunk,
+  ) {
+    const { units } = proof.piece
+    super('wrong_charge', `The seller billed ${units} ${units === 1 ? 'character' : 'characters'} but sent ${countCharacters(proof.text)}. You hold proof, signed by the seller. Close this session.`)
+  }
+}
+
 /** Reads a gateway's terms, and refuses ones that could cost the buyer the deposit. */
 export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   const info = infoSchema.parse(await readJson(await fetch(`${url}/v1/config`)))
@@ -120,6 +142,9 @@ export async function readGatewayInfo(url: string): Promise<GatewayInfo> {
   }
   if (info.unitDefinition !== UNIT_DEFINITION) {
     throw new GatewayError('unknown_unit', 'This seller does not charge by the character, so Sachet cannot check its count.')
+  }
+  if (info.pieceSignature !== PIECE_SIGNATURE) {
+    throw new GatewayError('unsigned_pieces', 'This seller does not sign what it sends, so you could not prove a wrong count.')
   }
   if (info.chunkUnits > MAX_CHUNK_UNITS) {
     throw new GatewayError('large_chunks', `This seller sells more than ${MAX_CHUNK_UNITS} characters at a time, which puts too much of your deposit at risk.`)
@@ -163,7 +188,7 @@ export async function openSession(
  */
 export async function registerChannel(
   url: string,
-  info: Pick<GatewayInfo, 'pricePer1kUnitsBase' | 'openingFeeBase' | 'chunkUnits' | 'model'>,
+  info: Pick<GatewayInfo, 'pricePer1kUnitsBase' | 'openingFeeBase' | 'chunkUnits' | 'model' | 'recipient'>,
   commitmentKey: Keypair,
   channelId: string,
   openedTx: string,
@@ -185,7 +210,7 @@ export async function registerChannel(
   if (chunkUnits > info.chunkUnits) {
     throw new GatewayError('chunk_size_changed', 'The seller now sells more characters at a time than it advertised.')
   }
-  return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model }
+  return { id, channelId, openedTx, depositBase, chunkUnits, pricePer1kUnitsBase, openingFeeBase, model, recipient: info.recipient }
 }
 
 /** Drops the oldest messages until the rest fit the gateway's limits. Always keeps the last one. */
@@ -233,6 +258,9 @@ export function createBuyer(
   let signed: Payment | null = null
   /** Signed for, but its text has not arrived. */
   let missing: Payment | null = null
+  /** Why this seller cannot be trusted any more. Nothing more is bought from it in this session. */
+  let refusal: GatewayError | null = null
+  const refuse = (error: GatewayError) => (refusal = error)
   const mppx = Mppx.create({
     polyfill: false,
     maxPaymentRetries: 1,
@@ -299,6 +327,7 @@ export function createBuyer(
 
   return {
     async *ask(messages) {
+      if (refusal) throw refusal
       // Asking again is the buyer's own choice to go on without a chunk that was lost.
       missing = null
       await post(`${path}/chat`, { messages })
@@ -306,14 +335,21 @@ export function createBuyer(
         const { chunk, payment } = await nextChunk()
         if (chunk.done) return
         missing = null
-        const { seq, units, text, paidBase } = chunk
-        const priceBase = paymentPrice(payment?.isFirst ?? false, units, session)
+        const { seq, units, text, paidBase, sellerSignatureHex } = chunk
+        const claim = session.recipient && claimFrom(session.recipient, session.channelId, UNIT_DEFINITION, { ...chunk, priceBase: payment?.amount ?? 0n })
         // The buyer counts the text, so a padded count is caught here, before the next payment.
-        const isPadded = units > maxUnits || units !== countCharacters(text)
-        if (payment?.amount !== priceBase || payment.total !== paidBase || isPadded) {
-          throw new GatewayError('wrong_charge', 'The seller charged for something it did not send. Close this session.')
+        const counted = countCharacters(text)
+        if (claim && units > counted) {
+          throw refuse(new OverchargeError(claim, { seq, units, text, paidBase, priceBase: claim.piece.priceBase, sellerSignatureHex }))
         }
-        yield { seq, units, text, paidBase, priceBase }
+        const priceBase = paymentPrice(payment?.isFirst ?? false, units, session)
+        if (payment?.amount !== priceBase || payment.total !== paidBase || units > maxUnits || units !== counted) {
+          throw refuse(new GatewayError('wrong_charge', 'The seller charged for something it did not send. Close this session.'))
+        }
+        if (!claim && session.recipient) {
+          throw refuse(new GatewayError('unsigned_piece', 'The seller did not sign what it sent. Close this session.'))
+        }
+        yield { seq, units, text, paidBase, priceBase, sellerSignatureHex }
       }
     },
     async close() {

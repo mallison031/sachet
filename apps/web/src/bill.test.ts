@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { verifyStatement, type CloseRecord } from '@sachet/core'
+import { checkProof, verifyStatement, type CloseRecord } from '@sachet/core'
 import { describe, expect, it } from 'vitest'
-import { doublePrices, readBill } from './bill.js'
+import { doublePrices, readBill, readProof } from './bill.js'
 import { plainName } from './check-names.js'
 
 const sample = readBill(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
@@ -37,5 +37,22 @@ describe('checking a bill', () => {
   it('explains a file that is not a bill', () => {
     expect(() => readBill('hello')).toThrow('not a Sachet bill')
     expect(() => readBill('{}')).toThrow('not a Sachet bill')
+  })
+})
+
+describe('checking a proof', () => {
+  const text = readFileSync(new URL('../../../docs/sample-proof.json', import.meta.url), 'utf8')
+  const proof = readProof(text)
+
+  it('proves the real sample, from our own seller that we made cheat', async () => {
+    expect(await checkProof(proof, async () => proof.seller)).toMatchObject({ isProven: true, billed: 12, received: 10 })
+  })
+
+  it('explains a damaged file', () => {
+    expect(() => readProof(text.replace('"units": 12', '"units": "many"'))).toThrow('damaged')
+  })
+
+  it('has everyday words for the seller’s signatures', () => {
+    expect(plainName('Seller signatures are valid')).toBe('The seller signed every piece')
   })
 })

@@ -1,0 +1,17 @@
+{
+  "kind": "sachet-overcharge-proof",
+  "schemaVersion": 1,
+  "seller": "GAYOKHJTEZDIYAN26Z3M5YJV3LIXCWV6GGEJ4PP7V7AU2QH27WWKIPMK",
+  "channelId": "CBQY5BGNTDO2Q4ZR6F4BGLYNM4UHIPMGAAKOTBD2LMQBVSLILCGO53KN",
+  "unitDefinition": "one character (Unicode code point) of the answer",
+  "piece": {
+    "seq": 3,
+    "units": 12,
+    "textSha256": "4f9fc57377ba5f1112c3219eca4fa95ddd93136276e36dd9d436091cd7610e31",
+    "priceBase": "300",
+    "cumulativeBase": "25850"
+  },
+  "text": "Bonne nuit",
+  "sellerSignatureHex": "4953b802faf9ec32cd2e2c780af0d9bcd87d6c65834c99deaa23b081949e1f41ad71cd135ad48e6cf9f66c6831ff07cf68a92efe2b0c0c8f03f8b5d2389ab907",
+  "closedTx": "c65e5d818d544c02fd6e2a619985470f75f861dd0bd41ef8c164edcf48213ea0"
+}

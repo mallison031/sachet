@@ -1,8 +1,9 @@
-import { fitHistory, type GatewayInfo, type PaidChunk } from '@sachet/cli/client'
+import { fitHistory, OverchargeError, type GatewayInfo, type PaidChunk } from '@sachet/cli/client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Answer } from './Answer.js'
 import { Meter } from './Meter.js'
 import { Progress } from './Progress.js'
+import { ProofNotice } from './ProofNotice.js'
 import { Recovery } from './Recovery.js'
 import { buyerFor, explain, payerName, toMessages, type Saved, type Turn } from './session.js'
 
@@ -65,7 +66,7 @@ export function Chat({ saved, info, onChange }: Props) {
     if (!text || busy) return
     const asked: Turn[] = [...turns, { role: 'user', text }]
     const answer: PaidChunk[] = []
-    const show = () => onChange({ ...saved, turns: [...asked, { role: 'assistant', chunks: [...answer] }] })
+    const show = (more: Partial<Saved> = {}) => onChange({ ...saved, turns: [...asked, { role: 'assistant', chunks: [...answer] }], ...more })
     stopped.current = false
     setDraft('')
     setFailure(null)
@@ -79,7 +80,12 @@ export function Chat({ saved, info, onChange }: Props) {
         if (stopped.current) break
       }
     } catch (error) {
-      setFailure(explain(error))
+      if (error instanceof OverchargeError) {
+        answer.push(error.chunk)
+        show({ proof: error.proof })
+      } else {
+        setFailure(explain(error))
+      }
     } finally {
       setBusy(null)
     }
@@ -162,12 +168,13 @@ export function Chat({ saved, info, onChange }: Props) {
           <div ref={end} />
         </div>
 
+        {saved.proof && <ProofNotice proof={saved.proof} />}
         {failure && <p className="notice" role="alert">{failure}</p>}
         {(closeFailed || saved.recoverFrom !== null) && <Recovery saved={saved} onChange={onChange} />}
 
         {busy === 'closing' && <Progress step="Closing on Stellar" hint="Your change is on its way back. This usually takes about 10 seconds." />}
         <form
-          hidden={busy === 'closing'}
+          hidden={busy === 'closing' || saved.proof !== null}
           onSubmit={(event) => {
             event.preventDefault()
             void ask()

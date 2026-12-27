@@ -10,6 +10,8 @@
     "start": "tsx scripts/start.ts",
     "dev:web": "pnpm --filter @sachet/web dev",
     "build:web": "pnpm --filter @sachet/web build",
+    "build:pages": "pnpm --filter @sachet/web build:pages && tsx scripts/pack-bill.ts",
+    "channels": "tsx scripts/channels.ts",
     "dev:gateway": "tsx --env-file-if-exists=.env apps/gateway/src/index.ts",
     "chat": "tsx packages/cli/src/index.ts chat",
     "proxy": "tsx packages/cli/src/index.ts proxy",

@@ -5,6 +5,7 @@ const PLAIN_NAMES: Record<string, string> = {
   'The buyer signed this price list': 'The buyer agreed to this price list',
   'Vouchers match the running total': 'Each payment adds the right amount',
   'Voucher signatures are valid': 'The buyer approved every payment',
+  'Seller signatures are valid': 'The seller signed every piece',
   'Totals add up': 'The totals add up',
   'Closing transaction matches the chain': 'The final payment matches Stellar’s public record',
 }

@@ -1,4 +1,4 @@
-import { GatewayError, type Buyer, type GatewayInfo, type PaidChunk } from './client.js'
+import { GatewayError, OverchargeError, type Buyer, type GatewayInfo, type PaidChunk } from './client.js'
 
 /** How to open and finish the sessions behind one deposit. */
 export interface RenewOptions {
@@ -44,10 +44,18 @@ export function createRenewingBuyer({ buyer, depositBase, minimumBase, open, fin
   }
 
   async function* buy(messages: Parameters<Buyer['ask']>[0]): AsyncGenerator<PaidChunk> {
-    for await (const chunk of buyer.ask(messages)) {
+    const record = (chunk: PaidChunk) => {
       received.push(chunk)
       leftBase -= chunk.priceBase
-      yield chunk
+    }
+    try {
+      for await (const chunk of buyer.ask(messages)) {
+        record(chunk)
+        yield chunk
+      }
+    } catch (error) {
+      if (error instanceof OverchargeError) record(error.chunk)
+      throw error
     }
   }
 

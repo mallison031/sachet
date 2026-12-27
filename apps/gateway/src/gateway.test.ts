@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseStatement, verifyStatement } from '@sachet/core'
+import { fingerprint, isPieceSignatureValid, parseStatement, PIECE_SIGNATURE, UNIT_DEFINITION, verifyStatement } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as t from './testing.js'
@@ -549,5 +549,70 @@ describe('restarts', () => {
     const response = await first.payer.fetch(`${second.url}/sessions/${id}/chunk`, { method: 'POST' })
     expect(await read(response)).toMatchObject({ seq: 2, paidBase: '8' })
     expect(second.store.vouchers(id).map(({ cumulativeBase }) => cumulativeBase)).toEqual([4n, 8n])
+  })
+})
+
+describe('the seller’s signature', () => {
+  const isSigned = (chunk: Record<string, unknown>, priceBase: bigint) =>
+    isPieceSignatureValid(t.TERMS.recipient, t.channelId, UNIT_DEFINITION, {
+      seq: Number(chunk['seq']),
+      units: Number(chunk['units']),
+      textSha256: fingerprint(String(chunk['text'])),
+      priceBase,
+      cumulativeBase: BigInt(String(chunk['paidBase'])),
+    }, String(chunk['sellerSignatureHex']))
+
+  it('comes with every piece, from the account that gets paid', async () => {
+    const gateway = await start()
+    const id = await gateway.register()
+    await gateway.say(id)
+    const first: Record<string, unknown> = await read(await gateway.buy(id))
+    expect(isSigned(first, 4n)).toBe(true)
+    // The same piece sent again carries the same signature.
+    expect(await (await fetch(`${gateway.url}/sessions/${id}/last-chunk`)).json()).toMatchObject({ sellerSignatureHex: first['sellerSignatureHex'] })
+    expect(isSigned(await read(await gateway.buy(id)), 2n)).toBe(true)
+  })
+
+  it('is announced before anyone deposits', async () => {
+    const gateway = await start()
+    expect(await (await fetch(`${gateway.url}/config`)).json()).toMatchObject({ pieceSignature: PIECE_SIGNATURE, recipient: t.TERMS.recipient })
+  })
+
+  it('is not made again each time someone reads the bill', async () => {
+    const onSign = vi.fn()
+    const gateway = await start({ onSign })
+    const id = await gateway.register()
+    await gateway.say(id)
+    await gateway.buy(id)
+    await gateway.buy(id)
+    await gateway.post(`/sessions/${id}/close`)
+    // Two pieces, signed once when sold and once for the bill.
+    expect(onSign).toHaveBeenCalledTimes(4)
+    const bills = await Promise.all([1, 2, 3].map(async () => (await fetch(`${gateway.url}/sessions/${id}/statement`)).text()))
+    expect(new Set(bills).size).toBe(1)
+    expect(onSign).toHaveBeenCalledTimes(4)
+  })
+
+  it('is on every line of the bill, also after a restart', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'sachet-signed-'))
+    const path = join(folder, 'gateway.db')
+    const before = await start({ path })
+    const id = await before.register()
+    await before.say(id)
+    const sold: unknown[] = [(await read(await before.buy(id)) as Record<string, unknown>)['sellerSignatureHex']]
+    sold.push((await read(await before.buy(id)) as Record<string, unknown>)['sellerSignatureHex'])
+    await before.stop()
+    running.splice(running.indexOf(before), 1)
+
+    const after = await start({ path, chain: before.chain })
+    await after.post(`/sessions/${id}/close`)
+    const statement = parseStatement(await (await fetch(`${after.url}/sessions/${id}/statement`)).text())
+    expect(statement.chunks.map(({ sellerSignatureHex }) => sellerSignatureHex)).toEqual(sold)
+    const { ok, checks } = await verifyStatement(statement, async () => after.chain.closeRecord())
+    expect(ok).toBe(true)
+    expect(checks.map(({ name }) => name)).toContain('Seller signatures are valid')
+    await after.stop()
+    running.splice(running.indexOf(after), 1)
+    await rm(folder, { recursive: true })
   })
 })

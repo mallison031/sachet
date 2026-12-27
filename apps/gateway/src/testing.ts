@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net'
-import { CHANNEL_WASM_HASH, commitmentBytes, termsBytes, UNIT_DEFINITION, type CloseRecord } from '@sachet/core'
+import { CHANNEL_WASM_HASH, commitmentBytes, signPiece, termsBytes, UNIT_DEFINITION, type CloseRecord, type PieceLine } from '@sachet/core'
 import { stellar } from '@stellar/mpp/channel/client'
 import { Keypair, StrKey, rpc, xdr } from '@stellar/stellar-sdk'
 import { Mppx } from 'mppx/client'
@@ -42,8 +42,11 @@ function registrationFor(prices: Pick<Config, 'CHUNK_UNITS' | 'PRICE_PER_1K_UNIT
   }
 }
 
-/** Prices the test gateway has unless a test changes them. */
-export const TERMS = { model: 'fake', chunkUnits: 4, pricePer1kUnitsBase: 1000n }
+/** Signs a piece as the test gateway does, for tests where the seller lies and signs the lie. */
+export const signAsSeller = (line: PieceLine) => signPiece(signer, channelId, UNIT_DEFINITION, line)
+
+/** What the test gateway offers unless a test changes it. */
+export const TERMS = { model: 'fake', chunkUnits: 4, pricePer1kUnitsBase: 1000n, recipient: signer.publicKey() }
 
 /** Fits a gateway with the default test prices. */
 export const registration = registrationFor({
@@ -133,6 +136,8 @@ export interface GatewayOptions {
   upstream?: Upstream
   chain?: FakeChain
   path?: string
+  /** Called each time the seller signs a piece. */
+  onSign?: () => void
 }
 
 /** Starts a real HTTP gateway. Prices are 1 base unit per piece, 4 pieces per chunk, no opening charge. */
@@ -155,6 +160,10 @@ export async function startGateway(options: GatewayOptions = {}) {
     chain,
     upstream: options.upstream ?? fixedModel(['a', 'b', 'c', 'd', 'e', 'f']),
     recipient: signer.publicKey(),
+    signPiece: (...piece) => {
+      options.onSign?.()
+      return signPiece(signer, ...piece)
+    },
     log: (message) => logs.push(message),
   }
   const sessions = new SessionService(deps)

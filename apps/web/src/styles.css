@@ -65,7 +65,8 @@ a:hover { opacity: 0.8; }
 }
 
 /* Liquid Glass Buttons + F. Aurora Fill Slide (700ms ease-out) */
-button {
+button,
+.button {
   position: relative;
   overflow: hidden;
   display: inline-flex;
@@ -119,7 +120,8 @@ button.is-filling::before {
   100% { transform: translateX(102%); opacity: 0; }
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+.button:hover {
   background: var(--aurora-touch);
   transform: translateY(-2px);
   box-shadow:
@@ -136,7 +138,8 @@ button:disabled {
   opacity: 0.58;
 }
 
-button.quiet {
+button.quiet,
+.button.quiet {
   color: var(--aurora-secondary);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -145,7 +148,8 @@ button.quiet {
     0 8px 24px rgba(0, 0, 0, 0.24);
 }
 
-button.quiet:hover:not(:disabled) {
+button.quiet:hover:not(:disabled),
+.button.quiet:hover {
   background: var(--glass-bg-strong);
   border-color: var(--touch-border);
   color: var(--aurora-secondary);
@@ -153,6 +157,9 @@ button.quiet:hover:not(:disabled) {
     inset 0 1px 0 var(--glass-highlight),
     0 12px 28px rgba(56, 189, 248, 0.16);
 }
+
+.button { text-decoration: none; }
+.button:hover { opacity: 1; }
 
 /* 2. Button Loading Dots (700ms ease-out) */
 .btn-dots {
@@ -312,7 +319,8 @@ button.quiet:hover:not(:disabled) {
   color: rgba(237, 238, 247, 0.82);
 }
 
-.payer button {
+.payer button,
+button.link {
   padding: 0.25rem 0;
   min-height: 2.5rem;
   color: var(--aurora-touch);
@@ -323,8 +331,10 @@ button.quiet:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
-.payer button::before { display: none; }
-.payer button:hover:not(:disabled) {
+.payer button::before,
+button.link::before { display: none; }
+.payer button:hover:not(:disabled),
+button.link:hover:not(:disabled) {
   background: none;
   box-shadow: none;
   opacity: 0.8;
@@ -747,6 +757,29 @@ textarea:focus {
   border-color: transparent;
 }
 
+/* Front door of the public page */
+.welcome {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 3.5rem;
+}
+.welcome-words { display: grid; gap: 1.1rem; justify-items: start; }
+.welcome h1 { font-size: clamp(2.3rem, 4.6vw, 3.6rem); font-weight: 700; text-wrap: balance; }
+.welcome .actions { margin-top: 0.4rem; }
+.brand { font-family: var(--font-primary); font-size: 1.35rem; font-weight: 700; color: var(--aurora-touch); }
+.welcome video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  border: 1px solid var(--touch-border);
+  background: var(--aurora-primary);
+}
+
 /* Receipt / Statement / Bill Checker */
 .receipt {
   max-width: 44rem;
@@ -807,14 +840,30 @@ textarea:focus {
 .replay ol { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
 .replay li { display: grid; gap: 0.2rem; padding-left: 0.9rem; border-left: 3px solid var(--aurora-touch); }
 .replay li p { white-space: pre-line; overflow-wrap: anywhere; }
-.replay li[data-ok='false'] { border-color: #ff8a8a; }
-.replay li[data-ok='false'] small { color: #ff8a8a; font-weight: 700; }
+.replay li[data-ok='false'] { border-color: var(--aurora-secondary); }
+.replay li[data-ok='false'] small { font-weight: 700; opacity: 1; }
+.replay li[data-ok='false'] small::before { content: '✕ '; }
+
+.proof {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1.25rem;
+  border: 1px solid var(--touch-border);
+  border-radius: 14px;
+  background: var(--touch-soft);
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
   .meter li { animation: hang var(--dur) var(--ease); }
   .track > div { animation: fill var(--seconds) var(--ease); }
   @keyframes fill { from { transform: scaleX(var(--from)); } }
   @keyframes hang { from { transform: translateY(-24%); opacity: 0; } }
+}
+
+@media (max-width: 62rem) {
+  .welcome { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
 }
 
 @media (max-width: 56rem) {

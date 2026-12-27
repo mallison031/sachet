@@ -44,3 +44,13 @@ jobs:
           if docker run --rm sachet 2> refusal.txt; then exit 1; fi
           grep 'No data folder' refusal.txt
           grep 'UPSTREAM_MODEL is not set' refusal.txt
+      # The one command in the README. It needs Stellar's free test money, so an outage there must not fail our checks.
+      - name: docker compose up
+        continue-on-error: true
+        run: |
+          for try in 1 2 3; do
+            docker compose up --detach --wait --wait-timeout 180 && break
+            docker compose logs && docker compose down && sleep 20
+          done
+          curl --fail --silent http://localhost:8787/v1/config | grep '"network":"testnet"'
+          curl --fail --silent http://localhost:8787/ | grep '<title>Sachet'

@@ -1,6 +1,7 @@
 import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
 import { commitmentBytes } from './commitment.js'
+import { signPiece } from './piece-signature.js'
 import { paymentPrice } from './pricing.js'
 import { buildStatement, parseStatement, serializeStatement } from './statement.js'
 import { termsBytes } from './terms.js'
@@ -187,5 +188,42 @@ describe('an opening charge', () => {
     expect(report.checks.filter(({ problems }) => problems.length > 0)).toMatchObject([
       { name: 'Chunk prices match the price list', problems: ['Chunk 2 costs 25025, expected 25'] },
     ])
+  })
+})
+
+describe('a bill signed by the seller too', () => {
+  const seller = Keypair.random()
+  const unit = 'one piece'
+  /** The same bill, paid to a seller who signs every line. */
+  const signedBill = () => {
+    const statement = makeStatement(2)
+    statement.session.recipient = seller.publicKey()
+    for (const chunk of statement.chunks) chunk.sellerSignatureHex = signPiece(seller, channelId, unit, chunk)
+    return statement
+  }
+  const check = async (statement: Statement) => {
+    const close = closeFor(statement)
+    close.transfers[0]!.to = statement.session.recipient
+    const { ok, checks } = await verifyStatement(parseStatement(serializeStatement(statement)), async () => close)
+    return { ok, names: checks.map(({ name }) => name), problems: checks.flatMap(({ problems }) => problems) }
+  }
+
+  it('passes, with one check more than a bill signed by the buyer only', async () => {
+    const { ok, names } = await check(signedBill())
+    expect(ok).toBe(true)
+    expect(names).toContain('Seller signatures are valid')
+    expect((await check(makeStatement(2))).names).toHaveLength(names.length - 1)
+  })
+
+  it('fails when one line loses its signature', async () => {
+    const statement = signedBill()
+    delete statement.chunks[1]!.sellerSignatureHex
+    expect(await check(statement)).toMatchObject({ ok: false, problems: ['Piece 2 is not signed by the seller'] })
+  })
+
+  it('fails when a line is changed after the seller signed it, even if the sums still add up', async () => {
+    const statement = signedBill()
+    statement.chunks[1]!.textSha256 = 'cd'.repeat(32)
+    expect(await check(statement)).toMatchObject({ ok: false, problems: ['Piece 2 is not signed by the seller'] })
   })
 })

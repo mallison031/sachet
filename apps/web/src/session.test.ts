@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import type { GatewayInfo } from '@sachet/cli/client'
+import { parseProof } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Approve } from './wallet.js'
@@ -26,7 +28,7 @@ const client = vi.hoisted(() => ({ openSession: vi.fn(), registerChannel: vi.fn(
 vi.mock('@sachet/cli/testnet', () => testnet)
 vi.mock('@sachet/cli/client', () => ({ ...client, createBuyer: vi.fn(), GatewayError: class extends Error {} }))
 
-const { beginRecovery, EmptyWallet, explain, isUnfinished, load, open, payerAddress, readyTestWallet } = await import('./session.js')
+const { beginRecovery, EmptyWallet, explain, isUnfinished, load, open, payerAddress, readyTestWallet, save } = await import('./session.js')
 
 const info = {} as GatewayInfo
 const wallet = { id: 'varial' as const, address: Keypair.random().publicKey() }
@@ -150,4 +152,23 @@ test('a top-up never replaces a session that holds a deposit', async () => {
   const saved = await openWith(null)
   expect(() => readyTestWallet(saved)).toThrow('still holds a deposit')
   expect(load()).toMatchObject({ commitmentSecret: saved.commitmentSecret })
+})
+
+test('a saved chat keeps text that looks like a number with an n', async () => {
+  const saved = await openWith(null)
+  const chunk = { seq: 1, units: 2, text: '2n', paidBase: 26_600n, priceBase: 26_600n }
+  save({ ...saved, turns: [{ role: 'user', text: '5n' }, { role: 'assistant', chunks: [chunk] }] })
+  expect(load()?.turns).toEqual([{ role: 'user', text: '5n' }, { role: 'assistant', chunks: [chunk] }])
+})
+
+test('a proof of overcharging survives a reload, and older sessions have none', async () => {
+  const saved = await openWith(null)
+  expect(saved.proof).toBeNull()
+  const proof = parseProof(readFileSync(new URL('../../../docs/sample-proof.json', import.meta.url), 'utf8'))
+  save({ ...saved, proof })
+  expect(load()?.proof).toEqual(proof)
+  const older = JSON.parse(items.get('sachet:session') ?? '{}') as Record<string, unknown>
+  delete older['proof']
+  items.set('sachet:session', JSON.stringify(older))
+  expect(load()).toMatchObject({ proof: null, session })
 })

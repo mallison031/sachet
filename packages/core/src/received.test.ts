@@ -49,3 +49,12 @@ it('finds a payment billed for more characters than arrived', () => {
   expect(billFor(0)).toEqual([])
   expect(billFor(1)).toEqual([expect.stringContaining('Piece 1 is billed as')])
 })
+
+it('finds a line that lost the signature the seller gave with the piece', () => {
+  const signed = received.map((chunk) => ({ ...chunk, sellerSignatureHex: 'ab'.repeat(64) }))
+  const lines = statement.chunks.map((line) => ({ ...line, sellerSignatureHex: 'ab'.repeat(64) }))
+  expect(checkReceived({ ...statement, chunks: lines }, signed).problems).toEqual([])
+  expect(checkReceived({ ...statement, chunks: [{ ...lines[0]!, sellerSignatureHex: undefined }, ...lines.slice(1)] }, signed).problems).toEqual([
+    'Piece 1 lost the seller’s signature',
+  ])
+})

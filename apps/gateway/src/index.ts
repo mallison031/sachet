@@ -1,3 +1,4 @@
+import { signPiece } from '@sachet/core'
 import { Keypair } from '@stellar/stellar-sdk'
 import { testnetChain } from './channel.js'
 import { loadConfig } from './config.js'
@@ -22,6 +23,7 @@ const deps: Dependencies = {
     reportUsage: config.HOSTED_UNIT_CAP !== undefined,
   }),
   recipient: signer.publicKey(),
+  signPiece: (...piece) => signPiece(signer, ...piece),
   log: (message) => console.log(`${new Date().toISOString()} ${message}`),
 }
 const sessions = new SessionService(deps)

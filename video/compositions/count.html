@@ -1,22 +1,22 @@
 <template>
   <style>
 #root{position:absolute;inset:0;overflow:hidden}
-#count-cam{transform-origin:50% 45%}
+#count-cam{transform-origin:50% 100%}
   </style>
   <div id="root" data-composition-id="count" data-width="1920" data-height="1080">
     <div class="stage">
 <div class="band"><div class="say" id="count-say-0">A seller bills 12 characters for 10</div><div class="say" id="count-say-1">The app stops paying</div><div class="label">Pretend seller<br>No payment made</div></div>
-<div class="view"><div class="cam" id="count-cam"><video id="count-film" class="clip" src="assets/footage/count.mp4" data-start="0" data-duration="6" data-track-index="0" muted playsinline></video></div></div>
+<div class="view"><div class="cam" id="count-cam"><video id="count-film" class="clip" src="assets/footage/count.mp4" data-start="0" data-duration="5.4" data-track-index="0" muted playsinline></video></div></div>
     </div>
   </div>
   <script>
     (() => {
       const tl = gsap.timeline({ paused: true });
       tl.fromTo("#count-say-0",{opacity:0,y:16},{opacity:1,y:0,duration:.25,ease:"power2.out"},0);
-      tl.to("#count-say-0",{opacity:0,duration:.12},2.76);
-      tl.fromTo("#count-say-1",{opacity:0,y:16},{opacity:1,y:0,duration:.25,ease:"power2.out"},2.9);
+      tl.to("#count-say-0",{opacity:0,duration:.12},2.86);
+      tl.fromTo("#count-say-1",{opacity:0,y:16},{opacity:1,y:0,duration:.25,ease:"power2.out"},3.0);
 
-      tl.fromTo("#count-cam",{scale:1},{scale:1.45,duration:.6,ease:"power2.inOut"},.75);
+      tl.fromTo("#count-cam",{scale:1},{scale:1.35,duration:.6,ease:"power2.inOut"},.9);
       window.__timelines["count"] = tl;
     })();
   </script>

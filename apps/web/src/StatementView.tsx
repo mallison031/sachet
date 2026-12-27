@@ -12,9 +12,11 @@ import {
 } from '@sachet/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Checks } from './Checks.js'
+import { download } from './download.js'
 import { Money } from './Money.js'
+import { ProofNotice } from './ProofNotice.js'
 import { explain, payerAddress, payerName, type Saved } from './session.js'
-import { shortAddress } from './wallet.js'
+import { shortAddress } from './short-address.js'
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet/tx/'
 
@@ -61,6 +63,7 @@ export function StatementView({ saved, naira, onRestart }: Props) {
   return (
     <main className="receipt">
       <h1>{statement ? 'Your change is back' : 'Session closed'}</h1>
+      {saved.proof && <ProofNotice proof={txHash ? { ...saved.proof, closedTx: txHash } : saved.proof} />}
       {statement ? (
         <>
           <dl>
@@ -94,11 +97,4 @@ export function StatementView({ saved, naira, onRestart }: Props) {
       <button type="button" className="quiet" onClick={onRestart}>Start a new session</button>
     </main>
   )
-}
-
-function download(name: string, type: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: name })
-  link.click()
-  URL.revokeObjectURL(url)
 }

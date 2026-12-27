@@ -25,7 +25,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @sachet/web build:pages
+      - run: pnpm build:pages
+      - name: The package works in an empty project
+        run: |
+          mkdir "$RUNNER_TEMP/other" && cd "$RUNNER_TEMP/other"
+          npm init --yes > /dev/null
+          npm install --silent "$GITHUB_WORKSPACE/apps/web/dist/pages/sachet-bill.tgz"
+          cp "$GITHUB_WORKSPACE/scripts/try-package.mjs" .
+          node try-package.mjs "$GITHUB_WORKSPACE"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist/pages
