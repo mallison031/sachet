@@ -31,7 +31,7 @@ Closing a channel costs the gateway a network fee, so your first payment include
 
 When you finish, your browser checks the bill itself. You sign the seller's price list when you open a session, so a bill with changed prices fails, even if all its sums add up. The browser checks that signature, every price and every payment signature, then compares the total with the closing transaction on Stellar. It also compares the bill with the answer you received, so a piece that is missing, changed or never arrived shows up. Anyone else can check a bill too: the web app has a page for it that needs no wallet, session or gateway. If the gateway disappears, you can take back the money you did not spend.
 
-**What works:** a public chat anyone can open, the web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. If the connection drops for a few seconds, the app gets the paid piece again and carries on. `pnpm proxy` lets existing AI apps that accept an OpenAI-compatible server pay through Sachet. It has been run live on testnet twice, with requests sent by `curl`. No particular app has been tested.
+**What works:** a public chat anyone can open, the web app, terminal chat, gateway, bill checker and deposit recovery, all run on testnet. If the connection drops for a few seconds, the app gets the paid piece again and carries on. `pnpm proxy` lets existing AI apps that accept an OpenAI-compatible server pay through Sachet. We ran it live on testnet with `llm`, an open-source command-line AI app, and all 12 payments on the bill matched the answers the app had saved. Other apps have not been tested.
 
 **On-chain proof (Stellar testnet), from one web app session with a signed price list:**
 
@@ -41,6 +41,7 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 - A session on the public chat, with answers from `openai/gpt-oss-20b`, closed: https://stellar.expert/explorer/testnet/tx/234cbaa642b3f0b1ee95e4c0a1ea81a864d302c9e70ac078ca197f4f16c91442
 - An earlier terminal session with the opening charge, closed: https://stellar.expert/explorer/testnet/tx/d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6
 - A web app session paid from an Albedo wallet, with 0.99718 of 1 XLM returned to it, closed: https://stellar.expert/explorer/testnet/tx/5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db
+- Three requests from the AI app `llm`, paid through `pnpm proxy`, closed: https://stellar.expert/explorer/testnet/tx/db328a90ad0146d8b81f9f068fb9e37b51869d3079dbdd0978a122c1641b71f7
 - A session bought through `pnpm proxy` with answers from Qwen 2.5 0.5B, closed: https://stellar.expert/explorer/testnet/tx/6dcc4ea5b3cec05bc656f3c617a842d21f3b74f42e4e25e9ddbe3fa297388832
 - The sample bill on the live page, the first charged by the character, closed: https://stellar.expert/explorer/testnet/tx/60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26
 - The first bill with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266

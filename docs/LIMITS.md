@@ -47,7 +47,7 @@
 - The gateway does not store or log prompts or answers. The model server may.
 
 ## Using your own AI app
-- It has been run live twice, with requests from `curl`. No particular app has been tested.
+- It has been run live with one real app, the command-line tool `llm` 0.38, and twice with `curl`. No other app has been tested.
 - `pnpm proxy` takes text chat only. It refuses tools and images, and ignores settings such as temperature.
 - A `max_tokens` limit from the app is an estimate: the proxy counts four characters as one token, and stops at the end of the chunk that reaches the limit. The token numbers it reports back are estimated the same way.
 - After an idle hour it opens another session by itself. If the gateway changed its offer, or an opening fails, it stops and asks for a restart. Reopening has been run live once, with the idle limit shortened to 20 seconds. The two stops are covered by tests only.

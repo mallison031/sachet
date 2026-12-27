@@ -108,7 +108,18 @@ It opens a session with 1 test XLM and prints an address, a key and a model name
 
 The gateway closes a session after an hour without a payment. The next question then saves that bill and opens another session with only the money that was left. Each session has its own opening charge and its own bill file.
 
-It handles text chat only, with no tools or images, and answers one request at a time. It has been run live on testnet twice, once through an idle close, and all three bills verify. See [docs/EVIDENCE.md](docs/EVIDENCE.md). Those requests came from `curl`, so no particular app has been tested yet.
+It handles text chat only, with no tools or images, and answers one request at a time. We ran it live on testnet with [`llm`](https://github.com/simonw/llm) 0.38, a command-line AI app. It asked a question, asked a follow-up and summarised a file, and every payment on the bill matched the answers `llm` had saved. Other apps have not been tested. See [docs/EVIDENCE.md](docs/EVIDENCE.md).
+
+To use `llm`, add this to its `extra-openai-models.yaml`, then run `llm -m sachet --key <the key from pnpm proxy> "Your question"`:
+
+```yaml
+- model_id: sachet
+  model_name: openai/gpt-oss-20b
+  api_base: "http://127.0.0.1:8788/v1"
+  api_key_name: sachet
+```
+
+Always include `-m sachet`, also with `-c` for a follow-up. Without it, `llm` can send the question to OpenAI instead.
 
 ### Put the chat online
 

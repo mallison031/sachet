@@ -17,6 +17,23 @@ Channel `CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O`:
 
 Four payments of 64, 64, 64 and 39 characters, plus the 25,000 stroop opening charge. The buyer's app counted 231 characters, with Japanese and an emoji among them, and the bill says 231. It passed every check.
 
+## A real AI app pays through `pnpm proxy`, 27 Dec 2026
+
+The app was [`llm`](https://github.com/simonw/llm) 0.38, an open-source command-line tool made by someone else. It was not changed, only given the proxy's address, model name and key. It used the live site through a relay on our own computer, charged by the character, with answers from `openai/gpt-oss-20b`. We ran this ourselves.
+
+It asked a question about a tailor's profit, asked a follow-up that needed the first answer, and summarised `docs/BILL_FORMAT.md`.
+
+Channel `CAA3WSWMY4NPDE22EPVYZF2Q6MK4DQ2CILURHQWS5ZF5A7PAZ5DQAVLK`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | [`ab570e124a908bbf0844f126a316232b3b167e8f240862ef41dc610d7ed281b2`](https://stellar.expert/explorer/testnet/tx/ab570e124a908bbf0844f126a316232b3b167e8f240862ef41dc610d7ed281b2) |
+| Close, 42,775 paid and 9,957,225 returned | [`db328a90ad0146d8b81f9f068fb9e37b51869d3079dbdd0978a122c1641b71f7`](https://stellar.expert/explorer/testnet/tx/db328a90ad0146d8b81f9f068fb9e37b51869d3079dbdd0978a122c1641b71f7) |
+
+The answers were 106, 51 and 554 characters, sold in 12 payments. `llm` keeps its own history, so we compared that with the bill using a separate script. All 12 character counts and all 12 text hashes were the same. The bill passed `pnpm verify`.
+
+An earlier try the same day bought nothing, because our `llm` settings left out `api_key_name` and the proxy refused the key. That session closed with nothing paid.
+
 ## The first bill with a signed price list, 25 Dec 2026
 
 One terminal question, answered by Qwen 2.5 0.5B on Ollama. The bill is `piece-statement.json`, called `sample-statement.json` until 27 Dec 2026.
