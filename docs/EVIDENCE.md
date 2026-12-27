@@ -4,9 +4,22 @@ Real output from real testnet runs only.
 
 Every session here was sold by the streamed piece, the unit Sachet used until 27 Dec 2026, unless its section says otherwise.
 
+## The first bill charged by the character, 27 Dec 2026
+
+One question with `pnpm chat` on the live site, answered by `openai/gpt-oss-20b`, just after the change went live. It went through a relay on our own computer. We ran this ourselves. The bill is `sample-statement.json`.
+
+Channel `CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | [`39e757543dfb7d6ce5101140729843b91180996c1b341c635254ef02114576ad`](https://stellar.expert/explorer/testnet/tx/39e757543dfb7d6ce5101140729843b91180996c1b341c635254ef02114576ad) |
+| Close, 30,775 paid and 9,969,225 returned | [`60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26`](https://stellar.expert/explorer/testnet/tx/60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26) |
+
+Four payments of 64, 64, 64 and 39 characters, plus the 25,000 stroop opening charge. The buyer's app counted 231 characters, with Japanese and an emoji among them, and the bill says 231. It passed every check.
+
 ## The first bill with a signed price list, 25 Dec 2026
 
-One terminal question, answered by Qwen 2.5 0.5B on Ollama. The bill is `sample-statement.json`.
+One terminal question, answered by Qwen 2.5 0.5B on Ollama. The bill is `piece-statement.json`, called `sample-statement.json` until 27 Dec 2026.
 
 Channel `CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL`:
 

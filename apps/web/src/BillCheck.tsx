@@ -65,7 +65,7 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
           </section>
         )}
       </div>
-      <p>The real bill is from a test on 25 December 2026, for one short answer. A check cannot prove which model answered.</p>
+      <p>The real bill is from a test on 27 December 2026, for one short answer of 231 characters. A bill does not contain the answer, so only the buyer’s own app can count it. A check cannot prove which model answered.</p>
       {onBack ? (
         <button type="button" className="quiet" onClick={onBack}>Back</button>
       ) : (

@@ -1,61 +1,87 @@
 {
   "schemaVersion": 1,
   "session": {
-    "id": "88c870c4-cd47-4395-b59b-809201025863",
-    "channelId": "CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL",
-    "funder": "GAACSFVD6KI2UQA2ENRVFX5WXZ7WZLQRZ44GQY73LBKXOC646KM37CRF",
-    "recipient": "GDQE7WJDYRIPDFCYNMTXCSQZKMGPRDDRRDSS64RNBXCQC2Q54YHGBGFU",
-    "commitmentPubkey": "3750aa293a4802a310793e1928baf3073fe2b2132b4243fbbe59277192f5894e",
+    "id": "b8d3f193-bb98-4cb5-8aa2-a9752596e553",
+    "channelId": "CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O",
+    "funder": "GDHEXRYVCFO67IZY6LAYYBU524DTXOSTF66IQYVSIGEJALFFL3Q5CV3H",
+    "recipient": "GAKIA6DCD3APPVTGQGRLKIQNKNANZ33ECNGJTJJ5BYUQ22T7N5CTE7QY",
+    "commitmentPubkey": "8b7cdc08cb3d3233a794f738077a4625d646f425f124a0d497d404b8991db544",
     "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
     "depositBase": "10000000",
     "priceList": {
-      "model": "qwen2.5:0.5b",
-      "pricePer1kUnitsBase": "100000",
+      "model": "openai/gpt-oss-20b",
+      "pricePer1kUnitsBase": "25000",
       "openingFeeBase": "25000",
-      "unitDefinition": "one streamed piece of text from the model"
+      "unitDefinition": "one character (Unicode code point) of the answer"
     },
-    "chunkUnits": 16,
-    "openedTx": "8162b9e8d6152392e32cb90ab3b02cb52637888539d1c5a466d03fb1d08d7014",
-    "termsSignatureHex": "ee37033bf0606f51ac9513623ded582b825924eef20ffa8571d0f1adfe6bcb102e0eb444ddfab013da386c5337076692579bd443a29eccb42bd567547835b70f",
-    "createdAt": "2026-12-25T10:26:17.435Z"
+    "chunkUnits": 64,
+    "openedTx": "39e757543dfb7d6ce5101140729843b91180996c1b341c635254ef02114576ad",
+    "termsSignatureHex": "68586e0b3c4532aec6dd840aa374cb55aa9ceb002cffd2e8852df30a5ae60e2e9d0c0b7d8784178a1ce80256a26fdcc8a67c30388eb6ebfcf0ef9fc45ebddf03",
+    "createdAt": "2026-12-27T15:35:59.967Z"
   },
   "chunks": [
     {
       "seq": 1,
-      "units": 16,
-      "textSha256": "9b6e5fe67a8cc648988fc4470044e5b8f56a8140e9cc8ffbd35a65f1190d0754",
+      "units": 64,
+      "textSha256": "cc5ea1aeae315ef4a3906cd215d45d54e9f60e9be97ed3248b6a4ffca3a9fa27",
       "priceBase": "26600",
       "cumulativeBase": "26600"
     },
     {
       "seq": 2,
-      "units": 2,
-      "textSha256": "75bc30f3d93a74c5ccd5d29293f3d4f10d17a5ba7692b83211328c0fc4b3554d",
-      "priceBase": "200",
-      "cumulativeBase": "26800"
+      "units": 64,
+      "textSha256": "ed3964991a33eec34bb467482e780a5cd9b1eaa5f2033fbfa59116b3901afa69",
+      "priceBase": "1600",
+      "cumulativeBase": "28200"
+    },
+    {
+      "seq": 3,
+      "units": 64,
+      "textSha256": "0e526fc63e0d0a35e98f1b6b854e27dcce1b57c17a1815936372044cd481e36d",
+      "priceBase": "1600",
+      "cumulativeBase": "29800"
+    },
+    {
+      "seq": 4,
+      "units": 39,
+      "textSha256": "b0127605b498d691eed02c1757170a57ae0453af530bc17ed5e73dc5a0bc536f",
+      "priceBase": "975",
+      "cumulativeBase": "30775"
     }
   ],
   "vouchers": [
     {
       "seq": 1,
       "cumulativeBase": "26600",
-      "signatureHex": "9b67b885477be83a5bb155ced0e43e59a80bc396ba24804d6e2cd668751d4e2c7f48c8ae070a8dcae954fed0195d8c9f19bc671e1962111bbf897801c4071f0d",
-      "receivedAt": "2026-12-25T10:26:18.634Z"
+      "signatureHex": "e7f0fa8b7437892aedcf90913d35e0b0b44ae5792b985ae649b39a2265eb31bc03bd66e10adbeb53a09ff55178291980213aa58f7b9fa4d76e8abaf0378e7907",
+      "receivedAt": "2026-12-27T15:36:01.272Z"
     },
     {
       "seq": 2,
-      "cumulativeBase": "26800",
-      "signatureHex": "3206c8b7ed6ee4539c882ac70b23bb379522f6d72e2b4da8a45273a849befe3dcab6b7954a0e07c2d355339067612eaaa8fe02ec7993ce5313fe63ca714c0509",
-      "receivedAt": "2026-12-25T10:26:18.649Z"
+      "cumulativeBase": "28200",
+      "signatureHex": "8947ec8fe00c491cc27234cbb0466a56c3ae34742285749411f8a6597b0a8ca0fa1af9a571efadc702658d173167d2084645fb1ca3b52391ecdcccfe80721b06",
+      "receivedAt": "2026-12-27T15:36:01.648Z"
+    },
+    {
+      "seq": 3,
+      "cumulativeBase": "29800",
+      "signatureHex": "dce2eda3898c9cf0a373d596bd96f0a6abb99eba3bc7bc2f4364c5b46b629a93ea391d4c2ab54a3ea9d1d0fd598f74b7d3ed6039aba37c1a9c7d6460e72cef05",
+      "receivedAt": "2026-12-27T15:36:02.011Z"
+    },
+    {
+      "seq": 4,
+      "cumulativeBase": "30775",
+      "signatureHex": "3015ceaa5c1c7e881445ac5bc0716edc8ce07e234cc3a41392f0c0f95a2f104df66fb985c8414dd69fe89dd51d2e614f48151ee0e9c25651e00837b887bdf60a",
+      "receivedAt": "2026-12-27T15:36:02.361Z"
     }
   ],
   "totals": {
-    "units": 18,
-    "paidBase": "26800",
-    "refundedBase": "9973200"
+    "units": 231,
+    "paidBase": "30775",
+    "refundedBase": "9969225"
   },
   "close": {
-    "txHash": "7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266"
+    "txHash": "60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26"
   },
-  "generatedAt": "2026-12-25T10:26:25.171Z"
+  "generatedAt": "2026-12-27T15:36:06.886Z"
 }

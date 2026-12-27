@@ -111,7 +111,8 @@ sachet/
 ├── docs/
 │   ├── EVIDENCE.md              Real testnet IDs and hashes only
 │   ├── spike-result.json        Raw output of the first full spike
-│   ├── sample-statement.json    Real bill with a signed price list, for `pnpm verify` and the public page
+│   ├── sample-statement.json    Real bill charged by the character, for `pnpm verify` and the public page
+│   ├── piece-statement.json     Older real bill, charged by the streamed piece
 │   ├── spike-statement.json     Real bill from the first spike, without one
 │   ├── USAGE.md                 Anonymous summary of real sessions
 │   ├── logo.svg, logo.png      The logo, for the README and DoraHacks

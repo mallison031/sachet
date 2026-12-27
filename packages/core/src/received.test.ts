@@ -5,7 +5,8 @@ import { checkReceived, type ReceivedChunk } from './received.js'
 import { parseStatement } from './statement.js'
 import { countCharacters, UNIT_DEFINITION } from './terms.js'
 
-const sample = parseStatement(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
+// An older bill, sold by the piece. Its lines cannot be counted from the text.
+const sample = parseStatement(readFileSync(new URL('../../../docs/piece-statement.json', import.meta.url), 'utf8'))
 const received: ReceivedChunk[] = sample.chunks.map(({ seq, units, priceBase }) => ({
   seq,
   units,

@@ -42,7 +42,8 @@ When you finish, your browser checks the bill itself. You sign the seller's pric
 - An earlier terminal session with the opening charge, closed: https://stellar.expert/explorer/testnet/tx/d14e35a89ff251830646365af1de516cfeddffd2982a94102efcf6ff225f33a6
 - A web app session paid from an Albedo wallet, with 0.99718 of 1 XLM returned to it, closed: https://stellar.expert/explorer/testnet/tx/5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db
 - A session bought through `pnpm proxy` with answers from Qwen 2.5 0.5B, closed: https://stellar.expert/explorer/testnet/tx/6dcc4ea5b3cec05bc656f3c617a842d21f3b74f42e4e25e9ddbe3fa297388832
-- The sample bill on the live page, the first with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266
+- The sample bill on the live page, the first charged by the character, closed: https://stellar.expert/explorer/testnet/tx/60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26
+- The first bill with a signed price list, closed: https://stellar.expert/explorer/testnet/tx/7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266
 - All other sessions and recovery tests: https://github.com/mallison031/sachet/blob/main/docs/EVIDENCE.md
 
 **Tested with scripted buyers, not people:** 105 simulated buyers go through the real gateway in our tests, on a pretend chain with made-up answers, and every bill adds up. We have not run a planned test with people outside the project, so we do not know yet if they understand it or want it.

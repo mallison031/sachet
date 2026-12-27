@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "session": {
+    "id": "88c870c4-cd47-4395-b59b-809201025863",
+    "channelId": "CAV5WPN33YWPKAH4O6MJ6QLT6PHPBTCA2FWQYWPYG7XN7UNQSK4CLXDL",
+    "funder": "GAACSFVD6KI2UQA2ENRVFX5WXZ7WZLQRZ44GQY73LBKXOC646KM37CRF",
+    "recipient": "GDQE7WJDYRIPDFCYNMTXCSQZKMGPRDDRRDSS64RNBXCQC2Q54YHGBGFU",
+    "commitmentPubkey": "3750aa293a4802a310793e1928baf3073fe2b2132b4243fbbe59277192f5894e",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "depositBase": "10000000",
+    "priceList": {
+      "model": "qwen2.5:0.5b",
+      "pricePer1kUnitsBase": "100000",
+      "openingFeeBase": "25000",
+      "unitDefinition": "one streamed piece of text from the model"
+    },
+    "chunkUnits": 16,
+    "openedTx": "8162b9e8d6152392e32cb90ab3b02cb52637888539d1c5a466d03fb1d08d7014",
+    "termsSignatureHex": "ee37033bf0606f51ac9513623ded582b825924eef20ffa8571d0f1adfe6bcb102e0eb444ddfab013da386c5337076692579bd443a29eccb42bd567547835b70f",
+    "createdAt": "2026-12-25T10:26:17.435Z"
+  },
+  "chunks": [
+    {
+      "seq": 1,
+      "units": 16,
+      "textSha256": "9b6e5fe67a8cc648988fc4470044e5b8f56a8140e9cc8ffbd35a65f1190d0754",
+      "priceBase": "26600",
+      "cumulativeBase": "26600"
+    },
+    {
+      "seq": 2,
+      "units": 2,
+      "textSha256": "75bc30f3d93a74c5ccd5d29293f3d4f10d17a5ba7692b83211328c0fc4b3554d",
+      "priceBase": "200",
+      "cumulativeBase": "26800"
+    }
+  ],
+  "vouchers": [
+    {
+      "seq": 1,
+      "cumulativeBase": "26600",
+      "signatureHex": "9b67b885477be83a5bb155ced0e43e59a80bc396ba24804d6e2cd668751d4e2c7f48c8ae070a8dcae954fed0195d8c9f19bc671e1962111bbf897801c4071f0d",
+      "receivedAt": "2026-12-25T10:26:18.634Z"
+    },
+    {
+      "seq": 2,
+      "cumulativeBase": "26800",
+      "signatureHex": "3206c8b7ed6ee4539c882ac70b23bb379522f6d72e2b4da8a45273a849befe3dcab6b7954a0e07c2d355339067612eaaa8fe02ec7993ce5313fe63ca714c0509",
+      "receivedAt": "2026-12-25T10:26:18.649Z"
+    }
+  ],
+  "totals": {
+    "units": 18,
+    "paidBase": "26800",
+    "refundedBase": "9973200"
+  },
+  "close": {
+    "txHash": "7c0be00ef973b1f362f0cb3acd8261fee18f504607f712f452d3fb63a4554266"
+  },
+  "generatedAt": "2026-12-25T10:26:25.171Z"
+}
