@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "session": {
-    "id": "b8d3f193-bb98-4cb5-8aa2-a9752596e553",
-    "channelId": "CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O",
-    "funder": "GDHEXRYVCFO67IZY6LAYYBU524DTXOSTF66IQYVSIGEJALFFL3Q5CV3H",
-    "recipient": "GAKIA6DCD3APPVTGQGRLKIQNKNANZ33ECNGJTJJ5BYUQ22T7N5CTE7QY",
-    "commitmentPubkey": "8b7cdc08cb3d3233a794f738077a4625d646f425f124a0d497d404b8991db544",
+    "id": "7008faae-6ccd-443b-87b7-d1d320d95e25",
+    "channelId": "CC3D6GANBXEGJJFH5IYYBNBECDG7XYCHYPTCT7PCNI2PFWY7MVZ2UFNC",
+    "funder": "GD3T6MKUEZ6Q3IPMGH5HHCVWYP6KMJNWCLI73EWROV4SCLYS33TBHRR4",
+    "recipient": "GBV7JXS74TVGWEJVQRDUXUOOK43OUNAIPYXIQ3MRRTDP6DGYMQO3V6U7",
+    "commitmentPubkey": "db8522942b134313ea914de374e92a997fb47eb5017b7e238ac0ae2d8552148d",
     "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
     "depositBase": "10000000",
     "priceList": {
@@ -15,73 +15,77 @@
       "unitDefinition": "one character (Unicode code point) of the answer"
     },
     "chunkUnits": 64,
-    "openedTx": "39e757543dfb7d6ce5101140729843b91180996c1b341c635254ef02114576ad",
-    "termsSignatureHex": "68586e0b3c4532aec6dd840aa374cb55aa9ceb002cffd2e8852df30a5ae60e2e9d0c0b7d8784178a1ce80256a26fdcc8a67c30388eb6ebfcf0ef9fc45ebddf03",
-    "createdAt": "2026-12-27T15:35:59.967Z"
+    "openedTx": "19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4",
+    "termsSignatureHex": "ef8c37017d11f386dcfa62f878cad399c71a716365796b1a9490773c31a981333802a9a67b7ccdb1d37eefa76d936fe645234a409ea4048595e6c6d1598f1601",
+    "createdAt": "2026-12-28T03:43:52.367Z"
   },
   "chunks": [
     {
       "seq": 1,
       "units": 64,
-      "textSha256": "cc5ea1aeae315ef4a3906cd215d45d54e9f60e9be97ed3248b6a4ffca3a9fa27",
+      "textSha256": "1a8276df31fee4d709cd2a7010e076ca0335ec4ab7b52030f413ddd5926bdea9",
       "priceBase": "26600",
-      "cumulativeBase": "26600"
+      "cumulativeBase": "26600",
+      "sellerSignatureHex": "0793a0ace683ee04134aecfc1440b5aa23c073c1478f579bac4f2b7dec5d75e96991142f06cb019caa16b3990b16bc63b98c6a321fdbcf7802bec7a07e176b0e"
     },
     {
       "seq": 2,
       "units": 64,
-      "textSha256": "ed3964991a33eec34bb467482e780a5cd9b1eaa5f2033fbfa59116b3901afa69",
+      "textSha256": "3ff8cc8e7b907c25afcab6185951f19461ae1a5814106809155a2a6cb9cf5f2e",
       "priceBase": "1600",
-      "cumulativeBase": "28200"
+      "cumulativeBase": "28200",
+      "sellerSignatureHex": "3daab5fb1e3ffc1b9ca2464530f2f4c1d6348556cbe091234f460a39357a3420017a41bfda63b2e0466c9aa1c11d6051cd170ca2139e15f35b1694965b354300"
     },
     {
       "seq": 3,
       "units": 64,
-      "textSha256": "0e526fc63e0d0a35e98f1b6b854e27dcce1b57c17a1815936372044cd481e36d",
+      "textSha256": "21bd78a8f717b726bc30c2b649399d8dbeb7670a947dc1b6cce06167c2bb20f2",
       "priceBase": "1600",
-      "cumulativeBase": "29800"
+      "cumulativeBase": "29800",
+      "sellerSignatureHex": "672df9ef6a596938ff42a0ee95f56e855399b954c8410609ac28742a8940bca832ddebfeee81fd380f88013b41cfd80ac356c71301cd4438fb1e45c90975fd03"
     },
     {
       "seq": 4,
-      "units": 39,
-      "textSha256": "b0127605b498d691eed02c1757170a57ae0453af530bc17ed5e73dc5a0bc536f",
-      "priceBase": "975",
-      "cumulativeBase": "30775"
+      "units": 7,
+      "textSha256": "306e7ca610b3d842a560499f6396c653793fc869b10cebed72242d2fd7345d4f",
+      "priceBase": "175",
+      "cumulativeBase": "29975",
+      "sellerSignatureHex": "9a0c5ce0f3fa4ae282e106e03576e3522199291757a02918e8fdab379c35522fca66234068efddc108c95f800802e62ece90173124dff51c28246c6d40d25505"
     }
   ],
   "vouchers": [
     {
       "seq": 1,
       "cumulativeBase": "26600",
-      "signatureHex": "e7f0fa8b7437892aedcf90913d35e0b0b44ae5792b985ae649b39a2265eb31bc03bd66e10adbeb53a09ff55178291980213aa58f7b9fa4d76e8abaf0378e7907",
-      "receivedAt": "2026-12-27T15:36:01.272Z"
+      "signatureHex": "cc72747bb1178a39d19386738397bcd3f29d90dc206a7b844b19e093966813c5e622fff71dbc3eb3b3ef050a4d2d6c8f562ad3c25b1032050f7e7c4ab0303e0e",
+      "receivedAt": "2026-12-28T03:43:53.898Z"
     },
     {
       "seq": 2,
       "cumulativeBase": "28200",
-      "signatureHex": "8947ec8fe00c491cc27234cbb0466a56c3ae34742285749411f8a6597b0a8ca0fa1af9a571efadc702658d173167d2084645fb1ca3b52391ecdcccfe80721b06",
-      "receivedAt": "2026-12-27T15:36:01.648Z"
+      "signatureHex": "825b44612b723f8ea68e1c7d91249930cd90d6ed98c204206e3b1d8233da735d2bfae24a6ab1e38a7fca044c22990c8d450dce8180ec37a9ca5ab9ad862bc407",
+      "receivedAt": "2026-12-28T03:43:54.312Z"
     },
     {
       "seq": 3,
       "cumulativeBase": "29800",
-      "signatureHex": "dce2eda3898c9cf0a373d596bd96f0a6abb99eba3bc7bc2f4364c5b46b629a93ea391d4c2ab54a3ea9d1d0fd598f74b7d3ed6039aba37c1a9c7d6460e72cef05",
-      "receivedAt": "2026-12-27T15:36:02.011Z"
+      "signatureHex": "558233b4c2fae5cc53e1e77c36bf8fc14fae0fd7c8cb6db526be8358527392f80c493cb5248d9730e34b3c036392f0e62902eb5e621ddd7def70f1ff0157750a",
+      "receivedAt": "2026-12-28T03:43:54.644Z"
     },
     {
       "seq": 4,
-      "cumulativeBase": "30775",
-      "signatureHex": "3015ceaa5c1c7e881445ac5bc0716edc8ce07e234cc3a41392f0c0f95a2f104df66fb985c8414dd69fe89dd51d2e614f48151ee0e9c25651e00837b887bdf60a",
-      "receivedAt": "2026-12-27T15:36:02.361Z"
+      "cumulativeBase": "29975",
+      "signatureHex": "e3e228c52ad83ae1f074acc77d31dbd218dd8db330a167ac9385b5bb0371fd64d09a1dbab73c77c3d25e49e8c736cf59aa0a792d9734652510d7c594531d8908",
+      "receivedAt": "2026-12-28T03:43:54.991Z"
     }
   ],
   "totals": {
-    "units": 231,
-    "paidBase": "30775",
-    "refundedBase": "9969225"
+    "units": 199,
+    "paidBase": "29975",
+    "refundedBase": "9970025"
   },
   "close": {
-    "txHash": "60bbcc2c9fda335670bef0af54cf394cd1df07613f600ec0809592907ce75c26"
+    "txHash": "c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f"
   },
-  "generatedAt": "2026-12-27T15:36:06.886Z"
+  "generatedAt": "2026-12-28T03:44:02.505Z"
 }

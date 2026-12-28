@@ -23,7 +23,8 @@
 - **Buyer, if the seller changes its prices during opening:** the session is refused after the deposit is on chain. In the web app, reload to accept the new prices or take the deposit back. In the terminal the test deposit is stuck.
 - **Gateway:** the cost of one unpaid chunk per answer, for up to five unpaid answers in a row.
 - **Gateway, if it is offline when a buyer starts closing:** everything earned in that session, if it stays offline for the full wait.
-- **Gateway, on a session with no payments:** the closing fee. It was 22,697 stroops in three live runs on 24 Dec 2026 and one on 25 Dec. Sessions with at least one payment cover it with a 25,000 stroop opening charge, unless network fees rise above that.
+- **Gateway, on a very short session:** a little. Closing cost 25,364 stroops on 28 Dec 2026, more than the 25,000 opening charge, so at that fee a session with fewer than 15 characters of answers earns less than it costs to close.
+- **Gateway, on a session with no payments:** the closing fee. It was about 22,700 stroops in our runs until 27 Dec 2026 and had risen to 25,364 on 28 Dec.
 - **Buyer, if registration never finished:** the gateway does not know about the channel, so it cannot close it. The buyer must take the deposit back.
 
 ## Security
@@ -51,7 +52,7 @@
 - The public chat shares one AI budget for each day. Someone with many internet addresses can still use it up. It comes back the next day.
 
 ## Free test money
-- A new test wallet gets its money from Stellar's Friendbot service. On 27 Dec 2026 our own network gave a wrong address for it, so the page waited forever. The page now gives up after 20 seconds and asks the Sachet server to get the money instead. Tests cover this with a pretend service.
+- A new test wallet gets its money from Stellar's Friendbot service. On 27 Dec 2026 our own network gave a wrong address for it, so the page waited forever. The page now gives up after 20 seconds and asks the Sachet server to get the money instead. Tests cover this with a pretend service, and on 28 Dec 2026 we opened a session on the live site this way.
 
 ## The bill checker's replay
 - "Play a real chat" is a recording of one paid chat from 27 Dec 2026. "Bill 12 characters for 10" uses a pretend seller, and no payment is made. The page says both.

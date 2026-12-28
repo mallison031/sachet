@@ -57,7 +57,7 @@ export function Replay({ onShowProof }: { onShowProof: () => void }) {
   return (
     <section className="replay" aria-label="See how it works">
       <h2>See how it works</h2>
-      <p>Nothing is paid here. The first is a recording of a real paid chat from 27 December 2026. The second is a pretend seller that cheats.</p>
+      <p>Nothing is paid here. The first is a recording of a real paid chat from 28 December 2026. The second is a pretend seller that cheats.</p>
       <div className="actions">
         <button type="button" className="quiet" disabled={isPlaying} onClick={() => void play('recorded')}>Play a real chat</button>
         <button type="button" className="quiet" disabled={isPlaying} onClick={() => void play('padded')}>Bill 12 characters for 10</button>

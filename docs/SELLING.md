@@ -34,7 +34,7 @@ Restart after a change. Buyers sign your price list when they open a session, so
 
 The price now is for testing. It was not worked out from electricity, a computer or a hosted model. Work out yours before charging anyone.
 
-You pay a network fee each time a session closes. It was 0.0022697 XLM in our runs. If a buyer opens a session and asks nothing, you pay it and earn nothing.
+You pay a network fee each time a session closes. It was about 0.00227 XLM in our runs until 27 Dec 2026 and 0.0025364 XLM on 28 Dec. If it keeps rising, raise `OPENING_FEE_BASE` with it. If a buyer opens a session and asks nothing, you pay it and earn nothing.
 
 Your key also signs every piece you sell: the count, a fingerprint of the text and the price. Buyers' apps refuse a seller who does not sign, and a buyer keeps your signature as proof of what you billed.
 

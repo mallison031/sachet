@@ -79,7 +79,7 @@ Idle rule: if a chunk is not requested within a timeout (default 30 seconds), th
 - One unit is one character (Unicode code point) of the answer. Both sides count it with `countCharacters` in `packages/core/src/terms.ts`.
 - `price_per_1k_units` is stored in base units per 1,000 units.
 - Chunk price = ceil(units_in_chunk x price_per_1k_units / 1000). Round up per chunk. Document this in the README.
-- The first payment in a session also carries a flat opening charge, `OPENING_FEE_BASE`, default 25,000. It covers the network fee for closing the channel, which was 22,697 stroops on 24 Dec 2026. It is fixed when the session is registered. A session with no payments is not charged.
+- The first payment in a session also carries a flat opening charge, `OPENING_FEE_BASE`, default 25,000. It covers the network fee for closing the channel, which was 22,697 stroops on 24 Dec 2026 and 25,364 on 28 Dec. It is fixed when the session is registered. A session with no payments is not charged.
 - Cumulative amount in a voucher = sum of chunk prices so far. The server accepts a voucher only if it equals the expected cumulative amount exactly. It rejects lower, equal-but-replayed and higher values. The SDK alone accepts a voucher above the expected amount, so the gateway needs its own exact-match check.
 - Display conversion to naira is `display only`: a static rate with a date, formatted to two decimals, never used for billing.
 

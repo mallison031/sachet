@@ -4,6 +4,23 @@ Real output from real testnet runs only.
 
 Every session here was sold by the streamed piece, the unit Sachet used until 27 Dec 2026, unless its section says otherwise.
 
+## A live bill signed by both sides, 28 Dec 2026
+
+One question in the web app on the live site, at phone size, answered by `openai/gpt-oss-20b`. It went through a relay on our own computer. We ran this ourselves. The bill is `sample-statement.json`.
+
+Channel `CC3D6GANBXEGJJFH5IYYBNBECDG7XYCHYPTCT7PCNI2PFWY7MVZ2UFNC`:
+
+| Step | Transaction |
+|---|---|
+| Open, 10,000,000 stroops deposited | [`19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4`](https://stellar.expert/explorer/testnet/tx/19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4) |
+| Close, 29,975 paid and 9,970,025 returned | [`c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f`](https://stellar.expert/explorer/testnet/tx/c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f) |
+
+Four payments of 64, 64, 64 and 7 characters, plus the 25,000 stroop opening charge. The seller signed all four pieces. The buyer's app counted 199 characters, with Yoruba, Japanese and an emoji among them, and the bill says 199. All eight checks passed.
+
+**With the free money service blocked:** we made Friendbot hang on purpose for this run. The page gave up on it after 20 seconds, and the live server got the money instead. The session was open 38 seconds after we pressed the button.
+
+**Closing costs more than it did.** The network fee was between 22,682 and 22,717 stroops in all 12 closings on this page up to 27 Dec at 21:31 UTC, between 22,918 and 23,149 later that evening, and 25,364 here. We have not looked into why.
+
 ## A seller caught cheating, with proof, 27 Dec 2026
 
 `pnpm example-seller --live --cheat` runs our own small seller of translated phrases, which adds two characters to the count of one phrase on purpose. We ran this ourselves, with free test money.
@@ -49,7 +66,7 @@ At least 37 of them were ours. Anyone can open a channel on testnet, so many are
 
 ## The first bill charged by the character, 27 Dec 2026
 
-One question with `pnpm chat` on the live site, answered by `openai/gpt-oss-20b`, just after the change went live. It went through a relay on our own computer. We ran this ourselves. The bill is `sample-statement.json`.
+One question with `pnpm chat` on the live site, answered by `openai/gpt-oss-20b`, just after the change went live. It went through a relay on our own computer. We ran this ourselves. The bill was `sample-statement.json` until 28 Dec 2026 and is in this repo's history.
 
 Channel `CDBIP3KHZ3YPXZVQ6NIO5M2T4EQ4ANPZHNBGKLOTPXFZNTKU3QLPMV3O`:
 
@@ -66,7 +83,7 @@ One question on the live site, answered by `openai/gpt-oss-20b` and filmed throu
 
 An earlier take of the same scene billed and counted 306 characters, and closed in [`f3b710b08b9e4a1cb78d8a2e27f8a3d5fbefcb08814d817c5bb04d3c7f409e6b`](https://stellar.expert/explorer/testnet/tx/f3b710b08b9e4a1cb78d8a2e27f8a3d5fbefcb08814d817c5bb04d3c7f409e6b). We did not use it, because the recording showed extra mouse pointers.
 
-The video's first scenes use the bill checker page. The forged bill and the seller who bills 12 characters for 10 are made up on purpose, and the video says so.
+The video's first scenes use the bill checker page, with the sample bill it had on 27 Dec. The forged bill and the seller who bills 12 characters for 10 are made up on purpose, and the video says so.
 
 ## Practice bank top-ups, 27 Dec 2026
 
@@ -77,7 +94,7 @@ Stellar's official test cash-in service plays the bank. No real money or naira i
 | A script, before the button existed: 1 asked for, 0.9 test XLM arrived | [`8d32c518b7c27facc0656c862bb3abe49b8db6f3ee5e0722c095ee5796f6d7f3`](https://stellar.expert/explorer/testnet/tx/8d32c518b7c27facc0656c862bb3abe49b8db6f3ee5e0722c095ee5796f6d7f3) |
 | The button in the app, on our own computer: 5 asked for, 4.5 test XLM arrived | [`4e39e228c7b0ff5e0c651b23001e6f856e080785abaca663b080089dc0b1acac`](https://stellar.expert/explorer/testnet/tx/4e39e228c7b0ff5e0c651b23001e6f856e080785abaca663b080089dc0b1acac) |
 
-A paid chat with the same version of the app closed in [`557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f`](https://stellar.expert/explorer/testnet/tx/557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f) and passed every check. It used another test wallet, so paying from a topped-up wallet has only been covered by a test with a pretend chain.
+A paid chat with the same version of the app closed in [`557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f`](https://stellar.expert/explorer/testnet/tx/557a70a61c21c1e321f51ac6e2a2afd719b7c575afa9511aadade798fb75504f) and passed every check. It used another test wallet. The wallet topped up in the app also locked a deposit for real, 40 seconds after its money arrived, in [`4662d64990023e5a1364adcf70b3617019c353df0d6498bb9def320862ad3553`](https://stellar.expert/explorer/testnet/tx/4662d64990023e5a1364adcf70b3617019c353df0d6498bb9def320862ad3553). We did not finish that session, so a whole chat paid from a topped-up wallet has only been covered by a test with a pretend chain.
 
 ## A real AI app pays through `pnpm proxy`, 27 Dec 2026
 

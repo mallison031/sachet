@@ -99,7 +99,7 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
           void showSampleProof()
         }}
       />
-      <p>The real bill is from a test on 27 December 2026, for one short answer of 231 characters. A bill does not contain the answer, so only the buyer’s own app can count it. The proof is from the same day, from our own test seller, which we made cheat on purpose. No check can prove which model answered.</p>
+      <p>The real bill is from a test on 28 December 2026, for one short answer of 199 characters. A bill does not contain the answer, so only the buyer’s own app can count it. The proof is from the day before, from our own test seller, which we made cheat on purpose. No check can prove which model answered.</p>
       {onBack ? (
         <button type="button" className="quiet" onClick={onBack}>Back</button>
       ) : (

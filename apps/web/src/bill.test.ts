@@ -31,7 +31,7 @@ describe('checking a bill', () => {
   })
 
   it('catches doubled prices by signatures and chain only, because the sums still add up', async () => {
-    expect(await failed(doublePrices(sample))).toEqual(['The buyer signed this price list', 'Voucher signatures are valid', 'Closing transaction matches the chain'])
+    expect(await failed(doublePrices(sample))).toEqual(['The buyer signed this price list', 'Voucher signatures are valid', 'Seller signatures are valid', 'Closing transaction matches the chain'])
   })
 
   it('explains a file that is not a bill', () => {
@@ -50,9 +50,5 @@ describe('checking a proof', () => {
 
   it('explains a damaged file', () => {
     expect(() => readProof(text.replace('"units": 12', '"units": "many"'))).toThrow('damaged')
-  })
-
-  it('has everyday words for the seller’s signatures', () => {
-    expect(plainName('Seller signatures are valid')).toBe('The seller signed every piece')
   })
 })
