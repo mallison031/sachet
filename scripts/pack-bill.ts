@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const NAME = 'sachet-bill'
-const VERSION = '0.1.0'
+const VERSION = '0.1.1'
 const OUT = resolve('apps/web/dist/pages')
 /** The only parts that talk to Stellar. They look up closing transactions and who a channel pays. */
 const STELLAR_FILES = ['packages/cli/src/horizon.ts', 'packages/cli/src/testnet.ts']

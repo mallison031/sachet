@@ -2,7 +2,6 @@ import { readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkProof,
   formatTokens,
-  hasNotes,
   isProof,
   verifyStatement,
   type OverchargeProof,
@@ -11,7 +10,7 @@ import {
   type VerificationReport,
 } from '@sachet/core'
 import { useRef, useState, type ChangeEvent } from 'react'
-import { doublePrices, readBill, readProof } from './bill.js'
+import { billVerdict, doublePrices, readBill, readProof } from './bill.js'
 import { Checks } from './Checks.js'
 import { Replay } from './Replay.js'
 import { shortAddress } from './short-address.js'
@@ -37,11 +36,6 @@ const checkClaim = async (proof: OverchargeProof): Promise<ProofResult> => {
 
 const sampleBill = async () => readBill((await import('../../../docs/sample-statement.json?raw')).default)
 const sampleProof = async () => readProof((await import('../../../docs/sample-proof.json?raw')).default)
-
-function verdict(report: VerificationReport): string {
-  if (!report.ok) return 'Do not trust this bill'
-  return hasNotes(report) ? 'The payments match Stellar’s records, but the prices are not proven' : 'This bill matches Stellar’s records'
-}
 
 /** Checks any bill or proof against Stellar. Needs no session, wallet or gateway. The public page has nowhere to go back to. */
 export function BillCheck({ onBack }: { onBack?: () => void }) {
@@ -112,7 +106,7 @@ export function BillCheck({ onBack }: { onBack?: () => void }) {
 function BillOutcome({ title, bill: { totals }, report }: BillResult) {
   return (
     <section>
-      <h2>{verdict(report)}</h2>
+      <h2>{billVerdict(report)}</h2>
       <p>{title}. It says {formatTokens(totals.paidBase)} XLM was paid and {formatTokens(totals.refundedBase)} XLM came back.</p>
       <Checks checks={report.checks} />
     </section>

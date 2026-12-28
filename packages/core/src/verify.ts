@@ -33,7 +33,7 @@ export async function verifyStatement(
     checkTerms(statement),
     { name: 'Vouchers match the running total', problems: checkRunningTotal(statement) },
     { name: 'Voucher signatures are valid', problems: checkSignatures(statement) },
-    ...checkSellerSignatures(statement),
+    checkSellerSignatures(statement),
     { name: 'Totals add up', problems: checkTotals(statement) },
     {
       name: 'Closing transaction matches the chain',
@@ -105,16 +105,18 @@ function checkSignatures({ session, vouchers }: Statement): string[] {
     .map((voucher) => `Voucher ${voucher.seq} has a bad signature`)
 }
 
-/** Skipped for a bill where no line is signed, because sellers did not sign until 28 Dec 2026. */
-function checkSellerSignatures({ session, chunks }: Statement): Check[] {
-  if (chunks.every(({ sellerSignatureHex }) => sellerSignatureHex === undefined)) return []
+/** A bill with no signed line gets a note, because sellers did not sign until 28 Dec 2026. A bill with some fails. */
+function checkSellerSignatures({ session, chunks }: Statement): Check {
+  if (chunks.every(({ sellerSignatureHex }) => sellerSignatureHex === undefined)) {
+    return { name: 'No signatures from the seller', problems: [], note: 'The seller did not sign this bill' }
+  }
   const { channelId, recipient, priceList } = session
   const isSigned = ({ sellerSignatureHex, ...line }: Chunk) =>
     sellerSignatureHex !== undefined && isPieceSignatureValid(recipient, channelId, priceList.unitDefinition, line, sellerSignatureHex)
-  return [{
+  return {
     name: 'Seller signatures are valid',
     problems: chunks.filter((chunk) => !isSigned(chunk)).map(({ seq }) => `Piece ${seq} is not signed by the seller`),
-  }]
+  }
 }
 
 function checkTotals({ session, chunks, vouchers, totals }: Statement): string[] {

@@ -6,7 +6,7 @@ import { paymentPrice } from './pricing.js'
 import { buildStatement, parseStatement, serializeStatement } from './statement.js'
 import { termsBytes } from './terms.js'
 import type { CloseRecord, Statement } from './types.js'
-import { hasNotes, verifyStatement } from './verify.js'
+import { hasNotes, verifyStatement, type VerificationReport } from './verify.js'
 
 const signer = Keypair.random()
 const channelId = StrKey.encodeContract(Buffer.alloc(32, 7))
@@ -78,6 +78,9 @@ const honest = makeStatement()
 const verify = (statement: Statement, close: CloseRecord | null = closeFor(honest)) =>
   verifyStatement(statement, async () => close)
 
+/** What a bill leaves unproven, in the checker's own words. */
+const notesOf = ({ checks }: VerificationReport) => checks.flatMap(({ note }) => note ?? [])
+
 /** Claims far more pieces at a far lower price, so every sum still works. */
 function relabel(statement: Statement): void {
   const times = Number(PRICE_PER_1K)
@@ -96,8 +99,8 @@ describe('verifyStatement', () => {
     delete copy.session.termsSignatureHex
     const report = await verify(copy)
     expect(report.ok).toBe(true)
-    expect(hasNotes(report)).toBe(true)
-    expect(hasNotes(await verify(honest))).toBe(false)
+    expect(notesOf(report)).toContain('The prices on this bill are not proven')
+    expect(notesOf(await verify(honest))).not.toContain('The prices on this bill are not proven')
   })
 
   it('passes an honest statement after a JSON round trip', async () => {
@@ -204,15 +207,23 @@ describe('a bill signed by the seller too', () => {
   const check = async (statement: Statement) => {
     const close = closeFor(statement)
     close.transfers[0]!.to = statement.session.recipient
-    const { ok, checks } = await verifyStatement(parseStatement(serializeStatement(statement)), async () => close)
-    return { ok, names: checks.map(({ name }) => name), problems: checks.flatMap(({ problems }) => problems) }
+    const report = await verifyStatement(parseStatement(serializeStatement(statement)), async () => close)
+    const { ok, checks } = report
+    return { ok, names: checks.map(({ name }) => name), problems: checks.flatMap(({ problems }) => problems), notes: notesOf(report), hasNotes: hasNotes(report) }
   }
 
-  it('passes, with one check more than a bill signed by the buyer only', async () => {
-    const { ok, names } = await check(signedBill())
-    expect(ok).toBe(true)
+  it('passes, with nothing left unproven', async () => {
+    const { names, ...result } = await check(signedBill())
+    expect(result).toEqual({ ok: true, problems: [], notes: [], hasNotes: false })
     expect(names).toContain('Seller signatures are valid')
-    expect((await check(makeStatement(2))).names).toHaveLength(names.length - 1)
+  })
+
+  it('says so when no line is signed, so removing every signature hides nothing', async () => {
+    const statement = signedBill()
+    for (const chunk of statement.chunks) delete chunk.sellerSignatureHex
+    // Without a signature nothing holds the text either.
+    statement.chunks[0]!.textSha256 = 'cd'.repeat(32)
+    expect(await check(statement)).toMatchObject({ ok: true, notes: ['The seller did not sign this bill'], hasNotes: true })
   })
 
   it('fails when one line loses its signature', async () => {

@@ -1,4 +1,4 @@
-import { parseProof, parseStatement, splitDeposit, type OverchargeProof, type Statement } from '@sachet/core'
+import { hasNotes, parseProof, parseStatement, splitDeposit, type OverchargeProof, type Statement, type VerificationReport } from '@sachet/core'
 
 /** Reads a bill file, or throws words that are safe to show. */
 export function readBill(text: string): Statement {
@@ -7,6 +7,14 @@ export function readBill(text: string): Statement {
   } catch {
     throw new Error('This file is not a Sachet bill or proof. Choose the sachet-statement.json or sachet-proof.json you saved.')
   }
+}
+
+/** Sums up a checked bill in one line. `andMore` names what else the buyer's own app compared it with. */
+export function billVerdict(report: VerificationReport, andMore = ''): string {
+  if (!report.ok) return 'Do not trust this bill'
+  return hasNotes(report)
+    ? `The payments match Stellar’s records${andMore}, but part of this bill is not proven`
+    : `This bill matches Stellar’s records${andMore}`
 }
 
 /** Reads a proof of overcharging, or throws words that are safe to show. */

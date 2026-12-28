@@ -29,7 +29,7 @@ export function renderStatementHtml(statement: Statement): string {
     ['Channel', session.channelId],
     ['Opened in', session.openedTx],
     ['Closed in', close.txHash],
-    ['Closed at', statement.generatedAt],
+    ['Date, as the seller wrote it', statement.generatedAt],
   ]
   const rows = chunks.map(
     ({ seq, units, priceBase, cumulativeBase }) =>

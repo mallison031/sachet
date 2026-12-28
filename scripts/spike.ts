@@ -18,7 +18,7 @@ import { Store } from 'mppx/server'
 import { createChunkHandler, createPayer, median } from './paid-chunks.js'
 import * as testnet from '@sachet/cli/testnet'
 
-const WASM_PATH = 'contracts/one-way-channel/target/wasm32v1-none/release/channel.wasm'
+const WASM_PATH = 'contracts/channel.wasm'
 const OUTPUT_DIR = '.spike'
 const DEPOSIT = 10_000_000n
 const CHUNK_UNITS = 16
@@ -222,9 +222,7 @@ async function runRefundPath(wasmHash: Buffer, funder: Keypair, recipient: Keypa
 }
 
 async function main(): Promise<void> {
-  const wasm = await readFile(WASM_PATH).catch(() => {
-    throw new Error('Contract is not built. Run `pnpm build:contract` first.')
-  })
+  const wasm = await readFile(WASM_PATH)
   const upload = Operation.uploadContractWasm({ wasm })
   const wasmSha256 = createHash('sha256').update(wasm).digest('hex')
   await testnet.assertTestnet()

@@ -57,8 +57,10 @@ async function verifyText(text: string, readClose = async (): Promise<CloseRecor
 it('exits 0 for a good statement', async () => {
   const { code, lines } = await verifyText(good)
   expect(code).toBe(EXIT.pass)
-  // This one has no signed price list, like bills from before 25 Dec 2026.
-  expect(lines.at(-1)).toContain('the prices are not proven')
+  // Neither side signed more than the payments, like bills from before 25 Dec 2026.
+  expect(lines.at(-1)).toContain('part of this bill is not proven')
+  expect(lines.join('\n')).toContain('The prices on this bill are not proven')
+  expect(lines.join('\n')).toContain('The seller did not sign this bill')
 })
 
 it('exits 1 for a tampered statement and says what is wrong', async () => {

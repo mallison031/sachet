@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { checkProof, verifyStatement, type CloseRecord } from '@sachet/core'
 import { describe, expect, it } from 'vitest'
-import { doublePrices, readBill, readProof } from './bill.js'
+import { billVerdict, doublePrices, readBill, readProof } from './bill.js'
 import { plainName } from './check-names.js'
 
 const sample = readBill(readFileSync(new URL('../../../docs/sample-statement.json', import.meta.url), 'utf8'))
@@ -32,6 +32,14 @@ describe('checking a bill', () => {
 
   it('catches doubled prices by signatures and chain only, because the sums still add up', async () => {
     expect(await failed(doublePrices(sample))).toEqual(['The buyer signed this price list', 'Voucher signatures are valid', 'Seller signatures are valid', 'Closing transaction matches the chain'])
+  })
+
+  it('sums up each kind of bill in one line', async () => {
+    const verdict = async (bill: typeof sample) => billVerdict(await verifyStatement(bill, async () => closed))
+    expect(await verdict(sample)).toBe('This bill matches Stellar’s records')
+    expect(await verdict(doublePrices(sample))).toBe('Do not trust this bill')
+    const stripped = { ...sample, chunks: sample.chunks.map((chunk) => ({ ...chunk, sellerSignatureHex: undefined })) }
+    expect(await verdict(stripped)).toBe('The payments match Stellar’s records, but part of this bill is not proven')
   })
 
   it('explains a file that is not a bill', () => {

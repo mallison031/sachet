@@ -31,7 +31,7 @@ async function reportStatement(json: string, readClose: CloseReader, print: Prin
   return askingStellar(print, async () => {
     const report = await verifyStatement(statement, readClose)
     printChecks(report.checks, print)
-    const passed = hasNotes(report) ? 'PASS  The payments match the chain, but the prices are not proven' : 'PASS  The statement matches the chain'
+    const passed = hasNotes(report) ? 'PASS  The payments match the chain, but part of this bill is not proven' : 'PASS  The statement matches the chain'
     print(report.ok ? passed : 'FAIL  Do not trust this statement')
     return report.ok
   })

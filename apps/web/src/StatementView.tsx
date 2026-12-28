@@ -3,7 +3,6 @@ import { patiently, readCloseFromHorizon } from '@sachet/cli/horizon'
 import {
   checkReceived,
   countCharacters,
-  hasNotes,
   renderStatementHtml,
   serializeStatement,
   UNIT_DEFINITION,
@@ -11,6 +10,7 @@ import {
   type VerificationReport,
 } from '@sachet/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { billVerdict } from './bill.js'
 import { Checks } from './Checks.js'
 import { download } from './download.js'
 import { Money } from './Money.js'
@@ -52,13 +52,9 @@ export function StatementView({ saved, naira, onRestart }: Props) {
   const arrived = received?.problems.length === 0 && change.problems.length === 0
   const verdict = !report
     ? 'Checking the bill against Stellar'
-    : !report.ok
-      ? 'Do not trust this bill'
-      : !arrived
-        ? 'This bill does not match what you received'
-        : hasNotes(report)
-          ? 'The payments match Stellar’s records and what you received, but the bill has no signed price list'
-          : 'This bill matches Stellar’s records and what you received'
+    : report.ok && !arrived
+      ? 'This bill does not match what you received'
+      : billVerdict(report, ' and what you received')
 
   return (
     <main className="receipt">
