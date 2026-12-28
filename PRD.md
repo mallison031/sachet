@@ -4,12 +4,15 @@ Pay-per-token AI over Stellar MPP payment channels, built around people without 
 
 Status: built and running on testnet. **This is the plan we started from, not a description of the product.** `README.md` and `docs/LIMITS.md` say what exists.
 
-What turned out differently, as of 25 Dec 2026:
+What turned out differently, as of 28 Dec 2026:
 
 - It uses test XLM, not USDC. The meter shows XLM and a naira guide.
 - We have not yet run a planned test with people outside the project, so there is no `docs/USAGE.md`.
-- Not built: charge-mode fallback, passkey sign-in, recounting with a tokenizer, the SEP-24 demonstration and shared credit.
-- Added: paying from the buyer's own wallet, an opening charge that covers the closing fee, and a page where anyone can check a bill.
+- Not built: charge-mode fallback, passkey sign-in and shared credit.
+- The unit is one character of the answer, which any buyer can count, so there is no recounting with a tokenizer.
+- The seller signs every piece too, and a buyer who is overcharged keeps proof.
+- The SEP-24 demonstration exists, as a practice bank top-up with test money.
+- Added: paying from the buyer's own wallet, an opening charge that covers the closing fee, a page where anyone can check a bill, and a package other sellers can add to their own service.
 - The audience changed. ChatGPT now has a cheap plan payable in naira, so "no international card" is no longer the main reason. It is now people who need AI only some days. See `README.md`.
 - `pnpm proxy` lets existing AI apps pay through Sachet, in place of the OpenAI-compatible route planned for the gateway.
 - The demo video was made with HyperFrames, not Remotion.

@@ -3,7 +3,7 @@
 Quick reference for agents. Detail is in `ARCHITECTURE.md`. If they disagree, ask the human.
 
 ## What it is
-- Pay-per-token AI chat on Stellar testnet using the official MPP channel (session) intent and the official one-way-channel contract.
+- AI chat paid by the character on Stellar testnet using the official MPP channel (session) intent and the official one-way-channel contract.
 - Differentiators: a bill that buyer and seller both sign, proof the buyer can show when the seller pads the count, and a package other sellers can install.
 
 ## Stack
@@ -42,9 +42,6 @@ Proven on testnet on 23 Dec 2026, see `docs/EVIDENCE.md`:
 - Direct channel deploy works without the factory.
 - Commitment bytes can be computed locally.
 - If the server never closes, the funder uses `close_start`, waits, then `refund`.
-
-Still open:
-- What one streamed delta means for the chosen model.
 
 ## Scope guard
 - No marketplace, routing, disputes, bonding, moderation tooling, real fiat.

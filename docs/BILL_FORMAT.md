@@ -96,7 +96,7 @@ There is a real bill in [`sample-statement.json`](sample-statement.json) and a r
 |---|---|---|
 | Did the buyer agree to these prices and this unit? | Yes, by the buyer's signature | Not shown |
 | Did the buyer approve every payment? | Yes, by a signature on each running total | Not shown |
-| Did the seller stand behind each line? | Yes, by the seller's signature on it | Yes, for this one piece |
+| Did the seller stand behind each line? | Yes, by the seller's signature on it. The checker says so when there is none | Yes, for this one piece |
 | Do the prices and totals add up? | Yes, they are worked out again | Not shown |
 | Did the seller take exactly that much? | Yes, from the closing transaction | Not shown |
 | Was the count wrong? | **Not shown.** A bill does not hold the text | **Yes**, for this one piece |

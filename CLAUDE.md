@@ -3,7 +3,7 @@
 Read `AGENTS.md` first. It is the source of truth. This file adds Claude Code specifics only.
 
 ## Orientation
-- Product: Sachet, pay-per-token AI chat over Stellar MPP channels, with a verifiable statement.
+- Product: Sachet, AI chat paid by the character over Stellar MPP channels, with a bill both sides sign and proof when a seller overcharges.
 - Start every session with `ARCHITECTURE_ESSENTIALS.md`. Open `ARCHITECTURE.md` only for the section you need.
 - Check `project_structure.md` before creating files.
 

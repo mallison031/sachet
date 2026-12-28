@@ -4,7 +4,7 @@ Read `ARCHITECTURE_ESSENTIALS.md` first. This file is the detail. Items marked V
 
 ## 1. Goals and non-goals
 
-Goals: a working pay-per-token chat on Stellar testnet using the official MPP channel intent, with integer-exact billing and a statement anyone can verify.
+Goals: a working AI chat paid by the character on Stellar testnet using the official MPP channel intent, with integer-exact billing, a bill both sides sign that anyone can verify, and proof for the buyer when a seller overcharges.
 
 Non-goals: provider marketplace, routing, on-chain disputes, custom contracts, real fiat handling.
 
@@ -146,7 +146,7 @@ SQLite tables: `sessions`, `chunks`, `vouchers`. The `vouchers` table always kee
 2. Recompute each chunk price from its units and the price list, with the opening charge on the first chunk only. Compare. Then check the buyer's signature over the price list, chunk size, model name, channel and opening transaction. A bill without one gets a note, not a failure.
 3. Recompute cumulative totals. Compare with each voucher.
 4. Verify each voucher signature against the commitment public key. The bytes can be built locally: the contract README documents them as the XDR of a map with `amount`, `channel`, `domain` and `network`. The live contract accepted a signature over these bytes on 23 Dec 2026.
-5. When any line carries a seller signature, check that every line has a valid one, by the account the channel pays. Bills from before 28 Dec 2026 have none, and skip this.
+5. When any line carries a seller signature, check that every line has a valid one, by the account the channel pays. A bill with none gets a note, not a failure, because bills from before 28 Dec 2026 are like that.
 6. Read the closing transaction from testnet Horizon. The public RPC keeps only about 7 days of history (120,960 ledgers, checked 23 Dec 2026), while Horizon served history back to ledger 128 on the same day. Check that it closed this channel with the last voucher's signature, that the amount paid to the recipient equals the highest voucher and that the remainder returned to the funder matches.
 7. Print a pass or fail report. Exit code 0 on pass, 1 on any mismatch, 2 when the file or the chain could not be read.
 

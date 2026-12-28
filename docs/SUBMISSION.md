@@ -6,7 +6,7 @@
 
 **Description**
 
-AI is often billed by the token, and the seller does the counting. A 2026 paper (https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate the count by a lot without being caught.
+AI is often billed by the token, and the seller does the counting. A 2026 paper (https://arxiv.org/abs/2605.30040) found that a dishonest seller could add about 50% to that count without being caught, even when the buyer sees all the text.
 
 With Sachet you lock a small deposit on Stellar and pay for each piece of an answer as it arrives. Your app counts every character, and the seller signs every piece. If the seller bills 12 characters for 10, your app stops paying, and you hold proof, signed by the seller, that anyone can check.
 
@@ -14,7 +14,7 @@ With Sachet you lock a small deposit on Stellar and pay for each piece of an ans
 
 - **Watch the film** on that page. It is under a minute.
 - **Check a real proof of overcharging.** We made our own test seller cheat. Its bill adds up and every signature on it is good. Only the proof shows the lie.
-- **Check a real bill, then a forged one** whose sums all add up.
+- **Check a real bill, then a forged one** whose sums all add up. If either side did not sign a bill, the page says so.
 - **Chat and get your own bill:** https://sachet-bill.vercel.app/chat. No account or wallet needed. The first visit can take a minute. Groq runs the model, so do not type anything private.
 
 **Who it is for:** anyone who sells in small pieces over Stellar payment channels, and their buyers. From 21 to 27 December 2026, 3,868 such channels were opened on testnet, to 746 accounts. Many are probably tests, and `pnpm channels` counts them again. When one of those payments goes through, the receipt in Stellar's payment library says that it worked, and when. It does not say what was bought, how it was counted or at what price. Our bill does.
@@ -27,16 +27,15 @@ With Sachet you lock a small deposit on Stellar and pay for each piece of an ans
 **How it uses Stellar**
 
 - A whole session needs only an opening and a closing transaction, through an MPP payment channel. Each piece in between is paid with a signed message.
-- The buyer signs the price list and every payment. The seller signs every piece with SEP-53, Stellar's standard for messages, using the account that gets paid. The browser checks all of it against the closing transaction.
+- The buyer signs the price list and every payment. The seller signs every piece with SEP-53, Stellar's standard for messages, using the account that gets paid. The browser checks every signature, and the total against the closing transaction.
 - You can pay from your own Stellar wallet, approve once, and get the change back in it. If the seller disappears, you can take back the money you did not spend.
 
 **The chat is the working example.** It suits people who need AI a few days a month, such as a student in exam week. In Nigeria, small sachets sell because people can buy just what they need today. At our test prices, 8 days of use cost about ₦60. ChatGPT has a plan reported at ₦7,000 a month. A real seller would charge more, and the README shows the working. If a free plan covers you, or you use AI every day, the chat is not for you.
 
 **Proof on Stellar testnet**
 
-- Channel contract: https://stellar.expert/explorer/testnet/contract/CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ
 - Our test seller, made to cheat on purpose, opened: https://stellar.expert/explorer/testnet/tx/bb9c91cab7b581e28e2d43bfc25c19e44af7d7b10a6fed2a16b94e42d2810009 and closed: https://stellar.expert/explorer/testnet/tx/c65e5d818d544c02fd6e2a619985470f75f861dd0bd41ef8c164edcf48213ea0. Its proof is `docs/sample-proof.json`
-- The sample bill, from the live chat and signed by both sides, opened: https://stellar.expert/explorer/testnet/tx/19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4 and closed: https://stellar.expert/explorer/testnet/tx/c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f
+- The sample bill, from the live chat and signed by both sides, used the channel contract https://stellar.expert/explorer/testnet/contract/CC3D6GANBXEGJJFH5IYYBNBECDG7XYCHYPTCT7PCNI2PFWY7MVZ2UFNC. Opened: https://stellar.expert/explorer/testnet/tx/19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4 and closed: https://stellar.expert/explorer/testnet/tx/c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f
 - The AI app `llm` paying through the proxy, closed: https://stellar.expert/explorer/testnet/tx/db328a90ad0146d8b81f9f068fb9e37b51869d3079dbdd0978a122c1641b71f7
 - A session paid from an Albedo wallet, closed: https://stellar.expert/explorer/testnet/tx/5f4073b539857cc98b39486292f1cfb27c84fab20f9736b7246e129b40eba2db
 - All other sessions and recovery tests: https://github.com/mallison031/sachet/blob/main/docs/EVIDENCE.md
@@ -50,7 +49,7 @@ With Sachet you lock a small deposit on Stellar and pay for each piece of an ans
 
 All limits: https://github.com/mallison031/sachet/blob/main/docs/LIMITS.md
 
-**Repository:** https://github.com/mallison031/sachet. To run it: `docker compose up`, then open http://localhost:8787. Or `pnpm install`, then `pnpm start`, with Node 22.23.4 or newer and pnpm 11.
+**Repository:** https://github.com/mallison031/sachet. To run it, clone it, then `docker compose up` and open http://localhost:8787. Or `pnpm install`, then `pnpm start`, and open http://127.0.0.1:5173. That way needs Node 22.23.4 or newer and pnpm 11.
 
 **If the chat is offline:** the bill page has a recorded chat and needs no server. Or run it yourself. The checker has a second copy at https://mallison031.github.io/sachet/
 

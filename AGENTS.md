@@ -1,6 +1,6 @@
 # AGENTS.md: how to work in this repository
 
-Project: Sachet, pay-per-token AI chat over Stellar MPP payment channels. Entry for Stellar Hacks: Full Orbit. Deadline 29 Dec 2026, 20:00 UTC. Aim to submit on 28 Dec.
+Project: Sachet, AI chat paid by the character over Stellar MPP payment channels, with a bill both sides sign. Entry for Stellar Hacks: Full Orbit. Deadline 29 Dec 2026, 20:00 UTC. Aim to submit on 28 Dec.
 
 To run the demo: `pnpm install`, then `pnpm start`, then open http://127.0.0.1:5173.
 

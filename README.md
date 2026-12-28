@@ -6,7 +6,9 @@
 
 **A bill for AI that both sides sign.**
 
-AI is often billed by the token, and the seller does the counting. With Sachet you lock a small deposit on Stellar and pay for each piece of an answer as it arrives. Your app counts every character, and **the seller signs every piece**. If the seller bills 12 characters for 10, your app stops paying, and you hold proof that anyone can check.
+AI is often billed by the token, and the seller does the counting. A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could add about 50% to that count without being caught, even when the buyer sees all the text.
+
+With Sachet you lock a small deposit on Stellar and pay for each piece of an answer as it arrives. Your app counts every character, and **the seller signs every piece**. If the seller bills 12 characters for 10, your app stops paying, and you hold proof that anyone can check.
 
 **See it in a minute, with nothing to install: https://sachet-bill.vercel.app** (the same page is [on GitHub](https://mallison031.github.io/sachet/))
 
@@ -58,19 +60,19 @@ How we worked this out, on 27 Dec 2026:
 
 ### Why a checkable bill
 
-A [2026 paper](https://arxiv.org/abs/2605.30040) found that a dishonest seller could overstate that count by a lot without being caught, most of all when part of the text is hidden from the buyer. With Sachet, hidden text is never charged for. You pay by the character, so your app counts the text itself. If the seller bills for even one character too many, your app stops before it pays again.
+That [2026 paper](https://arxiv.org/abs/2605.30040) tested three ways of auditing AI bills. All of them have to trust something the seller provides. When part of the text was hidden from the buyer, the seller could overcharge far more than 50%. With Sachet, hidden text is never charged for. You pay by the character, so your app counts the text itself. If the seller bills for even one character too many, your app stops before it pays again.
 
 Catching it is only half the job. The seller signs every piece it sends, with the account that gets paid: the count, a fingerprint of the text and the price. So a seller who lies either signs the proof against itself, or sends no signature and loses the buyer after one payment.
 
 ## How to run
 
-**With Docker,** one command, on any system:
+**With Docker,** one command:
 
 ```
 docker compose up
 ```
 
-Open **http://localhost:8787**. Answers are a fixed practice text, so you can test payments without a model. GitHub runs this on Linux. We have not run it on Windows.
+Open **http://localhost:8787**. Answers are a fixed practice text, so you can test payments without a model. GitHub runs this on Linux, where a first start takes about two minutes. We have not run it on Windows or on a Mac.
 
 **Without Docker,** you need Node 22.23.4 or newer and pnpm 11. We run it on macOS, and GitHub runs the tests and the web build on Linux.
 
@@ -172,17 +174,25 @@ A session needs two transactions from you and the gateway together, however many
 
 ## What has been proven
 
-One web app session on testnet, with a signed price list and an answer from a real model (Qwen 2.5 0.5B):
+Two sessions on testnet show the main claims. We ran both ourselves.
 
-- Channel contract: [`CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ`](https://stellar.expert/explorer/testnet/contract/CCJJLMBSELNW3IPA4J56YNFDE7ATRPMMXJ5DK4RLBMFML3EASYSUEYWZ)
-- Opened in [`c40ecc91…`](https://stellar.expert/explorer/testnet/tx/c40ecc913544fa6bd734d643a243c4a8692b2d872901e5ecf8911e17c09e4769)
-- Closed in [`d8fa0c6c…`](https://stellar.expert/explorer/testnet/tx/d8fa0c6cef99ef43c5a5a958539e6d9bb3c86e40a07e74fdc8002e9d32fd4c54)
+**A real chat, with a bill both sides signed.** One question on the live site on 28 Dec 2026, answered by `openai/gpt-oss-20b`. The seller billed 199 characters and the app counted 199.
+
+- Channel contract: [`CC3D6GANBXEGJJFH5IYYBNBECDG7XYCHYPTCT7PCNI2PFWY7MVZ2UFNC`](https://stellar.expert/explorer/testnet/contract/CC3D6GANBXEGJJFH5IYYBNBECDG7XYCHYPTCT7PCNI2PFWY7MVZ2UFNC)
+- Opened in [`19733708…`](https://stellar.expert/explorer/testnet/tx/19733708fd6aa2bec10175fb93b17953c5d6b1421701ad8295715e6d4d7083b4) and closed in [`c3e206ae…`](https://stellar.expert/explorer/testnet/tx/c3e206ae6eb840c567a4e2982489a12bef1b0de785cf0a3397a93777149ba65f)
+- The bill: [`docs/sample-statement.json`](docs/sample-statement.json)
+
+**A seller we made cheat on purpose.** It billed 12 characters for 10. The buyer stopped after that piece and kept proof that checks.
+
+- Channel contract: [`CBQY5BGNTDO2Q4ZR6F4BGLYNM4UHIPMGAAKOTBD2LMQBVSLILCGO53KN`](https://stellar.expert/explorer/testnet/contract/CBQY5BGNTDO2Q4ZR6F4BGLYNM4UHIPMGAAKOTBD2LMQBVSLILCGO53KN)
+- Opened in [`bb9c91ca…`](https://stellar.expert/explorer/testnet/tx/bb9c91cab7b581e28e2d43bfc25c19e44af7d7b10a6fed2a16b94e42d2810009) and closed in [`c65e5d81…`](https://stellar.expert/explorer/testnet/tx/c65e5d818d544c02fd6e2a619985470f75f861dd0bd41ef8c164edcf48213ea0)
+- The proof: [`docs/sample-proof.json`](docs/sample-proof.json)
+
+Check either file on the [bill page](https://sachet-bill.vercel.app), or with `pnpm verify <file>`.
 
 The rest are in [docs/EVIDENCE.md](docs/EVIDENCE.md). They cover:
 
-- A seller we made cheat on purpose, on testnet. The buyer stopped after one padded piece and kept proof that checks. The proof is in [`docs/sample-proof.json`](docs/sample-proof.json).
 - Full sessions from the web app, the terminal and a script, with bills that verify.
-- A full session on the public chat, with answers from `openai/gpt-oss-20b`.
 - A changed bill fails the check.
 - If the buyer starts closing alone, the gateway still collects exactly what it earned.
 - If there is no gateway at all, the buyer gets the deposit back.
