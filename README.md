@@ -19,7 +19,7 @@ With Sachet you lock a small deposit on Stellar and pay for each piece of an ans
 
 Everything runs on **Stellar testnet with free test XLM**. Sachet does not make the AI model.
 
-**Before you open the chat:** it runs on a free server that can sleep, so the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. The bill page needs no server, so it works even when the chat is down. Questions go to Groq, which runs the model, so do not type anything private.
+**Before you open the chat:** it runs on a free server that can sleep. A monitor visits it regularly to keep it awake, but if it does sleep, the first visit may take a minute or more. Everyone shares one free AI limit. If it is used up, the page says when to try again and you are not charged. The bill page needs no server, so it works even when the chat is down. Questions go to Groq, which runs the model, so do not type anything private.
 
 ## Who it is for
 

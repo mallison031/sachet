@@ -10,6 +10,8 @@ AI is often billed by the token, and the seller does the counting. A 2026 paper 
 
 With Sachet you lock a small deposit on Stellar and pay for each piece of an answer as it arrives. Your app counts every character, and the seller signs every piece. If the seller bills 12 characters for 10, your app stops paying, and you hold proof, signed by the seller, that anyone can check.
 
+Every line of the bill holds a fingerprint (SHA-256) of the text it charges for, signed by the seller. The text itself stays private. If a seller pads the count, your app stops, so you lose at most one payment.
+
 **Try it, with nothing to install and free test money: https://sachet-bill.vercel.app**
 
 - **Watch the film** on that page. It is under a minute.
